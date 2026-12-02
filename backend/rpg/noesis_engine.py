@@ -1597,6 +1597,10 @@ def resolve_battle_turn(
                 total_dmg += 4
                 battle["combo"] += 1
                 piercing = True
+            elif ally["id"] == "vera":
+                total_dmg += 3
+                battle["energy"] = min(battle["max_energy"], battle["energy"] + 1)
+                piercing = True
 
         # Apply damage to enemy (shield first unless piercing)
         damage_dealt = total_dmg
@@ -1975,7 +1979,7 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
     # Available allies roster view (hiding correct indices in trial questions)
     roster_view: list[dict[str, Any]] = []
     unlocked_set = set(state["unlocked_allies"])
-    for aid in ("sora", "orion", "cmd_lumina", "cmd_axiom", "cmd_arbiter"):
+    for aid in ("sora", "orion", "vera", "cmd_lumina", "cmd_axiom", "cmd_arbiter"):
         a = ALLIES[aid]
         is_own_cmd = a["faction_origin"] == state["faction_id"]
         roster_view.append({

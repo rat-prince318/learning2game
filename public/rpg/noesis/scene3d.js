@@ -1,54 +1,64 @@
-import * as THREE from './vendor/three.mjs';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+import {
+  createNebulaSkyMaterial,
+  createPlanetSurfaceMaterial,
+  createAtmosphereGlowMaterial,
+  createHoloDeckMaterial,
+  createSingularityCoreMaterial,
+  updateShaderPalette,
+} from './shaders.js';
+
+import {
+  buildPlanetaryBackdrop,
+  buildCommandBastion,
+  buildFactionMegastructure,
+  buildChapterSpaceStation,
+  buildMesoFacilityRig,
+} from './models3d.js';
 
 /**
- * NOESIS MATRIX — Commercial-Grade Two-Tier 3D Orbital Engine
- * Supports 3 completely distinct Faction visual themes & custom 3D core architectures:
- *   - lumina  (预习流 · 启明先驱): Aurora Cyan + Floating Split Prism Core
- *   - axiom   (学习流 · 格物阵列): Royal Gold & Sapphire + Precision Nested Gyro-Astrolabe
- *   - arbiter (复习流 · 裁决穹顶): Crimson & Obsidian + Heavy Diamond Containment Reactor
- *
- * Supports 3 seamless camera & scene tiers:
- *   - macro   (课程战略总图): 6-12 Chapter Star-Sectors with orbital lanes, territory glow & invasion beacons
- *   - meso    (单章节知识拓扑): Camera smoothly dives down into the chosen chapter's 6-20 node facility network
- *   - battle  (战术对决星环擂台): Dramatic low-angle orbital arena with dynamic camera tracking, charge zoom & hit-stop shake
+ * NOESIS MATRIX — Showcase-Grade PBR + UnrealBloom + Custom GLSL + Multi-Part 3D Engine
  */
 
 const FACTION_THEMES = {
   lumina: {
-    fog: 0x040b18,
-    clear: 0x040b18,
+    fog: 0x030816,
+    bg: 0x020612,
     key: 0x38bdf8,
     rim: 0xa5f3fc,
     coreMain: 0x7dd3fc,
     coreEmissive: 0x0284c7,
     ringPrimary: 0x38bdf8,
-    ringSecondary: 0xe0f2fe,
-    deckTint: 0x08172b,
-    accentHex: '#38bdf8',
+    ringSecondary: 0xbae6fd,
+    deckTint: 0x0b1930,
   },
   axiom: {
-    fog: 0x060916,
-    clear: 0x060916,
+    fog: 0x050918,
+    bg: 0x030612,
     key: 0xf5c56b,
     rim: 0x38bdf8,
     coreMain: 0xfde68a,
-    coreEmissive: 0xb45309,
+    coreEmissive: 0xd97706,
     ringPrimary: 0xf5c56b,
-    ringSecondary: 0x93c5fd,
-    deckTint: 0x0b1328,
-    accentHex: '#f5c56b',
+    ringSecondary: 0x60a5fa,
+    deckTint: 0x0d162c,
   },
   arbiter: {
-    fog: 0x0d050c,
-    clear: 0x0d050c,
+    fog: 0x0e040a,
+    bg: 0x090207,
     key: 0xf43f5e,
     rim: 0xf5c56b,
     coreMain: 0xfb7185,
-    coreEmissive: 0xbe123c,
+    coreEmissive: 0xe11d48,
     ringPrimary: 0xf43f5e,
     ringSecondary: 0xf5c56b,
-    deckTint: 0x1a0b16,
-    accentHex: '#f43f5e',
+    deckTint: 0x1c0b16,
   },
 };
 
@@ -62,8 +72,9 @@ export class NoesisStage3D {
     this.onProjectUpdate = onProjectUpdate || (() => {});
 
     this.factionId = 'lumina';
-    this.tier = 'macro'; // 'macro' | 'meso' | 'battle' | 'overlay'
+    this.tier = 'macro';
     this.inspectorOpen = false;
+    this.directiveOpen = true;
     this.chapters = [];
     this.mesoNodes = [];
     this.hoveredId = null;
@@ -73,9 +84,9 @@ export class NoesisStage3D {
     this.startTime = performance.now() * 0.001;
     this.lastTime = this.startTime;
 
-    this.camPosTarget = new THREE.Vector3(0, 8.2, 16.5);
-    this.camLookTarget = new THREE.Vector3(0, 0.4, 0);
-    this.camLookCurrent = new THREE.Vector3(0, 0.4, 0);
+    this.camPosTarget = new THREE.Vector3(0, 8.8, 17.8);
+    this.camLookTarget = new THREE.Vector3(0, 0.3, 0);
+    this.camLookCurrent = new THREE.Vector3(0, 0.3, 0);
     this.shakeIntensity = 0;
     this.zoomPunch = 0;
     this.hitStopTimer = 0;
@@ -90,11 +101,9 @@ export class NoesisStage3D {
     this._q = new THREE.Quaternion();
     this._s3 = new THREE.Vector3();
 
-    this._initRenderer();
+    this._initRendererAndBloom();
     this._initLights();
-    this._buildStarfield();
-    this._buildOrbitalDeck();
-    this._buildFactionCore('lumina');
+    this._initWorldArchitecture();
 
     this.macroRoot = new THREE.Group();
     this.scene.add(this.macroRoot);
@@ -108,349 +117,126 @@ export class NoesisStage3D {
     this._animate();
   }
 
-  _initRenderer() {
+  _initRendererAndBloom() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0x040b18, 22, 76);
+    this.scene.fog = new THREE.FogExp2(0x030816, 0.0065);
 
-    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
     this.camera.position.copy(this.camPosTarget);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
-      alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setClearColor(0x040b18, 1);
+    this.renderer.setClearColor(0x020612, 1);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    // Real PBR studio metallic environment reflections via PMREMGenerator!
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envTexture = pmrem.fromScene(roomEnv, 0.04).texture;
+    this.scene.environment = this.envTexture;
+    this.scene.environmentIntensity = 0.72;
+    roomEnv.dispose();
+    pmrem.dispose();
+
+    // Post-processing optical Bloom pipeline
+    this.composer = new EffectComposer(this.renderer);
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.42, // crisp controlled optical bloom so machined gear teeth & struts stay razor-sharp
+      0.42,
+      0.86
+    );
+    this.outputPass = new OutputPass();
+    this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(this.outputPass);
   }
 
   _initLights() {
-    this.ambient = new THREE.AmbientLight(0x8bb8ff, 0.65);
+    this.ambient = new THREE.AmbientLight(0x8bb8ff, 0.45);
     this.scene.add(this.ambient);
 
-    this.hemi = new THREE.HemisphereLight(0x7dd3fc, 0x181330, 1.15);
+    this.hemi = new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 0.85);
     this.scene.add(this.hemi);
 
-    this.keyLight = new THREE.DirectionalLight(0x38bdf8, 2.3);
-    this.keyLight.position.set(10, 16, 12);
+    this.keyLight = new THREE.DirectionalLight(0x38bdf8, 2.4);
+    this.keyLight.position.set(12, 18, 14);
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xf5c56b, 1.9);
-    this.rimLight.position.set(-12, 9, -10);
+    this.rimLight = new THREE.DirectionalLight(0xf5c56b, 2.0);
+    this.rimLight.position.set(-14, 10, -10);
     this.scene.add(this.rimLight);
+
+    this.corePointLight = new THREE.PointLight(0x38bdf8, 8.5, 26, 1.4);
+    this.corePointLight.position.set(0, 2.4, 0);
+    this.scene.add(this.corePointLight);
+  }
+
+  _initWorldArchitecture() {
+    const t = FACTION_THEMES.lumina;
+
+    // 1. Custom GLSL Materials (authored with Claude Opus 5.5)
+    this.skyMat = createNebulaSkyMaterial({ primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    this.planetMat = createPlanetSurfaceMaterial({ primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
+    this.atmoMat = createAtmosphereGlowMaterial({ primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    this.holoDeckMat = createHoloDeckMaterial({ primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
+    this.coreShaderMat = createSingularityCoreMaterial({ primary: t.coreMain, secondary: 0xfde68a, bg: t.bg });
+
+    // 2. Volumetric Nebula & Twinkling Star Sky-Dome
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(145, 64, 48), this.skyMat);
+    this.scene.add(this.skyDome);
+
+    // 3. Colossal Planetary Horizon + Segmented Dyson Ring + Autonomous Cruiser Fleet + Asteroid Belt
+    this.backdropRig = buildPlanetaryBackdrop(t, { planetMat: this.planetMat, atmoMat: this.atmoMat });
+    this.scene.add(this.backdropRig.group);
+
+    // 4. Foreground Multi-Tiered Command Bastion Deck + 12 Hydraulic Clamps + 6 Rotating Parabolic Spires
+    this.bastionRig = buildCommandBastion(t, this.holoDeckMat);
+    this.scene.add(this.bastionRig.group);
+
+    // 5. Centerpiece Faction Megastructure
+    this.coreRig = buildFactionMegastructure('lumina', t, this.coreShaderMat);
+    this.scene.add(this.coreRig.group);
   }
 
   setFactionTheme(factionId) {
     const t = FACTION_THEMES[factionId] || FACTION_THEMES.lumina;
     this.factionId = factionId;
+
     this.scene.fog.color.setHex(t.fog);
-    this.renderer.setClearColor(t.clear, 1);
+    this.renderer.setClearColor(t.bg, 1);
     this.keyLight.color.setHex(t.key);
     this.rimLight.color.setHex(t.rim);
-    if (this.deckMainMat) this.deckMainMat.color.setHex(t.deckTint);
-    if (this.deckRimMat) this.deckRimMat.color.setHex(t.ringPrimary);
-    if (this.holoPlane) {
-      const oldMap = this.holoPlane.material.map;
-      this.holoPlane.material.map = this._makeHologramDeckTexture(t.accentHex);
-      this.holoPlane.material.needsUpdate = true;
-      if (oldMap) oldMap.dispose();
+    this.corePointLight.color.setHex(t.ringPrimary);
+
+    updateShaderPalette(this.skyMat, { primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    updateShaderPalette(this.planetMat, { primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
+    updateShaderPalette(this.atmoMat, { primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    updateShaderPalette(this.holoDeckMat, { primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
+    updateShaderPalette(this.coreShaderMat, { primary: t.coreMain, secondary: 0xfde68a, bg: t.bg });
+
+    if (this.backdropRig?.ringGlow) {
+      this.backdropRig.ringGlow.material.color.setHex(t.ringPrimary);
     }
-    this._buildFactionCore(factionId);
-  }
-
-  _buildStarfield() {
-    const count = 1100;
-    const geo = new THREE.SphereGeometry(0.085, 4, 3);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    this.starfield = new THREE.InstancedMesh(geo, mat, count);
-    const palette = [
-      new THREE.Color(0xe2f2ff),
-      new THREE.Color(0x7dd3fc),
-      new THREE.Color(0xfde68a),
-      new THREE.Color(0xc4b5fd),
-      new THREE.Color(0xfda4af),
-    ];
-
-    for (let i = 0; i < count; i++) {
-      const r = 28 + Math.random() * 68;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      const s = 0.45 + Math.random() * 1.45;
-      this._v3.set(
-        r * Math.sin(phi) * Math.cos(theta),
-        r * Math.cos(phi) * 0.65 + 4,
-        r * Math.sin(phi) * Math.sin(theta)
-      );
-      this._s3.setScalar(s);
-      this._m4.compose(this._v3, this._q, this._s3);
-      this.starfield.setMatrixAt(i, this._m4);
-      this.starfield.setColorAt(i, palette[i % palette.length]);
-    }
-    this.starfield.instanceMatrix.needsUpdate = true;
-    if (this.starfield.instanceColor) this.starfield.instanceColor.needsUpdate = true;
-    this.scene.add(this.starfield);
-
-    const dustCount = 150;
-    this.dust = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.036, 4, 3),
-      new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65 }),
-      dustCount
-    );
-    for (let i = 0; i < dustCount; i++) {
-      this._v3.set((Math.random() - 0.5) * 26, Math.random() * 9 - 2, (Math.random() - 0.5) * 22);
-      this._s3.setScalar(0.6 + Math.random() * 1.0);
-      this._m4.compose(this._v3, this._q, this._s3);
-      this.dust.setMatrixAt(i, this._m4);
-    }
-    this.dust.instanceMatrix.needsUpdate = true;
-    this.scene.add(this.dust);
-  }
-
-  _makeHologramDeckTexture(accentHex = '#38bdf8') {
-    const size = 1024;
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext('2d');
-    const cx = size / 2;
-    const cy = size / 2;
-    ctx.clearRect(0, 0, size, size);
-
-    const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, 495);
-    grad.addColorStop(0, `${accentHex}38`);
-    grad.addColorStop(0.5, `${accentHex}14`);
-    grad.addColorStop(0.84, 'rgba(245, 197, 107, 0.08)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-
-    const rings = [
-      { r: 120, color: `${accentHex}aa`, w: 2.2, dash: [] },
-      { r: 220, color: 'rgba(245, 197, 107, 0.55)', w: 1.8, dash: [16, 10] },
-      { r: 330, color: `${accentHex}88`, w: 2.2, dash: [42, 12, 8, 12] },
-      { r: 425, color: 'rgba(245, 197, 107, 0.72)', w: 2.6, dash: [] },
-      { r: 478, color: `${accentHex}44`, w: 1.5, dash: [6, 10] },
-    ];
-    rings.forEach((rg) => {
-      ctx.save();
-      ctx.beginPath();
-      ctx.setLineDash(rg.dash);
-      ctx.strokeStyle = rg.color;
-      ctx.lineWidth = rg.w;
-      ctx.arc(cx, cy, rg.r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * Math.PI * 2;
-      const major = i % 6 === 0;
-      ctx.beginPath();
-      ctx.strokeStyle = major ? 'rgba(245, 197, 107, 0.88)' : `${accentHex}66`;
-      ctx.lineWidth = major ? 3 : 1.4;
-      ctx.moveTo(cx + Math.cos(a) * (major ? 404 : 416), cy + Math.sin(a) * (major ? 404 : 416));
-      ctx.lineTo(cx + Math.cos(a) * 442, cy + Math.sin(a) * 442);
-      ctx.stroke();
+    if (this.bastionRig) {
+      this.bastionRig.deckEdges.material.color.setHex(t.ringPrimary);
+      this.bastionRig.innerCoreRing.material.color.setHex(t.ringPrimary);
+      this.bastionRig.innerCoreRing.material.emissive.setHex(t.ringPrimary);
     }
 
-    // Subtle sector radial spokes
-    ctx.strokeStyle = `${accentHex}30`;
-    ctx.lineWidth = 1.4;
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120);
-      ctx.lineTo(cx + Math.cos(a) * 425, cy + Math.sin(a) * 425);
-      ctx.stroke();
+    if (this.coreRig) {
+      this.scene.remove(this.coreRig.group);
     }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
-  _buildOrbitalDeck() {
-    this.deckGroup = new THREE.Group();
-    this.deckGroup.position.y = -1.8;
-    this.scene.add(this.deckGroup);
-
-    this.deckMainMat = new THREE.MeshStandardMaterial({
-      color: 0x08172b,
-      metalness: 0.85,
-      roughness: 0.24,
-    });
-    this.deckRimMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      metalness: 0.88,
-      roughness: 0.2,
-      emissive: 0x0c4a6e,
-      emissiveIntensity: 0.5,
-    });
-
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 10.6, 0.4, 12), this.deckMainMat);
-    disc.position.y = -0.22;
-    this.deckGroup.add(disc);
-
-    const subDisc = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 10.6, 0.18, 24), this.deckMainMat);
-    subDisc.position.y = -0.55;
-    this.deckGroup.add(subDisc);
-
-    const rimTorus = new THREE.Mesh(new THREE.TorusGeometry(10.1, 0.065, 12, 72), this.deckRimMat);
-    rimTorus.rotation.x = Math.PI / 2;
-    rimTorus.position.y = 0.02;
-    this.deckGroup.add(rimTorus);
-
-    this.holoPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(22.5, 22.5),
-      new THREE.MeshBasicMaterial({
-        map: this._makeHologramDeckTexture('#38bdf8'),
-        transparent: true,
-        opacity: 0.94,
-        depthWrite: false,
-      })
-    );
-    this.holoPlane.rotation.x = -Math.PI / 2;
-    this.holoPlane.position.y = 0.04;
-    this.deckGroup.add(this.holoPlane);
-
-    // Outer orbital monoliths
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const pylon = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.7, 0.64), this.deckMainMat);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 0.68), this.deckRimMat);
-      pylon.add(body, strip);
-      pylon.position.set(Math.cos(a) * 12.6, 0.6 + (i % 2) * 0.5, Math.sin(a) * 12.6);
-      pylon.lookAt(0, 0.6, 0);
-      this.deckGroup.add(pylon);
-    }
-
-    // Deep spatial grid below dais
-    const pts = [];
-    for (let v = -30; v <= 30; v += 3) {
-      pts.push(-30, -2.5, v, 30, -2.5, v);
-      pts.push(v, -2.5, -30, v, -2.5, 30);
-    }
-    const gGeo = new THREE.BufferGeometry();
-    gGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    this.deckGroup.add(
-      new THREE.LineSegments(gGeo, new THREE.LineBasicMaterial({ color: 0x162d4d, transparent: true, opacity: 0.36 }))
-    );
-  }
-
-  /**
-   * Builds a visually distinct 3D centerpiece architecture for each Faction!
-   */
-  _buildFactionCore(factionId) {
-    if (this.coreGroup) {
-      this.scene.remove(this.coreGroup);
-    }
-    const t = FACTION_THEMES[factionId] || FACTION_THEMES.lumina;
-    this.coreGroup = new THREE.Group();
-    this.coreGroup.position.set(0, 2.15, 0);
-    this.scene.add(this.coreGroup);
-
-    const matPrimary = new THREE.MeshStandardMaterial({
-      color: t.ringPrimary,
-      metalness: 0.88,
-      roughness: 0.18,
-      emissive: t.coreEmissive,
-      emissiveIntensity: 0.45,
-    });
-    const matSecondary = new THREE.MeshStandardMaterial({
-      color: t.ringSecondary,
-      metalness: 0.9,
-      roughness: 0.16,
-    });
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: t.coreMain,
-      emissive: t.coreEmissive,
-      emissiveIntensity: 1.15,
-      metalness: 0.25,
-      roughness: 0.12,
-      transparent: true,
-      opacity: 0.92,
-    });
-
-    this.gyroRings = [];
-
-    if (factionId === 'lumina') {
-      // Split Aurora Prism Spire + Twin Orbiting Halos
-      const topPrism = new THREE.Mesh(new THREE.CylinderGeometry(0, 0.72, 1.35, 4), coreMat);
-      topPrism.position.y = 0.72;
-      const botPrism = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0, 1.35, 4), coreMat);
-      botPrism.position.y = -0.72;
-      this.coreMainMesh = new THREE.Group();
-      this.coreMainMesh.add(topPrism, botPrism);
-      this.coreGroup.add(this.coreMainMesh);
-
-      this.coreCage = new THREE.Mesh(
-        new THREE.SphereGeometry(1.55, 6, 4),
-        new THREE.MeshBasicMaterial({ color: t.ringPrimary, wireframe: true, transparent: true, opacity: 0.45 })
-      );
-      this.coreGroup.add(this.coreCage);
-
-      [
-        { r: 2.15, tube: 0.042, mat: matPrimary, tiltX: 0.35, tiltZ: 0.18, speed: 0.44 },
-        { r: 2.95, tube: 0.028, mat: matSecondary, tiltX: -0.55, tiltZ: 0.42, speed: -0.26 },
-      ].forEach((cfg) => this._addGyroRing(cfg, t.ringPrimary, t.ringSecondary));
-    } else if (factionId === 'axiom') {
-      // Precision Nested Gold-Sapphire Astrolabe Matrix
-      this.coreMainMesh = new THREE.Mesh(new THREE.SphereGeometry(0.88, 6, 4), coreMat);
-      this.coreGroup.add(this.coreMainMesh);
-
-      this.coreCage = new THREE.Mesh(
-        new THREE.BoxGeometry(1.65, 1.65, 1.65),
-        new THREE.MeshBasicMaterial({ color: t.ringPrimary, wireframe: true, transparent: true, opacity: 0.62 })
-      );
-      this.coreGroup.add(this.coreCage);
-
-      [
-        { r: 1.9, tube: 0.052, mat: matPrimary, tiltX: 0.55, tiltZ: 0.25, speed: 0.52 },
-        { r: 2.55, tube: 0.036, mat: matSecondary, tiltX: -0.7, tiltZ: 0.55, speed: -0.34 },
-        { r: 3.3, tube: 0.03, mat: matPrimary, tiltX: 0.2, tiltZ: -0.48, speed: 0.22 },
-      ].forEach((cfg) => this._addGyroRing(cfg, t.ringPrimary, t.ringSecondary));
-    } else {
-      // Arbiter: Heavy Obsidian-Crimson Containment Reactor + Armored Blades
-      this.coreMainMesh = new THREE.Mesh(new THREE.SphereGeometry(0.92, 4, 2), coreMat);
-      this.coreMainMesh.scale.set(1.0, 1.35, 1.0);
-      this.coreGroup.add(this.coreMainMesh);
-
-      this.coreCage = new THREE.Group();
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.34), matPrimary);
-        blade.position.set(Math.cos(a) * 1.45, 0, Math.sin(a) * 1.45);
-        blade.lookAt(0, 0, 0);
-        this.coreCage.add(blade);
-      }
-      this.coreGroup.add(this.coreCage);
-
-      [
-        { r: 2.2, tube: 0.06, mat: matPrimary, tiltX: 0.82, tiltZ: 0.15, speed: 0.62 },
-        { r: 2.95, tube: 0.038, mat: matSecondary, tiltX: -0.82, tiltZ: -0.15, speed: -0.45 },
-      ].forEach((cfg) => this._addGyroRing(cfg, t.ringPrimary, t.ringSecondary));
-    }
-  }
-
-  _addGyroRing(cfg, c1, c2) {
-    const holder = new THREE.Group();
-    holder.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
-    holder.add(new THREE.Mesh(new THREE.TorusGeometry(cfg.r, cfg.tube, 12, 72), cfg.mat));
-    for (let k = 0; k < 4; k++) {
-      const ang = (k / 4) * Math.PI * 2;
-      const pod = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1, 4, 2),
-        new THREE.MeshBasicMaterial({ color: k % 2 === 0 ? c1 : c2 })
-      );
-      pod.position.set(Math.cos(ang) * cfg.r, Math.sin(ang) * cfg.r, 0);
-      holder.add(pod);
-    }
-    holder.userData.speed = cfg.speed;
-    this.gyroRings.push(holder);
-    this.coreGroup.add(holder);
+    this.coreRig = buildFactionMegastructure(factionId, t, this.coreShaderMat);
+    this.coreRig.group.visible = this.tier === 'macro' || this.tier === 'battle' || this.tier === 'overlay';
+    this.scene.add(this.coreRig.group);
   }
 
   _clearGroup(group) {
@@ -470,7 +256,7 @@ export class NoesisStage3D {
   }
 
   /**
-   * Populate Macro Tier: 6-12 Chapter Strategic Star-Sectors arranged cleanly around the deck
+   * Populate Macro Tier with detailed Orbital Space-Station Citadels & Glowing Shipping Tubes
    */
   setMacroChapters(chapters) {
     this.chapters = chapters || [];
@@ -482,107 +268,45 @@ export class NoesisStage3D {
     const positions = new Map();
 
     this.chapters.forEach((ch, idx) => {
-      // Arrange cleanly in a spacious elliptical orbital ring (never collides with center core)
       const angle = (idx / Math.max(1, count)) * Math.PI * 2 - Math.PI * 0.72;
-      const rx = 6.2;
-      const rz = 4.3;
-      const pos = new THREE.Vector3(
-        Math.cos(angle) * rx,
-        0.25 + (idx % 2) * 0.55,
-        Math.sin(angle) * rz
-      );
+      const rx = 7.35;
+      const rz = 4.95;
+      const pos = new THREE.Vector3(Math.cos(angle) * rx, 0.35 + (idx % 2) * 0.65, Math.sin(angle) * rz);
       positions.set(ch.id, pos);
 
-      const g = new THREE.Group();
-      g.position.copy(pos);
-
       const palette = this._chapterPalette(ch.status, ch.invasion_active);
+      const station = buildChapterSpaceStation(ch, palette);
+      station.position.copy(pos);
+      station.userData.baseY = pos.y;
 
-      // Multi-tiered fortress citadel base
-      const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.82, 1.05, 0.34, 6),
-        new THREE.MeshStandardMaterial({ color: 0x0d172e, metalness: 0.86, roughness: 0.22 })
-      );
-      base.position.y = -0.62;
-      g.add(base);
-
-      // Central chapter citadel spire
-      const spireMat = new THREE.MeshStandardMaterial({
-        color: palette.main,
-        emissive: palette.emissive,
-        emissiveIntensity: ch.status === 'locked' ? 0.22 : 1.05,
-        metalness: 0.35,
-        roughness: 0.14,
-        transparent: true,
-        opacity: ch.status === 'locked' ? 0.5 : 0.94,
-      });
-      const spire = new THREE.Mesh(new THREE.SphereGeometry(0.56, 4, 2), spireMat);
-      spire.scale.set(0.82, 1.55, 0.82);
-      spire.position.y = 0.28;
-      g.add(spire);
-
-      // Orbiting territory ring
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(1.08, 0.036, 10, 48),
-        new THREE.MeshBasicMaterial({
-          color: palette.accent,
-          transparent: true,
-          opacity: ch.status === 'locked' ? 0.24 : 0.86,
-        })
-      );
-      halo.rotation.x = Math.PI / 2;
-      halo.position.y = -0.35;
-      g.add(halo);
-
-      // Vertical beacon light pillar
-      const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.62, 3.2, 12, 1, true),
-        new THREE.MeshBasicMaterial({
-          color: palette.main,
-          transparent: true,
-          opacity: ch.invasion_active ? 0.36 : ch.status === 'active' ? 0.22 : ch.status === 'captured' ? 0.14 : 0.04,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        })
-      );
-      beam.position.y = 1.05;
-      g.add(beam);
-
-      g.userData = { id: ch.id, baseY: pos.y, spire, halo, hoverLerp: 0 };
-      this.macroGroups.set(ch.id, g);
-      this.macroRoot.add(g);
+      this.macroGroups.set(ch.id, station);
+      this.macroRoot.add(station);
     });
 
-    // Orbital lanes between prerequisite chapters
+    // Smooth TubeGeometry orbital energy highways + traveling photon convoys
     this.chapters.forEach((ch) => {
       (ch.prereq_chapters || []).forEach((pid) => {
         const p0 = positions.get(pid);
         const p2 = positions.get(ch.id);
         if (!p0 || !p2) return;
         const mid = p0.clone().lerp(p2, 0.5);
-        mid.y += 1.6;
-        const pts = [];
-        for (let i = 0; i <= 28; i++) {
-          const v = this._quadBezier(p0, mid, p2, i / 28);
-          pts.push(v.x, v.y, v.z);
-        }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        mid.y += 1.65;
+        const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
         const active = ch.status !== 'locked';
-        this.macroRoot.add(
-          new THREE.Line(
-            geo,
-            new THREE.LineBasicMaterial({
-              color: ch.status === 'captured' ? 0x38bdf8 : active ? 0xf5c56b : 0x334155,
-              transparent: true,
-              opacity: active ? 0.8 : 0.28,
-            })
-          )
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 32, active ? 0.032 : 0.018, 6, false),
+          new THREE.MeshBasicMaterial({
+            color: ch.status === 'captured' ? 0x38bdf8 : active ? 0xf5c56b : 0x334155,
+            transparent: true,
+            opacity: active ? 0.78 : 0.3,
+          })
         );
+        this.macroRoot.add(tube);
+
         if (active) {
           const pulse = new THREE.Mesh(
-            new THREE.SphereGeometry(0.1, 6, 4),
-            new THREE.MeshBasicMaterial({ color: ch.status === 'captured' ? 0x7dd3fc : 0xfde68a })
+            new THREE.SphereGeometry(0.11, 8, 8),
+            new THREE.MeshBasicMaterial({ color: ch.status === 'captured' ? 0xbae6fd : 0xfef08a })
           );
           this.macroRoot.add(pulse);
           this.arcPulses.push({ tier: 'macro', mesh: pulse, p0, mid, p2, t: Math.random(), speed: 0.25 });
@@ -592,7 +316,7 @@ export class NoesisStage3D {
   }
 
   /**
-   * Populate Meso Tier: Single Chapter's 6-20 Knowledge Facility Nodes in 3D Topology
+   * Populate Meso Tier with 4 Role-Specific Architectural Facility Rigs
    */
   setMesoNodes(nodes) {
     this.mesoNodes = nodes || [];
@@ -604,89 +328,37 @@ export class NoesisStage3D {
     const count = this.mesoNodes.length;
 
     this.mesoNodes.forEach((nd, idx) => {
-      // Use normalized pos2d [-1..1] if supplied, else clean 2-row topological spread
       let nx, nz;
       if (Array.isArray(nd.pos2d) && nd.pos2d.length === 2) {
-        nx = nd.pos2d[0] * 5.8;
-        nz = nd.pos2d[1] * 3.1;
+        nx = nd.pos2d[0] * 6.0;
+        nz = nd.pos2d[1] * 3.3;
       } else {
-        const col = idx % Math.ceil(count / 2);
-        const row = Math.floor(idx / Math.ceil(count / 2));
-        nx = (col - (Math.ceil(count / 2) - 1) / 2) * 3.4;
-        nz = (row - 0.5) * 3.4;
+        const cols = Math.ceil(count / 2);
+        nx = ((idx % cols) - (cols - 1) / 2) * 3.5;
+        nz = (Math.floor(idx / cols) - 0.5) * 3.5;
       }
-      const pos = new THREE.Vector3(nx, nd.role === 'fortress' ? 0.75 : 0.2, nz);
+      const pos = new THREE.Vector3(nx, nd.role === 'fortress' ? 0.78 : 0.22, nz);
       positions.set(nd.id, pos);
 
-      const g = new THREE.Group();
-      g.position.copy(pos);
-
-      const pal = this._nodePalette(nd);
-      const isBoss = nd.role === 'fortress';
-      const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(isBoss ? 0.78 : 0.52, isBoss ? 0.95 : 0.64, 0.25, isBoss ? 8 : 6),
-        new THREE.MeshStandardMaterial({ color: 0x0e1a33, metalness: 0.85, roughness: 0.22 })
-      );
-      base.position.y = -0.52;
-      g.add(base);
-
-      // Role-specific 3D silhouette: Beacon=Tall Prism, Mine=Cube Matrix, Drill=Twin Rings, Fortress=Crown Spire
-      let core;
-      const cMat = new THREE.MeshStandardMaterial({
-        color: pal.main,
-        emissive: pal.emissive,
-        emissiveIntensity: nd.unlocked ? 1.0 : 0.22,
-        metalness: 0.35,
-        roughness: 0.16,
-        transparent: true,
-        opacity: nd.unlocked ? 0.94 : 0.48,
-      });
-
-      if (nd.role === 'mine') {
-        core = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), cMat);
-        core.rotation.set(0.5, 0.5, 0.5);
-      } else if (nd.role === 'fortress') {
-        core = new THREE.Mesh(new THREE.SphereGeometry(0.58, 4, 2), cMat);
-        core.scale.set(0.85, 1.65, 0.85);
-      } else {
-        core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 4, 2), cMat);
-        core.scale.set(0.75, 1.38, 0.75);
-      }
-      core.position.y = 0.24;
-      g.add(core);
-
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(isBoss ? 0.98 : 0.7, 0.03, 10, 42),
-        new THREE.MeshBasicMaterial({ color: pal.accent, transparent: true, opacity: nd.unlocked ? 0.82 : 0.22 })
-      );
-      halo.rotation.x = Math.PI / 2;
-      halo.position.y = -0.3;
-      g.add(halo);
-
-      g.userData = { id: nd.id, baseY: pos.y, spire: core, halo, hoverLerp: 0 };
-      this.mesoGroups.set(nd.id, g);
-      this.mesoRoot.add(g);
+      const rig = buildMesoFacilityRig(nd, this._nodePalette(nd));
+      rig.position.copy(pos);
+      rig.userData.baseY = pos.y;
+      this.mesoGroups.set(nd.id, rig);
+      this.mesoRoot.add(rig);
     });
 
-    // Prerequisite topology edges inside chapter
     this.mesoNodes.forEach((nd) => {
       (nd.prereq || []).forEach((pid) => {
         const p0 = positions.get(pid);
         const p2 = positions.get(nd.id);
         if (!p0 || !p2) return;
         const mid = p0.clone().lerp(p2, 0.5);
-        mid.y += 1.0;
-        const pts = [];
-        for (let i = 0; i <= 24; i++) {
-          const v = this._quadBezier(p0, mid, p2, i / 24);
-          pts.push(v.x, v.y, v.z);
-        }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        mid.y += 1.05;
+        const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
         this.mesoRoot.add(
-          new THREE.Line(
-            geo,
-            new THREE.LineBasicMaterial({
+          new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 24, nd.unlocked ? 0.026 : 0.015, 6, false),
+            new THREE.MeshBasicMaterial({
               color: nd.role === 'fortress' ? 0xf43f5e : nd.unlocked ? 0x38bdf8 : 0x334155,
               transparent: true,
               opacity: nd.unlocked ? 0.75 : 0.28,
@@ -695,8 +367,8 @@ export class NoesisStage3D {
         );
         if (nd.unlocked) {
           const pulse = new THREE.Mesh(
-            new THREE.SphereGeometry(0.075, 6, 4),
-            new THREE.MeshBasicMaterial({ color: nd.role === 'fortress' ? 0xfda4af : 0x7dd3fc })
+            new THREE.SphereGeometry(0.085, 8, 8),
+            new THREE.MeshBasicMaterial({ color: nd.role === 'fortress' ? 0xfda4af : 0xbae6fd })
           );
           this.mesoRoot.add(pulse);
           this.arcPulses.push({ tier: 'meso', mesh: pulse, p0, mid, p2, t: Math.random(), speed: 0.34 });
@@ -706,25 +378,19 @@ export class NoesisStage3D {
   }
 
   _chapterPalette(status, invasion) {
-    if (invasion) return { main: 0xf43f5e, accent: 0xfef08a, emissive: 0xe11d48 };
-    if (status === 'captured') return { main: 0x38bdf8, accent: 0xf5c56b, emissive: 0x0284c7 };
-    if (status === 'active') return { main: 0xf5c56b, accent: 0xfef08a, emissive: 0xd97706 };
-    return { main: 0x475569, accent: 0x64748b, emissive: 0x1e293b };
+    if (invasion) return { main: 0xf43f5e, accent: 0xfef08a };
+    if (status === 'captured') return { main: 0x38bdf8, accent: 0xf5c56b };
+    if (status === 'active') return { main: 0xf5c56b, accent: 0xfef08a };
+    return { main: 0x475569, accent: 0x64748b };
   }
 
   _nodePalette(nd) {
-    if (nd.has_rift) return { main: 0xc084fc, accent: 0xf43f5e, emissive: 0x9333ea };
-    if (nd.role === 'fortress') {
-      return nd.cleared
-        ? { main: 0x38bdf8, accent: 0xf5c56b, emissive: 0x0284c7 }
-        : { main: 0xf43f5e, accent: 0xfda4af, emissive: 0xe11d48 };
-    }
-    if (nd.role === 'mine') return { main: 0xf5c56b, accent: 0xfef08a, emissive: 0xb45309 };
-    if (nd.mastery >= 3) return { main: 0x34d399, accent: 0xa7f3d0, emissive: 0x059669 };
-    if (nd.mastery >= 1) return { main: 0x38bdf8, accent: 0x7dd3fc, emissive: 0x0284c7 };
-    return nd.unlocked
-      ? { main: 0x93c5fd, accent: 0xe0f2fe, emissive: 0x2563eb }
-      : { main: 0x475569, accent: 0x64748b, emissive: 0x1e293b };
+    if (nd.has_rift) return { main: 0xc084fc, accent: 0xf43f5e };
+    if (nd.role === 'fortress') return nd.cleared ? { main: 0x38bdf8, accent: 0xf5c56b } : { main: 0xf43f5e, accent: 0xfda4af };
+    if (nd.role === 'mine') return { main: 0xf5c56b, accent: 0xfef08a };
+    if (nd.mastery >= 3) return { main: 0x34d399, accent: 0xa7f3d0 };
+    if (nd.mastery >= 1) return { main: 0x38bdf8, accent: 0xbae6fd };
+    return nd.unlocked ? { main: 0x93c5fd, accent: 0xe0f2fe } : { main: 0x475569, accent: 0x64748b };
   }
 
   setTier(tier, { inspectorOpen = false, directiveOpen = false } = {}) {
@@ -735,43 +401,38 @@ export class NoesisStage3D {
 
     this.macroRoot.visible = tier === 'macro';
     this.mesoRoot.visible = tier === 'meso';
-    if (this.coreGroup) {
-      this.coreGroup.visible = tier === 'macro' || tier === 'battle' || tier === 'overlay';
+    if (this.coreRig) {
+      this.coreRig.group.visible = tier === 'macro' || tier === 'battle' || tier === 'overlay';
     }
 
-    // Shift look-at dynamically so 3D beacons stay centered in the open safe zone!
     const shiftX = (inspectorOpen ? 2.2 : 0) - (directiveOpen ? 1.55 : 0);
 
     if (tier === 'macro') {
-      this.camPosTarget.set(shiftX * 0.5, 8.8, 17.8);
-      this.camLookTarget.set(shiftX, 0.3, 0);
+      this.camPosTarget.set(shiftX * 0.5, 9.0, 18.2);
+      this.camLookTarget.set(shiftX, 0.4, 0);
     } else if (tier === 'meso') {
-      this.camPosTarget.set(shiftX * 0.5, 7.8, 14.4);
-      this.camLookTarget.set(shiftX, 0.1, 0.2);
+      this.camPosTarget.set(shiftX * 0.5, 8.0, 14.6);
+      this.camLookTarget.set(shiftX, 0.15, 0.2);
     } else if (tier === 'battle') {
-      this.camPosTarget.set(0, 2.35, 10.6);
-      this.camLookTarget.set(0, 1.5, -1.2);
+      this.camPosTarget.set(0, 2.45, 11.2);
+      this.camLookTarget.set(0, 1.55, -1.2);
     } else {
-      // Fullscreen Codex / Roster / Base overlay
-      this.camPosTarget.set(-3.2, 3.6, 9.2);
+      this.camPosTarget.set(-3.2, 3.8, 9.8);
       this.camLookTarget.set(0.5, 1.8, 0);
     }
   }
 
-  /**
-   * 3D Combat Camera & Impact Director (paired with high-FPS 2D Canvas VFX layer)
-   */
   triggerCombatImpact({ heavy = false, isEnemy = false, phaseShift = false } = {}) {
-    this.hitStopTimer = heavy || phaseShift ? 0.065 : 0.032; // Real 65ms Hit-Stop!
-    this.shakeIntensity = phaseShift ? 0.45 : heavy ? 0.34 : 0.18;
-    this.zoomPunch = phaseShift ? 2.1 : heavy ? 1.55 : 0.85;
+    this.hitStopTimer = heavy || phaseShift ? 0.065 : 0.032;
+    this.shakeIntensity = phaseShift ? 0.46 : heavy ? 0.35 : 0.19;
+    this.zoomPunch = phaseShift ? 2.2 : heavy ? 1.6 : 0.88;
 
-    const color = phaseShift ? 0xf43f5e : isEnemy ? 0xf43f5e : heavy ? 0xf5c56b : 0x38bdf8;
+    const color = phaseShift ? 0xf43f5e : isEnemy ? 0xf43f5e : heavy ? 0xfde68a : 0x7dd3fc;
     const center = isEnemy ? new THREE.Vector3(-3.6, 1.6, 2.2) : new THREE.Vector3(3.6, 1.9, 1.8);
 
-    const count = heavy || phaseShift ? 80 : 45;
+    const count = heavy || phaseShift ? 85 : 48;
     const sparks = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(heavy ? 0.11 : 0.075, 4, 3),
+      new THREE.SphereGeometry(heavy ? 0.11 : 0.075, 6, 6),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }),
       count
     );
@@ -784,13 +445,13 @@ export class NoesisStage3D {
           (Math.random() - 0.25) * (heavy ? 14 : 9),
           (Math.random() - 0.5) * 11
         ),
-        s: 0.6 + Math.random() * 1.25,
+        s: 0.6 + Math.random() * 1.3,
       });
     }
     this.scene.add(sparks);
 
-    const ringMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.07, 8, 36), ringMat);
+    const ringMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.075, 10, 42), ringMat);
     ring.position.copy(center);
     ring.lookAt(this.camera.position);
     this.scene.add(ring);
@@ -800,12 +461,12 @@ export class NoesisStage3D {
 
   triggerAscendPulse(colorHex = 0xf5c56b) {
     this.shakeIntensity = 0.15;
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.94 });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.07, 10, 48), mat);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.075, 12, 56), mat);
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, 0.6, 0);
     this.scene.add(ring);
-    this.vfxEffects.push({ age: 0, duration: 0.9, ascendRing: ring, ascendMat: mat });
+    this.vfxEffects.push({ age: 0, duration: 0.92, ascendRing: ring, ascendMat: mat });
   }
 
   _bindEvents() {
@@ -830,6 +491,8 @@ export class NoesisStage3D {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.bloomPass.setSize(w, h);
   }
 
   _projectInteractive() {
@@ -838,13 +501,13 @@ export class NoesisStage3D {
     const w = window.innerWidth;
     const h = window.innerHeight;
     let closest = null;
-    let bestDist = 64;
+    let bestDist = 66;
     const projected = [];
 
     map.forEach((g, id) => {
       const center = g.position.clone().project(this.camera);
       const labelPos = g.position.clone();
-      labelPos.y += this.tier === 'macro' ? 1.48 : 1.18;
+      labelPos.y += this.tier === 'macro' ? 1.65 : 1.32;
       labelPos.project(this.camera);
 
       if (center.z < 1) {
@@ -855,7 +518,6 @@ export class NoesisStage3D {
           bestDist = d;
           closest = id;
         }
-        // Clamp projected labels strictly inside Safe Area to guarantee ZERO overlap!
         const leftSafe = this.directiveOpen ? 395 : 120;
         const rightSafe = this.inspectorOpen ? w - 495 : w - 120;
         const topSafe = this.tier === 'meso' ? 148 : 112;
@@ -864,6 +526,28 @@ export class NoesisStage3D {
         projected.push({ id, x: px, y: py, hovered: this.hoveredId === id });
       }
     });
+
+    // Screen-space collision relaxation so adjacent 3D floating plates NEVER overlap!
+    const minW = 192;
+    const minH = 66;
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < projected.length; i++) {
+        for (let j = i + 1; j < projected.length; j++) {
+          const a = projected[i];
+          const b = projected[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          if (Math.abs(dx) < minW && Math.abs(dy) < minH) {
+            const pushY = (minH - Math.abs(dy)) * 0.52 * (dy >= 0 ? 1 : -1);
+            const pushX = (minW - Math.abs(dx)) * 0.22 * (dx >= 0 ? 1 : -1);
+            a.y -= pushY;
+            b.y += pushY;
+            a.x -= pushX;
+            b.x += pushX;
+          }
+        }
+      }
+    }
 
     if (closest !== this.hoveredId) {
       this.hoveredId = closest;
@@ -880,54 +564,69 @@ export class NoesisStage3D {
     const rawDt = Math.min(now - this.lastTime, 0.05);
     this.lastTime = now;
 
-    // Real Hit-Stop pause for crisp commercial combat impact feel!
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= rawDt;
       if (this.shakeIntensity > 0.01) {
         this.camera.position.x += (Math.random() - 0.5) * this.shakeIntensity * 0.8;
         this.camera.position.y += (Math.random() - 0.5) * this.shakeIntensity * 0.8;
       }
-      this.renderer.render(this.scene, this.camera);
+      this.composer.render();
       return;
     }
 
     const dt = rawDt;
     const t = now - this.startTime;
 
-    this.starfield.rotation.y = t * 0.012;
-    this.dust.rotation.y = -t * 0.025;
-    if (this.holoPlane) this.holoPlane.rotation.z = t * 0.032;
+    // Update all custom GLSL shader time uniforms!
+    this.skyMat.uniforms.uTime.value = t;
+    this.planetMat.uniforms.uTime.value = t;
+    this.atmoMat.uniforms.uTime.value = t;
+    this.holoDeckMat.uniforms.uTime.value = t;
+    this.coreShaderMat.uniforms.uTime.value = t;
 
-    if (this.coreGroup && this.coreGroup.visible) {
-      if (this.coreMainMesh) {
-        this.coreMainMesh.rotation.y = t * 0.55;
-        this.coreMainMesh.position.y = Math.sin(t * 1.8) * 0.12;
-      }
-      if (this.coreCage) {
-        this.coreCage.rotation.y = -t * 0.34;
-        this.coreCage.rotation.x = t * 0.16;
-      }
-      this.gyroRings.forEach((r) => { r.rotation.y += dt * r.userData.speed; });
+    // Update planetary backdrop, dyson ring & autonomous frigate fleet
+    this.backdropRig.update(t, dt);
+
+    // Update command bastion hydraulic clamps, rotating radar dishes & thrusters
+    this.bastionRig.update(t);
+
+    // Update faction centerpiece megastructure
+    if (this.coreRig && this.coreRig.group.visible) {
+      this.coreRig.update(t, dt);
     }
 
-    const activeMap = this.tier === 'macro' ? this.macroGroups : this.mesoGroups;
-    activeMap.forEach((g) => {
-      const hvTarget = g.userData.id === this.hoveredId ? 1 : 0;
-      g.userData.hoverLerp += (hvTarget - g.userData.hoverLerp) * Math.min(1, dt * 10);
-      const hv = g.userData.hoverLerp;
-      g.position.y = g.userData.baseY + Math.sin(t * 1.8 + g.position.x) * 0.11 + hv * 0.34;
-      g.userData.spire.rotation.y += dt * (0.9 + hv * 2.5);
-      g.userData.halo.rotation.z += dt * (0.65 + hv * 2.2);
-      const sc = 1 + hv * 0.2;
-      g.userData.halo.scale.set(sc, sc, 1);
-    });
+    // Update Macro space-stations
+    if (this.tier === 'macro') {
+      this.macroGroups.forEach((st) => {
+        const hvTarget = st.userData.id === this.hoveredId ? 1 : 0;
+        st.userData.hoverLerp += (hvTarget - st.userData.hoverLerp) * Math.min(1, dt * 10);
+        const hv = st.userData.hoverLerp;
+        st.position.y = st.userData.baseY + Math.sin(t * 1.6 + st.position.x) * 0.1 + hv * 0.35;
+        st.userData.habRing.rotation.y += dt * (0.55 + hv * 1.8);
+        st.userData.spire.rotation.y += dt * 0.4;
+        if (st.userData.dome) st.userData.dome.rotation.y -= dt * 0.25;
+      });
+    }
 
+    // Update Meso facility rigs
+    if (this.tier === 'meso') {
+      this.mesoGroups.forEach((rig) => {
+        const hvTarget = rig.userData.id === this.hoveredId ? 1 : 0;
+        rig.userData.hoverLerp += (hvTarget - rig.userData.hoverLerp) * Math.min(1, dt * 10);
+        const hv = rig.userData.hoverLerp;
+        rig.position.y = rig.userData.baseY + Math.sin(t * 1.8 + rig.position.x) * 0.09 + hv * 0.32;
+        rig.userData.rotor.rotation.y += dt * (0.85 + hv * 2.4);
+      });
+    }
+
+    // Traveling photon convoys along routes
     this.arcPulses.forEach((p) => {
       if (p.tier !== this.tier) return;
       p.t = (p.t + dt * p.speed) % 1;
       this._quadBezier(p.p0, p.mid, p.p2, p.t, p.mesh.position);
     });
 
+    // Combat & ascend 3D VFX
     for (let i = this.vfxEffects.length - 1; i >= 0; i--) {
       const fx = this.vfxEffects[i];
       fx.age += dt;
@@ -946,7 +645,7 @@ export class NoesisStage3D {
       }
       if (fx.ring) {
         fx.ring.scale.setScalar(1 + p * 6.5);
-        fx.ringMat.opacity = Math.max(0, (1 - p) * 0.9);
+        fx.ringMat.opacity = Math.max(0, (1 - p) * 0.92);
       }
       if (fx.ascendRing) {
         fx.ascendRing.position.y += dt * 3.8;
@@ -961,10 +660,10 @@ export class NoesisStage3D {
       }
     }
 
-    const parallax = this.tier === 'battle' ? 0.35 : 0.72;
+    const parallax = this.tier === 'battle' ? 0.38 : 0.78;
     const desired = this.camPosTarget.clone();
     desired.x += this.pointer.x * parallax;
-    desired.y += this.pointer.y * (parallax * 0.42);
+    desired.y += this.pointer.y * (parallax * 0.44);
     desired.z -= this.zoomPunch;
 
     this.camera.position.lerp(desired, Math.min(1, dt * 4.8));
@@ -981,6 +680,6 @@ export class NoesisStage3D {
 
     this.camera.lookAt(this.camLookCurrent);
     this._projectInteractive();
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
   }
 }
