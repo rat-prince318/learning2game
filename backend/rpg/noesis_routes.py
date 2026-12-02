@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path, PureWindowsPath
 from sqlite3 import Connection
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..db import connection
-from . import noesis_catalog, noesis_engine
+from . import noesis_catalog, noesis_engine, noesis_ingest
 
 router = APIRouter(prefix="/rpg/noesis", tags=["Noesis Matrix RPG"])
 
@@ -106,8 +107,49 @@ def _translate_error(exc: noesis_engine.NoesisError) -> HTTPException:
 
 @router.get("/catalog")
 def get_catalog():
-    """Return static Noesis Matrix catalog: 3 factions, 5 allies, 3 bosses, and 6-chapter built-in overview."""
+    """Return static Noesis Matrix catalog: 3 factions, 6 allies, 3 bosses, and 6-chapter built-in overview."""
     return noesis_catalog.get_catalog_payload()
+
+
+@router.post("/ingest", status_code=202)
+async def ingest_course_files(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    faction_id: Literal["lumina", "axiom", "arbiter"] = Form("lumina"),
+    course_title: str | None = Form(None),
+):
+    """Upload arbitrary course documents (PDF/PPTX/DOCX/TXT/MD/PNG/JPG) and launch LLM ingestion with live progress."""
+    if not files or len(files) > 10:
+        raise HTTPException(422, "请上传 1 至 10 份课程资料文件。")
+    payload: list[tuple[str, bytes]] = []
+    for up in files:
+        name = PureWindowsPath(up.filename or "course.txt").name
+        suffix = Path(name).suffix.lower()
+        if suffix not in noesis_ingest.SUPPORTED_SUFFIXES:
+            raise HTTPException(415, f"文件《{name}》格式不支持（支持 PDF、PPTX、DOCX、TXT、MD、PNG、JPG）。")
+        raw = await up.read()
+        if not raw:
+            raise HTTPException(422, f"文件《{name}》为空。")
+        if len(raw) > noesis_ingest.MAX_UPLOAD_FILE_BYTES:
+            raise HTTPException(413, f"文件《{name}》超过单文件 96MB 上限。")
+        payload.append((name, raw))
+
+    job_id = noesis_ingest.start_ingest_job(
+        request.app,
+        files_payload=payload,
+        faction_id=faction_id,
+        course_title=course_title,
+    )
+    return noesis_ingest.get_ingest_job(job_id)
+
+
+@router.get("/ingest/{job_id}")
+def poll_ingest_job(job_id: str):
+    """Poll real-time 0..100% progress, stage detail, and completed campaign payload."""
+    job = noesis_ingest.get_ingest_job(job_id)
+    if job is None:
+        raise HTTPException(404, f"找不到导入任务：{job_id}")
+    return job
 
 
 @router.post("/campaigns", status_code=201)

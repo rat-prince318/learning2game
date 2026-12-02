@@ -197,7 +197,7 @@ def test_catalog_integrity_factions_allies_bosses_and_36_nodes(tmp_path):
         assert res.status_code == 200
         body = res.json()
         assert len(body["factions"]) == 3
-        assert len(body["allies"]) == 5
+        assert len(body["allies"]) == 6
         assert len(body["bosses"]) == 3
         assert body["builtin_course"]["chapter_count"] == 6
         assert body["builtin_course"]["node_count"] == 36
@@ -632,3 +632,135 @@ def test_uploaded_material_compilation_end_to_end(tmp_path):
         assert t2_ev["correct"] is True
         assert t2_ev["damage_dealt"] >= 4  # base 2 + 2 omni bonus
         assert t2_ev["cutin"]["en"] == "OMNI-INSIGHT"
+
+
+# =============================================================================
+# 6. UNIVERSAL INGESTION PIPELINE & LIVE PROGRESS BAR POLLING
+# =============================================================================
+
+def test_noesis_ingest_pipeline_and_unkeyed_exam_resilience(tmp_path, monkeypatch):
+    from backend.rpg import noesis_ingest
+    import time
+
+    # Simulate deterministic fast LLM responses to test full 4-stage pipeline + progress polling
+    monkeypatch.setattr(
+        noesis_ingest,
+        "resolve_llm_config",
+        lambda: {"provider": "stub", "base_url": "http://stub", "api_key": "k", "model": "m", "vision_model": "m"},
+    )
+
+    def _fake_llm(cfg, system, user_content, *, max_tokens=4500):
+        if "node_quizzes" in system:
+            return {
+                "node_quizzes": [
+                    {
+                        "node_index": i,
+                        "questions": [
+                            {
+                                "difficulty": "easy",
+                                "prompt": f"一质量为 \\(m=2\\,\\text{{kg}}\\) 的简谐振子劲度系数 \\(k=8\\,\\text{{N/m}}\\)，角频率 \\(\\omega\\) 为多少？（节点 {i}）",
+                                "options": ["2 rad/s", "4 rad/s", "16 rad/s", "0.5 rad/s"],
+                                "correct": 0,
+                                "hint": "利用 \\(\\omega = \\sqrt{k/m}\\) 计算。",
+                                "explanation": "代入 \\(\\omega = \\sqrt{8/2} = 2\\,\\text{rad/s}\\)。",
+                            },
+                            {
+                                "difficulty": "medium",
+                                "prompt": f"简谐运动位移为最大振幅 \\(x_m\\) 处时，系统机械能分布满足？（节点 {i}）",
+                                "options": [
+                                    "动能为零，弹性势能达到最大值 \\(\\frac{1}{2}kx_m^2\\)",
+                                    "动能最大，势能为零",
+                                    "总机械能随时间衰减为零",
+                                    "加速度为零",
+                                ],
+                                "correct": 0,
+                                "hint": "在最大位移处瞬时速度为零。",
+                                "explanation": "端点处 \\(v=0\\)，全部机械能转化为势能 \\(\\frac{1}{2}kx_m^2\\)。",
+                            },
+                        ],
+                    }
+                    for i in range(4)
+                ]
+            }
+        return {
+            "chapter_name": "简谐振动与机械能守恒",
+            "subtitle": "回复力定律与相位动力学推导",
+            "discipline": "大学物理",
+            "nodes": [
+                {
+                    "topic": f"简谐运动动力学核心 {i + 1}",
+                    "facility_name": f"谐振信标{i + 1}",
+                    "archetype": "公式与定理型",
+                    "manual": {
+                        "intuition": "就像弹簧拉着滑块在平衡位置两侧来回对称摆动，偏离越远拉回来的力越大。",
+                        "core": "满足胡克型回复力 \\(F = -kx\\)，运动方程为 \\(x(t) = x_m \\cos(\\omega t + \\phi)\\)，其中 \\(\\omega = \\sqrt{k/m}\\)。",
+                        "example": "当 \\(m=2\\,\\text{kg}, k=8\\,\\text{N/m}\\) 时，角频率 \\(\\omega = 2\\,\\text{rad/s}\\)。",
+                        "pitfall": "切勿漏掉回复力公式中的负号，负号代表力始终指向平衡位置。",
+                        "source": "大学物理期末试卷与讲义 第 1 节",
+                    },
+                }
+                for i in range(4)
+            ],
+        }
+
+    monkeypatch.setattr(noesis_ingest, "_call_llm_json", _fake_llm)
+
+    # Unkeyed exam text that previously triggered legacy exam_material rejection!
+    unkeyed_exam_doc = (
+        "2026年春季学期《大学物理（力学）》期中考试试卷（闭卷，无答案卷）\n"
+        "一、选择题（每题 5 分）\n"
+        "1. 弹簧振子做简谐运动，已知质量 m 与劲度系数 k，求周期 T 与最大弹性势能。\n\n"
+        "二、计算题（每题 20 分）\n"
+        "2. 推导单摆在小角度近似下的角频率公式，并说明大角度时等时性为何失效。"
+    ).encode("utf-8")
+
+    app = create_app(data_dir=tmp_path, demo=False)
+    with TestClient(app) as client:
+        resp = client.post(
+            "/rpg/noesis/ingest",
+            data={"faction_id": "axiom", "course_title": "大学物理力学"},
+            files=[("files", ("physics_midterm_unkeyed.txt", unkeyed_exam_doc, "text/plain"))],
+        )
+        assert resp.status_code == 202, resp.text
+        job = resp.json()
+        job_id = job["job_id"]
+
+        for _ in range(50):
+            job = client.get(f"/rpg/noesis/ingest/{job_id}").json()
+            if job["status"] in ("completed", "failed"):
+                break
+            time.sleep(0.05)
+
+        assert job["status"] == "completed", job
+        assert job["percent"] == 100
+        assert job["nodes_extracted"] == 4
+        assert job["questions_authored"] == 8
+        camp = job["campaign"]
+        assert camp["faction_id"] == "axiom"
+        assert "识别出试卷" not in json.dumps(camp, ensure_ascii=False)
+        assert "·" not in camp["course_title"]
+
+        # Verify persisted campaign can launch battle cleanly
+        cid = camp["campaign_id"]
+        n0 = camp["chapters"][0]["nodes"][0]["id"]
+        st = client.post(f"/rpg/noesis/campaigns/{cid}/battle/start", json={"node_id": n0})
+        assert st.status_code == 200
+
+
+def test_seven_material_genres_detection_and_boilerplate_filter():
+    from backend.rpg import noesis_ingest
+
+    assert noesis_ingest._is_boilerplate_text("图书在版编目（CIP）数据\nISBN 978-7-300-12345-6\n版权所有，侵权必究") is True
+    toc_page = "\n".join(f"第{i}章 核心内容 ...................... {i * 12}" for i in range(1, 9))
+    assert noesis_ingest._is_boilerplate_text(toc_page) is True
+    assert noesis_ingest._is_boilerplate_text("牛顿第二定律指出物体加速度与合外力成正比：F = ma。") is False
+
+    assert noesis_ingest.detect_material_genre(["有机化学教案.docx"], [{"text": "教学目标与学情分析、板书设计"}])[0] == "课程教案"
+    assert noesis_ingest.detect_material_genre(["法考刷题试题册.docx"], [{"text": "练习题 1.1"}])[0] == "专项试题册"
+    assert noesis_ingest.detect_material_genre(["内科学期末考试试卷.pdf"], [{"text": "密封线内不要答题"}])[0] == "考场试卷"
+    assert noesis_ingest.detect_material_genre(["L2_Transformer.pptx"], [{"text": "Self-Attention"}])[0] == "课堂课件"
+    assert noesis_ingest.detect_material_genre(["高数考前速记笔记.md"], [{"text": "口诀速记"}])[0] == "学习笔记"
+    assert noesis_ingest.detect_material_genre(["宏观经济学教材.pdf"], [{"text": "第一章 第一节"}])[0] == "系统教材"
+    assert noesis_ingest.detect_material_genre(["力学导论.pdf"], [{"text": "简谐运动微分方程推导"}])[0] == "课程讲义"
+
+

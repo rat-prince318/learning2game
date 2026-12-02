@@ -98,8 +98,12 @@ export class NoesisStage3D {
 
     this._m4 = new THREE.Matrix4();
     this._v3 = new THREE.Vector3();
+    this._projCenter = new THREE.Vector3();
+    this._projLabel = new THREE.Vector3();
+    this._desiredCam = new THREE.Vector3();
     this._q = new THREE.Quaternion();
     this._s3 = new THREE.Vector3();
+    this._overlayFrameAccum = 0;
 
     this._initRendererAndBloom();
     this._initLights();
@@ -124,13 +128,14 @@ export class NoesisStage3D {
     this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
     this.camera.position.copy(this.camPosTarget);
 
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
       powerPreference: 'high-performance',
     });
     this.renderer.setClearColor(0x020612, 1);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -144,11 +149,12 @@ export class NoesisStage3D {
     roomEnv.dispose();
     pmrem.dispose();
 
-    // Post-processing optical Bloom pipeline
+    // Post-processing optical Bloom pipeline (half-res bloom pass for locked 60 FPS!)
     this.composer = new EffectComposer(this.renderer);
+    this.composer.setPixelRatio(dpr);
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
       0.42, // crisp controlled optical bloom so machined gear teeth & struts stay razor-sharp
       0.42,
       0.86
@@ -182,16 +188,34 @@ export class NoesisStage3D {
   _initWorldArchitecture() {
     const t = FACTION_THEMES.lumina;
 
-    // 1. Custom GLSL Materials (authored with Claude Opus 5.5)
-    this.skyMat = createNebulaSkyMaterial({ primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    // 1. Custom GLSL Materials (Nebula baked once per faction into 2048x1024 HDR-like equirect RT -> 0.05ms/frame!)
+    this.skyBakeMat = createNebulaSkyMaterial({ primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg, equirect: true });
+    this.skyBakeRT = new THREE.WebGLRenderTarget(2048, 1024, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+      stencilBuffer: false,
+    });
+    this.skyBakeScene = new THREE.Scene();
+    this.skyBakeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.skyBakeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.skyBakeMat));
+
     this.planetMat = createPlanetSurfaceMaterial({ primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
     this.atmoMat = createAtmosphereGlowMaterial({ primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
     this.holoDeckMat = createHoloDeckMaterial({ primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
     this.coreShaderMat = createSingularityCoreMaterial({ primary: t.coreMain, secondary: 0xfde68a, bg: t.bg });
 
-    // 2. Volumetric Nebula & Twinkling Star Sky-Dome
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(145, 64, 48), this.skyMat);
+    // 2. Baked Volumetric Nebula Sky-Dome + Live Twinkling Star Canopy
+    this.skyDomeMat = new THREE.MeshBasicMaterial({
+      map: this.skyBakeRT.texture,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(145, 48, 32), this.skyDomeMat);
     this.scene.add(this.skyDome);
+    this._bakeSkyNebula();
+    this._initTwinklingStarCanopy(t);
 
     // 3. Colossal Planetary Horizon + Segmented Dyson Ring + Autonomous Cruiser Fleet + Asteroid Belt
     this.backdropRig = buildPlanetaryBackdrop(t, { planetMat: this.planetMat, atmoMat: this.atmoMat });
@@ -206,6 +230,66 @@ export class NoesisStage3D {
     this.scene.add(this.coreRig.group);
   }
 
+  _bakeSkyNebula() {
+    this.skyBakeMat.uniforms.uTime.value = 12.5;
+    const prevTarget = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.skyBakeRT);
+    this.renderer.render(this.skyBakeScene, this.skyBakeCam);
+    this.renderer.setRenderTarget(prevTarget);
+  }
+
+  _initTwinklingStarCanopy(t) {
+    const count = 780;
+    const pos = new Float32Array(count * 3);
+    const phase = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      const r = 136;
+      pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      pos[i * 3 + 1] = r * Math.cos(phi);
+      pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      phase[i] = Math.random() * 62.8;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+    this.starTwinkleMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uTint: { value: new THREE.Color(t.ringSecondary) },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        attribute float aPhase;
+        uniform float uTime;
+        varying float vTwinkle;
+        void main() {
+          vTwinkle = 0.45 + 0.55 * sin(uTime * 2.2 + aPhase);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = (1.6 + 1.8 * vTwinkle);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uTint;
+        varying float vTwinkle;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float a = (1.0 - d * 2.0) * vTwinkle;
+          gl_FragColor = vec4(mix(vec3(1.0), uTint, 0.35), a * 0.85);
+        }
+      `,
+    });
+    this.starCanopy = new THREE.Points(geo, this.starTwinkleMat);
+    this.scene.add(this.starCanopy);
+  }
+
   setFactionTheme(factionId) {
     const t = FACTION_THEMES[factionId] || FACTION_THEMES.lumina;
     this.factionId = factionId;
@@ -216,7 +300,11 @@ export class NoesisStage3D {
     this.rimLight.color.setHex(t.rim);
     this.corePointLight.color.setHex(t.ringPrimary);
 
-    updateShaderPalette(this.skyMat, { primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    updateShaderPalette(this.skyBakeMat, { primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
+    this._bakeSkyNebula();
+    if (this.starTwinkleMat) {
+      this.starTwinkleMat.uniforms.uTint.value.setHex(t.ringSecondary);
+    }
     updateShaderPalette(this.planetMat, { primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
     updateShaderPalette(this.atmoMat, { primary: t.ringPrimary, secondary: t.ringSecondary, bg: t.bg });
     updateShaderPalette(this.holoDeckMat, { primary: t.ringPrimary, secondary: 0xf5c56b, bg: t.bg });
@@ -241,7 +329,15 @@ export class NoesisStage3D {
 
   _clearGroup(group) {
     while (group.children.length > 0) {
-      group.remove(group.children[0]);
+      const child = group.children[0];
+      group.remove(child);
+      child.traverse?.((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
     }
   }
 
@@ -488,11 +584,14 @@ export class NoesisStage3D {
   _resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(dpr);
     this.composer.setSize(w, h);
-    this.bloomPass.setSize(w, h);
+    this.bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
   }
 
   _projectInteractive() {
@@ -505,8 +604,8 @@ export class NoesisStage3D {
     const projected = [];
 
     map.forEach((g, id) => {
-      const center = g.position.clone().project(this.camera);
-      const labelPos = g.position.clone();
+      const center = this._projCenter.copy(g.position).project(this.camera);
+      const labelPos = this._projLabel.copy(g.position);
       labelPos.y += this.tier === 'macro' ? 1.65 : 1.32;
       labelPos.project(this.camera);
 
@@ -577,8 +676,18 @@ export class NoesisStage3D {
     const dt = rawDt;
     const t = now - this.startTime;
 
+    // When Fullscreen Workspace covers the viewport, throttle background 3D render to ~15 FPS so UI scrolling is 120Hz silky!
+    if (this.tier === 'overlay') {
+      this._overlayFrameAccum += dt;
+      if (this._overlayFrameAccum < 0.066) return;
+      this._overlayFrameAccum = 0;
+    } else {
+      this._overlayFrameAccum = 0;
+    }
+
     // Update all custom GLSL shader time uniforms!
-    this.skyMat.uniforms.uTime.value = t;
+    if (this.starTwinkleMat) this.starTwinkleMat.uniforms.uTime.value = t;
+    if (this.starCanopy) this.starCanopy.rotation.y = t * 0.004;
     this.planetMat.uniforms.uTime.value = t;
     this.atmoMat.uniforms.uTime.value = t;
     this.holoDeckMat.uniforms.uTime.value = t;
@@ -661,7 +770,7 @@ export class NoesisStage3D {
     }
 
     const parallax = this.tier === 'battle' ? 0.38 : 0.78;
-    const desired = this.camPosTarget.clone();
+    const desired = this._desiredCam.copy(this.camPosTarget);
     desired.x += this.pointer.x * parallax;
     desired.y += this.pointer.y * (parallax * 0.44);
     desired.z -= this.zoomPunch;

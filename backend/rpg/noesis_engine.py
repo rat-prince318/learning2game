@@ -353,7 +353,7 @@ def build_campaign_from_materials(
             chunk_size = min(10, chunk_size)
             for part_idx, start in enumerate(range(0, len(items), chunk_size), start=1):
                 sub = items[start : start + chunk_size]
-                label = f"{stem} · 区块 {part_idx}" if len(items) > chunk_size else stem
+                label = f"{stem} 区块 {part_idx}" if len(items) > chunk_size else stem
                 raw_clusters.append((label, sub))
 
     # Merge tiny trailing chunk (<3 items) into previous if >1 cluster and prev <=7
@@ -412,7 +412,7 @@ def build_campaign_from_materials(
             prereq = list(dict.fromkeys(prereq))
 
             peer_term = str(siblings[0]["term"]).strip() if siblings else "相近术语"
-            source_label = f"{item['_material_name']} · {item.get('source_ref') or '正文'}"
+            source_label = f"{item['_material_name']} — {item.get('source_ref') or '正文'}"
             if item.get("page"):
                 source_label += f" (p.{item['page']})"
 
@@ -454,7 +454,7 @@ def build_campaign_from_materials(
             "id": ch_id,
             "index": ch_idx,
             "code": f"SECTOR {ch_idx:02d}",
-            "name": f"第 {ch_idx} 星域 · {ch_title}",
+            "name": f"第 {ch_idx} 星域：{ch_title}",
             "subtitle": f"核心考点：{topics_preview}",
             "discipline": "上传课程编译星域",
             "boss_id": boss_cycle[(ch_idx - 1) % len(boss_cycle)],
@@ -467,7 +467,7 @@ def build_campaign_from_materials(
     resolved_title = (course_title or "").strip()
     if not resolved_title:
         first_name = re.sub(r"\.[^.]+$", "", material_buckets[0][0]).strip()
-        resolved_title = f"{first_name} · 智域战役" if len(material_buckets) == 1 else f"{first_name} 等 {len(material_buckets)} 份资料联合星图"
+        resolved_title = f"{first_name} 智域战役" if len(material_buckets) == 1 else f"{first_name} 等 {len(material_buckets)} 份资料联合星图"
 
     return create_campaign(
         faction_id=faction_id,
@@ -1183,19 +1183,19 @@ def _make_enemy_intent(turn: int, phase: int, is_boss: bool) -> dict[str, Any]:
             cycle = [
                 {
                     "type": "heavy_strike",
-                    "label": "熵增重击 · OVERLOAD",
+                    "label": "熵增重击 OVERLOAD",
                     "dmg": 5,
                     "desc": "二阶段暴走重击，造成 5 点高额伤害（推荐举盾防御抵消！）",
                 },
                 {
                     "type": "disrupt",
-                    "label": "频谱干扰 · DISRUPT",
+                    "label": "频谱干扰 DISRUPT",
                     "dmg": 2,
                     "desc": "造成 2 点干扰伤害并抽离 1 点战术能量",
                 },
                 {
                     "type": "fortify",
-                    "label": "矩阵硬化 · FORTIFY",
+                    "label": "矩阵硬化 FORTIFY",
                     "dmg": 0,
                     "desc": "敌方为自身重构 3 点逻辑护盾",
                 },
@@ -1204,25 +1204,25 @@ def _make_enemy_intent(turn: int, phase: int, is_boss: bool) -> dict[str, Any]:
         cycle_p1 = [
             {
                 "type": "normal_attack",
-                "label": "逻辑脉冲 · PULSE",
+                "label": "逻辑脉冲 PULSE",
                 "dmg": 2,
                 "desc": "发射标准逻辑脉冲，造成 2 点伤害",
             },
             {
                 "type": "heavy_strike",
-                "label": "重型斩击 · HEAVY STRIKE",
+                "label": "重型斩击 HEAVY STRIKE",
                 "dmg": 4,
                 "desc": "蓄力重击，造成 4 点伤害（使用防御可获 4 护盾全额吸收！）",
             },
             {
                 "type": "fortify",
-                "label": "护盾重构 · FORTIFY",
+                "label": "护盾重构 FORTIFY",
                 "dmg": 0,
                 "desc": "敌方加固防线，获得 3 点逻辑护盾",
             },
             {
                 "type": "disrupt",
-                "label": "熵能扰动 · DISRUPT",
+                "label": "熵能扰动 DISRUPT",
                 "dmg": 2,
                 "desc": "造成 2 点伤害并抽取 1 点战术能量",
             },
@@ -1233,19 +1233,19 @@ def _make_enemy_intent(turn: int, phase: int, is_boss: bool) -> dict[str, Any]:
     cycle_normal = [
         {
             "type": "normal_attack",
-            "label": "巡逻射线 · BEAM",
+            "label": "巡逻射线 BEAM",
             "dmg": 2,
             "desc": "标准哨兵射线，造成 2 点伤害",
         },
         {
             "type": "fortify",
-            "label": "屏障充能 · SHIELD",
+            "label": "屏障充能 SHIELD",
             "dmg": 0,
             "desc": "敌方获得 3 点逻辑护盾",
         },
         {
             "type": "heavy_strike",
-            "label": "聚焦重击 · BURST",
+            "label": "聚焦重击 BURST",
             "dmg": 4,
             "desc": "高能聚焦攻击，造成 4 点伤害",
         },
@@ -1314,11 +1314,11 @@ def start_battle(
     if is_boss:
         enemy_max_hp = int(ch["boss_hp"])
         enemy_shield = 3 if ch["index"] >= 4 else 2
-        enemy_name = boss_profile["name"] if mode != "invasion" else f"{boss_profile['name']} · 逆袭体"
+        enemy_name = boss_profile["name"] if mode != "invasion" else f"{boss_profile['name']} [逆袭体]"
     else:
         enemy_max_hp = max(6, int(ch["boss_hp"]) - 4)
         enemy_shield = 1 if nd["role"] == "drill" else 0
-        enemy_name = f"{nd['name']}守卫 · {boss_profile['id'].upper()}"
+        enemy_name = f"{nd['name']}守卫 [{boss_profile['id'].upper()}]"
 
     # Lumina passive: 先知护盾（新知识点首战自带 3 点护盾）
     prog = state["node_progress"][node_id]

@@ -20,9 +20,9 @@ FACTIONS: dict[str, dict[str, Any]] = {
         "id": "lumina",
         "name": "启明先驱",
         "en_name": "LUMINA VANGUARD",
-        "mode_label": "预习流 · 零基础先导",
+        "mode_label": "预习流 // 零基础先导",
         "tagline": "先搭直觉框架，再进实战演练",
-        "commander": "林汐 · LINSI",
+        "commander": "林汐 LINSI",
         "portrait": "./assets/cmd-lumina.png",
         "theme": "#38bdf8",
         "core_shape": "prism",
@@ -39,9 +39,9 @@ FACTIONS: dict[str, dict[str, Any]] = {
         "id": "axiom",
         "name": "格物阵列",
         "en_name": "AXIOM ARRAY",
-        "mode_label": "学习流 · 体系精研与推导",
+        "mode_label": "学习流 // 体系精研与推导",
         "tagline": "深挖公式机制，构建严密知识矩阵",
-        "commander": "顾衡 · LUCIAN",
+        "commander": "顾衡 LUCIAN",
         "portrait": "./assets/cmd-axiom.png",
         "theme": "#f5c56b",
         "core_shape": "astrolabe",
@@ -58,9 +58,9 @@ FACTIONS: dict[str, dict[str, Any]] = {
         "id": "arbiter",
         "name": "裁决穹顶",
         "en_name": "AEGIS ARBITER",
-        "mode_label": "复习流 · 考前冲刺与斩魔",
+        "mode_label": "复习流 // 考前冲刺与斩魔",
         "tagline": "直击薄弱裂隙，高频暴击收割考点",
-        "commander": "雷恩 · KARN",
+        "commander": "雷恩 KARN",
         "portrait": "./assets/cmd-arbiter.png",
         "theme": "#f43f5e",
         "core_shape": "reactor",
@@ -78,7 +78,7 @@ FACTIONS: dict[str, dict[str, Any]] = {
 ALLIES: dict[str, dict[str, Any]] = {
     "sora": {
         "id": "sora",
-        "name": "白羽 · SORA",
+        "name": "白羽 SORA",
         "portrait": "./assets/ally-sora.png",
         "role": "生物量子与跨学科分析官",
         "cost": 80,
@@ -121,7 +121,7 @@ ALLIES: dict[str, dict[str, Any]] = {
     },
     "orion": {
         "id": "orion",
-        "name": "奥瑞恩 · ORION",
+        "name": "奥瑞恩 ORION",
         "portrait": "./assets/ally-orion.png",
         "role": "前线重装战术架构师",
         "cost": 100,
@@ -164,7 +164,7 @@ ALLIES: dict[str, dict[str, Any]] = {
     },
     "cmd_lumina": {
         "id": "cmd_lumina",
-        "name": "林汐 · LINSI",
+        "name": "林汐 LINSI",
         "portrait": "./assets/cmd-lumina.png",
         "role": "启明先驱跨阵营客座指挥官",
         "cost": 140,
@@ -207,7 +207,7 @@ ALLIES: dict[str, dict[str, Any]] = {
     },
     "cmd_axiom": {
         "id": "cmd_axiom",
-        "name": "顾衡 · LUCIAN",
+        "name": "顾衡 LUCIAN",
         "portrait": "./assets/cmd-axiom.png",
         "role": "格物阵列跨阵营客座总师",
         "cost": 140,
@@ -250,7 +250,7 @@ ALLIES: dict[str, dict[str, Any]] = {
     },
     "cmd_arbiter": {
         "id": "cmd_arbiter",
-        "name": "雷恩 · KARN",
+        "name": "雷恩 KARN",
         "portrait": "./assets/cmd-arbiter.png",
         "role": "裁决穹顶跨阵营客座元帅",
         "cost": 140,
@@ -293,7 +293,7 @@ ALLIES: dict[str, dict[str, Any]] = {
     },
     "vera": {
         "id": "vera",
-        "name": "绯夜 · VERA",
+        "name": "绯夜 VERA",
         "portrait": "./assets/ally-vera.png",
         "role": "中立特遣审理剑士",
         "cost": 110,
@@ -339,7 +339,7 @@ ALLIES: dict[str, dict[str, Any]] = {
 BOSSES: dict[str, dict[str, Any]] = {
     "cipher": {
         "id": "cipher",
-        "name": "密文守望者 · CIPHER-01",
+        "name": "密文守望者 CIPHER-01",
         "title": "表征与神经网络防线守卫",
         "portrait": "./assets/boss-cipher.png",
         "theme": "#38bdf8",
@@ -347,7 +347,7 @@ BOSSES: dict[str, dict[str, Any]] = {
     },
     "arbiter_boss": {
         "id": "arbiter_boss",
-        "name": "零号代行者 · ARBITER-09",
+        "name": "零号代行者 ARBITER-09",
         "title": "注意力与跨模态对齐仲裁体",
         "portrait": "./assets/boss-arbiter.png",
         "theme": "#f5c56b",
@@ -355,7 +355,7 @@ BOSSES: dict[str, dict[str, Any]] = {
     },
     "architect": {
         "id": "architect",
-        "name": "熵构筑师 · ARCHITECT-Ω",
+        "name": "熵构筑师 ARCHITECT-Ω",
         "title": "多模态与智能体终焉核心",
         "portrait": "./assets/boss-architect.png",
         "theme": "#f43f5e",
@@ -427,7 +427,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "分词（Tokenization）是将原始文本切分为词元序列 \\([t_1, t_2, \\dots, t_L]\\) 并映射到词表索引 \\(id \\in [0, |V|-1]\\) 的前端步骤。粒度可按词（Word）、字符（Char）或子词（Subword）划分，现代大模型普遍采用子词粒度以平衡词表大小与未登录词（OOV）问题。",
                     "example": "英文句子 \"unbelievable!\" 可能被子词分词器拆为 [\"un\", \"believ\", \"able\", \"!\"] 四个 Token；中文常见词可能对应 1 个 Token，而生僻字可能被拆成多个 UTF-8 字节 Token。",
                     "pitfall": "初学者常误以为『1 个 Token = 1 个英文单词或 1 个汉字』。实际上，标点、空格、词缀甚至多字节 UTF-8 片段都可能单独占用 Token，这也会直接影响 API 计费和算术/拼写能力。",
-                    "source": "AIE1903 L1 课件 · 文本预处理与分词器原理",
+                    "source": "AIE1903 L1 课件 — 文本预处理与分词器原理",
                 },
                 [
                     {
@@ -468,7 +468,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "BPE 训练时统计语料中所有相邻符号对的共现频次，贪心地将频次最高的符号对 \\((a,b)\\) 合并为新符号 \\(ab\\) 加入词表，循环迭代直至词表达到目标规模 \\(|V|\\)。Byte-level BPE（如 GPT 系列）以 256 个基础字节为起点，彻底保证任意 Unicode 文本皆可无损编码。",
                     "example": "若语料中 \"low\", \"lower\", \"newest\" 高频出现，BPE 会先合并高频对 (\"e\",\"s\")→\"es\"、(\"es\",\"t\")→\"est\"、(\"l\",\"o\")→\"lo\"、(\"lo\",\"w\")→\"low\"，从而用常见词根组合表达新词。",
                     "pitfall": "不要把 BPE 训练阶段与推理编码阶段混淆：推理时不是重新统计测试句子的词频，而是严格按照训练学得的『合并优先级表（Merge Rules）』依次执行合并。",
-                    "source": "AIE1903 L1 课件 · BPE 与 Byte-level 分词",
+                    "source": "AIE1903 L1 课件 — BPE 与 Byte-level 分词",
                 },
                 [
                     {
@@ -509,7 +509,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "嵌入层本质上是一个可学习查找矩阵 \\(E \\in \\mathbb{R}^{|V| \\times d}\\)，将离散 Token ID 映射为低维连续实数向量 \\(e_i \\in \\mathbb{R}^d\\)。语义相似性被编码为向量空间中的几何邻近与线性方向关系（如 \\(v_{\\text{king}} - v_{\\text{man}} + v_{\\text{woman}} \\approx v_{\\text{queen}}\\)）。",
                     "example": "在 768 维或 4096 维嵌入空间中，『猫』与『小猫』坐标非常接近，而与『微分方程』距离遥远；检索系统正是靠存储这些稠密向量来实现语义搜索。",
                     "pitfall": "静态词向量（如 Word2Vec）中多义词（如『苹果』指水果或科技公司）只有一个固定向量；而 Transformer 各层输出的是『上下文动态表征』，会随前后语境实时变化。",
-                    "source": "AIE1903 L1 课件 · 词嵌入矩阵与语义空间",
+                    "source": "AIE1903 L1 课件 — 词嵌入矩阵与语义空间",
                 },
                 [
                     {
@@ -550,7 +550,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "两向量 \\(a, b \\in \\mathbb{R}^d\\) 的余弦相似度定义为 \\(\\cos(\\theta) = \\frac{a \\cdot b}{\\|a\\|_2 \\|b\\|_2} \\in [-1, 1]\\)。当向量已做 L2 单位归一化（\\(\\|a\\|_2=\\|b\\|_2=1\\)）时，余弦相似度严格等价于点积 \\(a \\cdot b\\)。",
                     "example": "若 \\(a=(1,1)\\) 与 \\(b=(10,10)\\)，尽管欧氏距离很大，但两者方向完全一致，余弦相似度为 \\(\\cos 0^\\circ = 1\\)；而 \\((1,0)\\) 与 \\((0,1)\\) 正交，余弦相似度为 0。",
                     "pitfall": "在工程实践中，如果向量库开启的是内积（IP）检索却忘记对向量做 L2 归一化，模长更大的向量会占便宜，导致结果不再等价于余弦相似度。",
-                    "source": "AIE1903 L1 课件 · 向量相似度度量",
+                    "source": "AIE1903 L1 课件 — 向量相似度度量",
                 },
                 [
                     {
@@ -578,7 +578,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                             "不归一化就无法计算点积",
                         ],
                         "correct": 0,
-                        "hint": "当分母 ||a||·||b|| = 1 时，余弦公式简化成了什么？",
+                        "hint": "当分母 \\(\\|a\\|\\|b\\| = 1\\) 时，余弦公式简化成了什么？",
                         "explanation": "单位向量下 \\(\\cos(a,b) = \\hat{a}\\cdot\\hat{b}\\)，既省去每次检索重复求范数的开销，又保证严格按方向相似度排序。",
                     },
                 ],
@@ -591,7 +591,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "经典正弦位置编码通过多频率三角函数 \\(PE_{(pos,2i)}=\\sin(pos/10000^{2i/d})\\) 与 \\(\\cos\\) 为每个位置生成唯一签名并与词嵌入相加。现代大模型（如 LLaMA、Qwen）广泛采用旋转位置编码 RoPE，通过复数/二维旋转矩阵在 \\(Q, K\\) 点积中自然编码相对位置差 \\(m - n\\)。",
                     "example": "在 RoPE 中，位置 \\(m\\) 的查询向量和位置 \\(n\\) 的键向量做点积时，结果仅依赖它们的相对距离 \\(m-n\\)，从而具备更好的长文本外推潜力。",
                     "pitfall": "绝对可学习位置嵌入（如早期 BERT 限长 512）超出训练最大长度时没有对应参数可直接查表；而相对位置/RoPE 配合缩放技术（如 YaRN/NTK）能更平滑地扩展上下文长度。",
-                    "source": "AIE1903 L1 & L3 课件 · 绝对位置编码与 RoPE",
+                    "source": "AIE1903 L1 & L3 课件 — 绝对位置编码与 RoPE",
                 },
                 [
                     {
@@ -632,7 +632,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "上下文窗口（Context Window）指模型单次前向推理可同时处理的最大 Token 总数 \\(L\\)（含 System Prompt、用户输入、检索文档与模型输出）。标准全注意力的时间与空间复杂度均为 \\(O(L^2)\\)，且超长上下文中易出现『中间遗忘（Lost in the Middle）』效应。",
                     "example": "当窗口从 4K 增至 32K（长度 ×8）时，标准注意力矩阵 \\(L \\times L\\) 的元素数量激增至 64 倍；因此工程上常结合 FlashAttention、滑动窗口与 RAG 共同控制成本与精度。",
                     "pitfall": "很多同学误以为『窗口有 128K 就不再需要 RAG，把整本书塞进去效果一定最好』。实际上超长输入不仅推理昂贵、首字延迟高，还常因注意力稀释与中间遗忘导致关键细节漏答。",
-                    "source": "AIE1903 L1 课件 · 上下文窗口、二次复杂度与工程取舍",
+                    "source": "AIE1903 L1 课件 — 上下文窗口、二次复杂度与工程取舍",
                 },
                 [
                     {
@@ -691,7 +691,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "多层感知机（MLP）由交替的线性仿射变换 \\(z = Wx + b\\) 与非线性激活 \\(a = \\sigma(z)\\) 堆叠而成。反向传播（Backpropagation）利用微积分链式法则 \\(\\frac{\\partial \\mathcal{L}}{\\partial W^{(l)}} = \\frac{\\partial \\mathcal{L}}{\\partial z^{(l)}} (a^{(l-1)})^\\top\\) 从输出层反向高效复用中间梯度，再由 SGD/AdamW 更新权重。",
                     "example": "在分类任务中，先用交叉熵计算预测概率与真实标签的误差，再反向求出每层权重矩阵梯度，沿负梯度方向更新 \\(W \\leftarrow W - \\eta \\nabla_W \\mathcal{L}\\)。",
                     "pitfall": "反向传播只是『高效算梯度』的算法，本身并不是『更新参数』的优化器；真正决定怎么迈步的是 SGD、Adam、AdamW 等优化算法与学习率调度器。",
-                    "source": "AIE1903 L2 课件 · 前向传播、损失函数与反向传播",
+                    "source": "AIE1903 L2 课件 — 前向传播、损失函数与反向传播",
                 },
                 [
                     {
@@ -719,7 +719,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                             "强化学习策略网络",
                         ],
                         "correct": 1,
-                        "hint": "矩阵乘积 W_10 · W_9 · ... · W_1 的结果本质上还是什么？",
+                        "hint": "矩阵乘积 \\(W_{10} W_9 \\cdots W_1\\) 的结果本质上还是什么？",
                         "explanation": "线性函数的复合仍是线性函数，没有非线性激活函数时，堆叠再多隐藏层也无法拟合 XOR 等非线性边界。",
                     },
                 ],
@@ -732,7 +732,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "ReLU 定义为 \\(\\text{ReLU}(x)=\\max(0,x)\\)，正区间导数恒为 1，极大缓解 Sigmoid 饱和梯度消失，但存在负半轴恒为 0 的『神经元死亡（Dying ReLU）』风险。GELU 定义为 \\(x\\Phi(x)\\)（按高斯累积分布加权），在 0 附近平滑可导且允许微弱负值通过，广泛用于 BERT、GPT 与 ViT。",
                     "example": "Transformer 的前馈网络（FFN）通常采用 GELU 或 SwiGLU（如 LLaMA），相比早期 Sigmoid 显著加速深层收敛并提升表达平滑度。",
                     "pitfall": "不要以为 Sigmoid 已经完全无用：它虽少用于深层隐藏层激活，但依然是二分类输出层与门控机制（如 SwiGLU 中的 SiLU/Sigmoid 门）中映射 (0,1) 概率的核心函数。",
-                    "source": "AIE1903 L2 课件 · 激活函数演进与梯度特性",
+                    "source": "AIE1903 L2 课件 — 激活函数演进与梯度特性",
                 },
                 [
                     {
@@ -773,7 +773,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "卷积神经网络（CNN）引入两大归纳偏置：局部连接（Local Receptive Field，每个输出特征只依赖局部邻域）与权值共享（Weight Sharing，同一卷积核在整图平移复用），从而大幅压缩参数并获得平移等变性（Translation Equivariance）。",
                     "example": "一个 \\(3\\times 3\\) 卷积核扫描 3 通道 RGB 图像仅需 \\(3\\times 3\\times 3 + 1 = 28\\) 个参数，却能提取整张 \\(224\\times 224\\) 图像各处的边缘特征；多层堆叠后感受野逐层扩大直至覆盖全局。",
                     "pitfall": "参数数量由卷积核尺寸 \\(K\\times K\\times C_{in}\\times C_{out}\\) 决定，与输入图像的宽高 \\(H\\times W\\) 无关！但特征图显存和计算量（FLOPs）仍随 \\(H\\times W\\) 线性增长。",
-                    "source": "AIE1903 L2 课件 · 卷积操作、感受野与平移等变性",
+                    "source": "AIE1903 L2 课件 — 卷积操作、感受野与平移等变性",
                 },
                 [
                     {
@@ -814,7 +814,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "残差块定义为 \\(y = F(x; W) + x\\)。反向传播时梯度满足 \\(\\frac{\\partial \\mathcal{L}}{\\partial x} = \\frac{\\partial \\mathcal{L}}{\\partial y}\\left(1 + \\frac{\\partial F}{\\partial x}\\right)\\)，其中恒等项『+1』构建了跨层梯度高速通道，彻底破解了百层以上深度网络（ResNet 及所有 Transformer 块）的退化难题。",
                     "example": "在每个 Transformer 块中，多头注意力子层与 FFN 子层外部都包裹着残差连接：\\(x' = x + \\text{Attn}(\\text{LN}(x))\\)，保证信息流跨数十层依然清晰。",
                     "pitfall": "深层普通网络训练误差反而高于浅层网络，这种『退化现象（Degradation）』主因并非过拟合，而是深层难以有效优化出恒等映射；残差结构把恒等映射变成默认零残差起点。",
-                    "source": "AIE1903 L2 课件 · ResNet 与残差梯度流",
+                    "source": "AIE1903 L2 课件 — ResNet 与残差梯度流",
                 },
                 [
                     {
@@ -855,7 +855,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "BatchNorm（BN）沿 Batch 维度跨样本统计均值与方差，依赖较大 batch size 且需在推理时使用滑动均值，适合固定尺寸图像的 CNN；LayerNorm（LN）以及大模型常用的 RMSNorm 在单个样本的单个 Token 内部沿特征维度 \\(d\\) 归一化，彻底独立于 batch size 与变长序列，是 Transformer 的标准配置。",
                     "example": "现代 LLM（如 LLaMA）普遍采用 Pre-LN + RMSNorm 结构：在进入 Attention 和 FFN 之前先对每个 Token 向量按均方根缩放，省去均值中心化开销且训练更稳。",
                     "pitfall": "在 NLP 序列任务中，一个 batch 内句子长度参差不齐、且大模型微调 batch size 往往极小（甚至为 1），使用 BatchNorm 会导致统计量剧烈抖动；这正是 Transformer 改用 LayerNorm 的根本原因。",
-                    "source": "AIE1903 L2 & L3 课件 · 归一化方法与 Pre-LN 架构",
+                    "source": "AIE1903 L2 & L3 课件 — 归一化方法与 Pre-LN 架构",
                 },
                 [
                     {
@@ -896,7 +896,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "过拟合表现为训练误差极低而验证/测试误差显著升高（高方差）。正则化手段包括：权重衰减（Weight Decay / L2 正则约束参数范数）、Dropout（训练时以概率 \\(p\\) 随机置零神经元并按 \\(\\frac{1}{1-p}\\) 缩放激活以保持期望一致，推理时关闭）、数据增强与早停（Early Stopping）。",
                     "example": "PyTorch 中调用 `model.eval()` 会自动关闭 Dropout 并切换 BatchNorm 为滑动统计量；忘记调用 `model.eval()` 是导致验证集指标异常抖动的经典工程 Bug。",
                     "pitfall": "Dropout 仅在训练阶段随机失活，推理阶段必须关闭！若推理时仍开启 Dropout（除非刻意做 Monte Carlo 不确定性估计），同一输入多次前向会得到不一致的随机结果。",
-                    "source": "AIE1903 L2 课件 · 泛化误差、正则化与训练/推理模式切换",
+                    "source": "AIE1903 L2 课件 — 泛化误差、正则化与训练/推理模式切换",
                 },
                 [
                     {
@@ -955,7 +955,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "自注意力将同一输入序列 \\(X \\in \\mathbb{R}^{L\\times d}\\) 经三个独立可学习投影矩阵映射为 \\(Q=XW_Q\\)、\\(K=XW_K\\)、\\(V=XW_V\\)。每个 Token 既作为 Query 主动向全句搜寻相关语境，又作为 Key/Value 被其他 Token 检索，从而一步建立任意距离的全局依赖。",
                     "example": "在句子『动物没有过马路，因为它太累了』中，词元『它』的 Query 与『动物』的 Key 相似度远高于『马路』，于是聚合了更多『动物』的 Value 语义，精准完成指代消解。",
                     "pitfall": "不要以为 Q、K、V 必须来自三个不同句子！在 Self-Attention 中三者都由同一序列线性投影生成；只有在 Cross-Attention 中，Q 来自解码端，K 和 V 来自另一模态或编码端。",
-                    "source": "AIE1903 L3 课件 · Attention Is All You Need 核心直觉",
+                    "source": "AIE1903 L3 课件 — Attention Is All You Need 核心直觉",
                 },
                 [
                     {
@@ -996,7 +996,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "缩放点积注意力核心公式为 \\(\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V\\)。假设 \\(q, k\\) 各分量独立均值为 0、方差为 1，则点积 \\(q\\cdot k\\) 方差为 \\(d_k\\)；除以 \\(\\sqrt{d_k}\\) 将方差拉回 1，避免 softmax 进入饱和区导致梯度消失。",
                     "example": "当单头维度 \\(d_k = 64\\) 时，缩放因子为 \\(\\sqrt{64} = 8\\)；矩阵 \\(QK^\\top\\) 形状为 \\(L \\times L\\)，按行做 softmax 后每行权重和严格等于 1，再右乘 \\(V \\in \\mathbb{R}^{L \\times d_v}\\) 得到 \\(L \\times d_v\\) 输出。",
                     "pitfall": "注意 softmax 是沿『Key 维度（每一行）』进行的，确保每个 Query 分配给所有 Key 的权重之和为 1，而不是对整个 \\(L\\times L\\) 矩阵做全局 softmax！",
-                    "source": "AIE1903 L3 课件 · 缩放点积注意力推导",
+                    "source": "AIE1903 L3 课件 — 缩放点积注意力推导",
                 },
                 [
                     {
@@ -1024,7 +1024,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                             "\\(12\\times 1\\) 与 \\(1\\times 64\\)",
                         ],
                         "correct": 1,
-                        "hint": "矩阵乘法维度规则：(12×64)·(64×12) → ?，再乘 (12×64) → ?。",
+                        "hint": "矩阵乘法维度规则：\\((12\\times 64)(64\\times 12)\\) 得到什么维度？再乘 \\((12\\times 64)\\) 呢？",
                         "explanation": "\\(QK^\\top\\) 形状为 \\(12\\times 12\\)（两两 token 相似度），右乘 \\(V (12\\times 64)\\) 后输出还原为 \\(12\\times 64\\)。",
                     },
                 ],
@@ -1037,7 +1037,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "多头注意力将总维度 \\(d_{model}\\) 拆分为 \\(h\\) 个子空间（每头维度 \\(d_k = d_{model}/h\\)），并行计算 \\(\\text{head}_i = \\text{Attention}(QW_i^Q, KW_i^K, VW_i^V)\\)，再沿特征维拼接并经输出矩阵融合：\\(\\text{MHA} = \\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)W^O\\)。",
                     "example": "当 \\(d_{model}=512, h=8\\) 时，每个注意力头在 64 维子空间中独立计算，总计算量与单头 512 维基本持平，却获得了同时关注多种语言关系的表达多样性。",
                     "pitfall": "许多人误以为『8 个头就把计算量放大了 8 倍』。其实因为每个头将维度缩小为 \\(d_{model}/h\\)，多头并行的总参数量和总 FLOPs 与单大头处于同一量级！",
-                    "source": "AIE1903 L3 课件 · 多头子空间与 GQA 演进",
+                    "source": "AIE1903 L3 课件 — 多头子空间与 GQA 演进",
                 },
                 [
                     {
@@ -1078,7 +1078,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "在 Decoder 自回归语言建模 \\(P(x_1,\\dots,x_L)=\\prod_{t=1}^L P(x_t \\mid x_{<t})\\) 中，为了训练时并行计算整句同时杜绝信息泄露，需在 softmax 之前对注意力分数矩阵上三角（\\(j > i\\)）加上 \\(-\\infty\\) 掩码，使 \\(e^{-\\infty}=0\\)，保证位置 \\(i\\) 仅能注意位置 \\(\\le i\\)。",
                     "example": "训练句『今天天气真好』时，位置『天』只能看到『今、天』，看不到后续『气、真、好』；但整句 6 个位置的预测损失仍可在一次矩阵前向中并行算完。",
                     "pitfall": "因果掩码必须在 **softmax 之前** 加 \\(-\\infty\\)，绝不能在 softmax 之前填 0（因为 \\(e^0=1\\) 仍会分走正权重！）也不要在 softmax 之后简单清零（那样剩余行权重之和不再为 1）。",
-                    "source": "AIE1903 L3 课件 · 因果掩码与 Teacher Forcing 并行训练",
+                    "source": "AIE1903 L3 课件 — 因果掩码与 Teacher Forcing 并行训练",
                 },
                 [
                     {
@@ -1119,7 +1119,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "Transformer 衍生出三大家族：① Encoder-only（双向自注意力，如 BERT/RoBERTa，擅长嵌入检索、分类与序列标注）；② Decoder-only（因果单向注意力，如 GPT/Qwen/LLaMA，通过 Next-Token Prediction 统一生成与指令遵循）；③ Encoder-Decoder（双向编码+跨注意力解码，如 T5/原始翻译架构）。",
                     "example": "在 RAG 系统中，通常用 Encoder-only 模型（如 BGE/E5）把文档编码为高质量检索向量，再用 Decoder-only 大模型基于召回片段生成最终回答。",
                     "pitfall": "不要认为 Decoder-only 是因为『结构比 Encoder-Decoder 更复杂』才胜出；恰恰相反，Decoder-only 胜在架构极简统一、预训练所有 token 皆产生监督信号且在超大参数规模下展现更强的 Scaling Law 与上下文学习能力。",
-                    "source": "AIE1903 L3 课件 · BERT、T5 与 GPT 架构对比",
+                    "source": "AIE1903 L3 课件 — BERT、T5 与 GPT 架构对比",
                 },
                 [
                     {
@@ -1160,7 +1160,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "core": "LLM 推理分为两个阶段：① **Prefill（预填充）**：一次性并行计算整个输入 Prompt 的 K/V 并写入缓存（计算密集型，决定首字延迟 TTFT）；② **Decode（解码）**：每步仅对最新 1 个 token 计算 \\(q_t, k_t, v_t\\) 并与缓存拼接完成注意力（访存带宽密集型）。KV Cache 将单步生成复杂度由 \\(O(L^2)\\) 降至 \\(O(L)\\)，但显存随层数、批大小、序列长度线性增长。",
                     "example": "为了压缩超长上下文下庞大的 KV Cache 显存占用，LLaMA-3、Qwen2 等模型引入了 GQA（Grouped-Query Attention，多个 Query 头共享一组 K/V 头）与 PagedAttention（分页显存管理）。",
                     "pitfall": "KV Cache 只缓存 **Key 和 Value**，绝不需要缓存历史的 Query！因为生成第 \\(t\\) 个 token 时，只需要当前最新位置 \\(q_t\\) 去查询所有历史 \\(K_{1..t}, V_{1..t}\\)。",
-                    "source": "AIE1903 L3 课件 · LLM 推理系统优化（Prefill/Decode/GQA）",
+                    "source": "AIE1903 L3 课件 — LLM 推理系统优化（Prefill/Decode/GQA）",
                 },
                 [
                     {
@@ -1221,7 +1221,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "CLIP 采用解耦的双塔架构（Dual-Encoder）：图像分支（ViT 或 ResNet）输出向量 \\(I_i \\in \\mathbb{R}^d\\)，文本分支（Transformer）输出向量 \\(T_j \\in \\mathbb{R}^d\\)，经线性投影与 L2 归一化后落在同一超球面空间。因两塔解耦，推理时可离线预先索引海量图片/文本库，实现毫秒级跨模态检索。",
                     "example": "在百万张图库中搜『夕阳下的柴犬』：所有图片的向量提前算好存入向量库，查询时只需跑一次文本塔，再做一次内积检索即可秒出结果。",
                     "pitfall": "双塔架构因为图像和文本在底层没有逐 token 的细粒度交叉注意力（Cross-Attention），虽然检索速度极快，但对复杂空间关系或细粒度问答的推理能力弱于深度融合模型。",
-                    "source": "AIE1903 L4 课件 · CLIP 双塔架构与效率权衡",
+                    "source": "AIE1903 L4 课件 — CLIP 双塔架构与效率权衡",
                 },
                 [
                     {
@@ -1262,7 +1262,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "对大小为 \\(N\\) 的图文批次，计算缩放余弦相似度矩阵 \\(S_{ij} = \\frac{I_i \\cdot T_j}{\\tau}\\)（\\(\\tau\\) 为可学习温度参数）。对称 InfoNCE 损失同时沿行（图找文）和列（文找图）计算 \\(N\\) 分类交叉熵：\\(\\mathcal{L} = \\frac{1}{2}(\\mathcal{L}_{i\\to t} + \\mathcal{L}_{t\\to i})\\)，最大化主对角线 \\(N\\) 个正样本对，压低其余 \\(N^2-N\\) 个负样本对。",
                     "example": "CLIP 原论文使用高达 32,768 的超大 Batch Size，使每个正样本在单步内就能与超过 3 万个批内负样本（In-Batch Negatives）对比，极大提升判别边界精度。",
                     "pitfall": "温度参数 \\(\\tau\\) 非常关键：\\(\\tau\\) 越小，softmax 分布越尖锐、对难负样本惩罚越重；若不限制 \\(\\tau\\) 下限（CLIP 中会对 \\(1/\\tau\\) 做上限裁剪），训练容易数值不稳定。",
-                    "source": "AIE1903 L4 课件 · 对称对比学习与 InfoNCE 损失推导",
+                    "source": "AIE1903 L4 课件 — 对称对比学习与 InfoNCE 损失推导",
                 },
                 [
                     {
@@ -1303,7 +1303,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "Vision Transformer（ViT）将图像 \\(H\\times W\\times C\\) 划分为不重叠的 \\(P\\times P\\) 网格，共 \\(N = \\frac{HW}{P^2}\\) 个图像块，展平后通过线性投影（工程上等价于 kernel=P, stride=P 的卷积）映射为 \\(d\\) 维 Patch Token，加上可学习 2D/1D 位置编码及可选 `[CLS]` Token 送入标准 Transformer 编码器。",
                     "example": "对于 `ViT-B/16` 处理 \\(224\\times 224\\) 图像：\\(224/16 = 14\\)，共生成 \\(14\\times 14 = 196\\) 个 Patch Token，加上 1 个 `[CLS]` Token，总序列长度为 197。",
                     "pitfall": "缩小 Patch 尺寸（如从 `ViT/16` 换到 `ViT/14` 或 `ViT/8`）虽然提升细粒度识别，但 Patch 数量 \\(N\\) 增多，自注意力计算量按 \\(N^2\\) 飙升（即按 \\(P^{-4}\\) 暴涨）！",
-                    "source": "AIE1903 L4 课件 · ViT 图像分块与序列长度计算",
+                    "source": "AIE1903 L4 课件 — ViT 图像分块与序列长度计算",
                 },
                 [
                     {
@@ -1344,7 +1344,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "跨模态联合嵌入空间（Joint Embedding Space）将不同模态的数据映射到共享单位超球面 \\(\\mathbb{S}^{d-1}\\)，使语义一致的图文余弦相似度接近高值。研究同时发现实际存在『模态鸿沟（Modality Gap）』现象：图像簇和文本簇在超球面上仍分布在略微分离的两个锥形子区域内。",
                     "example": "CLIP 空间不仅支撑以文搜图、以图搜文，还成为 Stable Diffusion 等文生图模型的文本条件编码器，以及 LLaVA 等多模态大模型的视觉底座。",
                     "pitfall": "即使同一语义的图文对已经对齐得很好，受『模态鸿沟』影响，图像与对应文本的余弦相似度通常在 0.25~0.35 左右而非 0.99；因此跨模态检索应关注相对排序（Ranking），而非死板设一个 0.9 的绝对阈值！",
-                    "source": "AIE1903 L4 课件 · 联合表征空间与 Modality Gap 现象",
+                    "source": "AIE1903 L4 课件 — 联合表征空间与 Modality Gap 现象",
                 },
                 [
                     {
@@ -1385,7 +1385,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "CLIP 零样本分类将 \\(K\\) 个候选类别名填入提示模板（Prompt Template，如 `a photo of a {class}.`）经文本塔编码为类别原型向量 \\(\\{w_1,\\dots,w_K\\}\\)，待测图像向量 \\(v\\) 与所有类别原型求余弦相似度并取 \\(\\arg\\max_k (v \\cdot w_k)\\)，无需任何目标数据集微调。",
                     "example": "将单一模板 `a photo of a {label}` 扩展为多视角 Prompt Ensembling（融合『特写照片』『素描』『模糊照片』等 80 条模板的均值向量），可在 ImageNet 零样本准确率上带来显著白嫖增益。",
                     "pitfall": "若直接把孤立单词（如 `boxer`）输入文本塔，容易产生多义词歧义（拳击手 vs 拳师犬）；加入领域上下文模板（如 `a photo of a {label}, a type of pet.`）能显著稳定零样本性能。",
-                    "source": "AIE1903 L4 课件 · 零样本迁移与 Prompt Ensembling",
+                    "source": "AIE1903 L4 课件 — 零样本迁移与 Prompt Ensembling",
                 },
                 [
                     {
@@ -1426,7 +1426,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "尽管 CLIP 语义泛化极强，但存在结构性局限：① **组合性盲区（Bag-of-Words 倾向）**：对属性绑定（红杯+蓝盘 vs 蓝杯+红盘）和空间方位不敏感；② **细粒度与计数短板**：精确数数、微小文字 OCR 与抽象逻辑推理偏弱；③ **社会偏见与分布偏移**：直接继承互联网爬取图文对的偏见与噪声。",
                     "example": "在 Winoground / ARO 等组合推理基准测试中，将『马吃草』打乱为『草吃马』，CLIP 往往给出几乎相同的图文相似度分数。",
                     "pitfall": "在工业项目中不要把 CLIP 当成万能视觉理解器：当业务需要读清发票小字、数清货架件数或回答复杂多步视觉问题时，需要引入专门的 OCR、目标检测或 LLaVA/Qwen-VL 等生成式 VLM。",
-                    "source": "AIE1903 L4 课件 · CLIP 局限性分析（Bag-of-Words 与组合盲区）",
+                    "source": "AIE1903 L4 课件 — CLIP 局限性分析（Bag-of-Words 与组合盲区）",
                 },
                 [
                     {
@@ -1485,7 +1485,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "LLaVA 架构由三段极简串联组成：冻结的视觉编码器 \\(g(\\cdot)\\)（如 CLIP ViT-L/14）→ 跨模态投影器 \\(W(\\cdot)\\)（LLaVA-1.0 为单层线性层，LLaVA-1.5 升级为两层 GELU MLP）→ 大语言模型 \\(f_\\phi(\\cdot)\\)。投影器将每个图像 Patch 特征 \\(Z_v \\in \\mathbb{R}^{N\\times d_v}\\) 映射到 LLM 的词嵌入维度 \\(H_v \\in \\mathbb{R}^{N\\times d_{\\text{llm}}}\\)。",
                     "example": "当 CLIP ViT 输出 576 个 1024 维视觉特征，而 Vicuna/LLaMA 词嵌入为 4096 维时，两层 MLP 投影器仅用极少量参数就完成了 \\(1024 \\to 4096 \\to 4096\\) 的语义空间对齐。",
                     "pitfall": "相比 BLIP-2 的 Q-Former（用固定 32 个查询向量大幅压缩视觉信息），MLP 投影器保留了全部 Patch 空间布局信息、结构极简且训练高效，但代价是送入 LLM 的视觉 Token 数量更多。",
-                    "source": "AIE1903 L5 课件 · LLaVA 三段式架构与模态连接器对比",
+                    "source": "AIE1903 L5 课件 — LLaVA 三段式架构与模态连接器对比",
                 },
                 [
                     {
@@ -1526,7 +1526,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "多模态 Token 早期拼接融合（Early Sequence Fusion）将提示词中的特殊图像占位符替换为投影后的视觉序列 \\(H_v = [v_1,\\dots,v_M]\\)，与文本嵌入 \\(H_q\\) 拼接成统一输入序列 \\([H_{\\text{sys}}, H_v, H_q]\\) 输入 LLM 解码器，以标准自回归交叉熵损失仅对助手回答部分计算梯度。",
                     "example": "用户输入 `<img> 这张财报柱状图中哪一年增长最快？`，经融合后变为 `[576 个视觉 Token] + [14 个文本 Token]`，LLM 内部所有注意力头可自由让文字 Query 检索任意图像 Patch 的 Key/Value。",
                     "pitfall": "在视觉指令微调计算 Loss 时，必须把视觉 Token 和用户提问部分的标签掩码设为 `-100`（忽略），只对『模型生成的回答文本 Token』计算交叉熵损失，否则模型会去徒劳预测用户输入！",
-                    "source": "AIE1903 L5 课件 · 统一序列融合与回答掩码损失",
+                    "source": "AIE1903 L5 课件 — 统一序列融合与回答掩码损失",
                 },
                 [
                     {
@@ -1567,7 +1567,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "LLaVA 经典两阶段训练范式：① **Stage 1（特征对齐预训练）**：冻结视觉编码器与 LLM，仅使用海量图文描述对（如 CC3M 子集）训练投影器，相当于训练跨模态『视觉分词器』；② **Stage 2（端到端视觉指令微调）**：继续冻结视觉编码器，联合微调投影器 + LLM（全量或 LoRA），在多轮视觉对话、细节描述与复杂推理指令数据上激发多模态问答能力。",
                     "example": "LLaVA 开创性地利用纯文本 GPT-4，结合图像的边框标注与标题自动合成了 158K 高质量多模态指令数据（对话 + 详述 + 复杂推理），以极低算力成本训出惊艳的开源多模态助手。",
                     "pitfall": "跳过 Stage 1 直接端到端解冻 LLM 微调，往往导致初始随机投影器输出噪声破坏预训练语言表征（灾难性遗忘）；两阶段先对齐再微调是极其稳健的工程最佳实践。",
-                    "source": "AIE1903 L5 课件 · LLaVA 两阶段训练与合成视觉指令数据",
+                    "source": "AIE1903 L5 课件 — LLaVA 两阶段训练与合成视觉指令数据",
                 },
                 [
                     {
@@ -1608,7 +1608,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "视觉幻觉（Object / Attribute / Relation Hallucination）指 VLM 生成的内容与输入图像事实相悖，核心诱因包括：① **语言先验压倒视觉证据**（共现惯性 + 顺从用户诱导提问）；② **视觉编码分辨率不足或信息压缩丢失**；③ **指令微调数据中缺乏『否定/拒答』样本**。治理方法涵盖负样本平衡、视觉定位（Grounding / BBox）、对比解码（VCD）与多模态 DPO/RLHF 对齐。",
                     "example": "在 POPE（Polling-based Object Probing Evaluation）基准中，专门用『图中是否存在高频共现但实际未出现的物体？』探测模型是否盲目回答 Yes。",
                     "pitfall": "在多模态对话中，很多模型存在『迎合偏差（Sycophancy）』——只要用户问『图里的红车是什么牌子？』（哪怕图里根本没车），模型就硬编一个品牌；必须加入反事实拒答训练和视觉定位校验。",
-                    "source": "AIE1903 L5 课件 · 视觉幻觉成因、POPE 评测与 Grounding 抑制",
+                    "source": "AIE1903 L5 课件 — 视觉幻觉成因、POPE 评测与 Grounding 抑制",
                 },
                 [
                     {
@@ -1649,7 +1649,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "传统固定低分辨率 ViT（如 \\(224\\times 224\\) 或 \\(336\\times 336\\)）在文档 OCR、图表与界面理解上严重失真。LLaVA-NeXT（AnyRes）与 Qwen2-VL 等方案将任意长宽比大图动态切分为若干高分辨率子图块（Sub-image Tiles）并行送入同一 ViT，同时保留一张缩放后的全局缩略图提供整体上下文，最后拼接全局与局部视觉 Token。",
                     "example": "一张 \\(672\\times 672\\) 的财报截图可按 \\(2\\times 2\\) 切成 4 张 \\(336\\times 336\\) 局部高清块 + 1 张 \\(336\\times 336\\) 全局概览图，共 5 组特征送入 LLM，大幅跃升文档与表格问答精度。",
                     "pitfall": "动态切块会成倍增加视觉 Token 数量（如 5 块 × 576 = 2880 个 Token），直接推高首字延迟与显存；因此新一代 VLM（如 Qwen2-VL、InternVL）常引入邻域 Token 合并（Pixel Unshuffle / 2×2 空间压缩）来平衡清晰度与推理速度。",
-                    "source": "AIE1903 L5 课件 · LLaVA-NeXT AnyRes 与动态分辨率编码",
+                    "source": "AIE1903 L5 课件 — LLaVA-NeXT AnyRes 与动态分辨率编码",
                 },
                 [
                     {
@@ -1690,7 +1690,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "多模态基准应按能力维度分层诊断：① 综合感知与认知（MMBench、MMMU）；② 文档与图表细粒度解析（DocVQA、ChartQA、OCRBench）；③ 幻觉探测（POPE、HallusionBench）；④ 数学视觉推理（MathVista）。严谨评测必须检验**视觉必要性（Visual Dependency）**——对比有图与纯文本盲测得分差，排查数据污染与纯语言捷径。",
                     "example": "在 MMStar 等去偏评测中，研究者筛选掉『不看图也能靠纯 LLM 答对』的题目，真实暴露模型在视觉感知和跨模态推理上的硬实力。",
                     "pitfall": "在业务选型时切忌只盯单一综合榜单总分：一个在通用百科 MMMU 排名第一的模型，可能在中文密集 PDF 表格或工业质检微小瑕疵定位上表现平平，必须针对场景构建分维度错误归因集。",
-                    "source": "AIE1903 L5 课件 · VLM 评测体系、视觉必要性与失效分析",
+                    "source": "AIE1903 L5 课件 — VLM 评测体系、视觉必要性与失效分析",
                 },
                 [
                     {
@@ -1749,7 +1749,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "上下文学习（In-Context Learning）不更新模型权重，仅靠提示词引导行为：Zero-Shot 直接下达清晰指令与输出格式；Few-Shot 提供 \\(k\\) 个高质量输入-输出示范对齐风格；CoT（Chain-of-Thought）显式引导分步推导，配合 Self-Consistency（多次采样多数投票）进一步降低复杂推理方差。",
                     "example": "相比直接问『答案是多少？』，要求模型『先列出已知条件，再分步推导公式，最后以 JSON 输出结论』，在数学、逻辑与代码调试任务中准确率常大幅跃升。",
                     "pitfall": "CoT 并非在所有场景都越长越好：对于简单事实提取或分类任务，过长废话不仅浪费输出 Token 与延迟，有时甚至引发『过度思考（Overthinking）』把原本对的答案绕错。",
-                    "source": "AIE1903 L6 课件 · Prompt Engineering、ICL 与 CoT 原理",
+                    "source": "AIE1903 L6 课件 — Prompt Engineering、ICL 与 CoT 原理",
                 },
                 [
                     {
@@ -1790,7 +1790,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "RAG 索引前需将长文档切分为检索单元（Chunks）。核心权衡在于 **Chunk Size**（太小缺乏上下文语义、太大混入过多无关噪声稀释嵌入向量）与 **Chunk Overlap**（通常留 10%~20% 重叠缓冲跨边界句子）。进阶实践包括按标题/Markdown 层次递归切分、语义相似度断点切分，以及『小块检索、大块（父文档）回填（Small-to-Big / Parent-Child）』。",
                     "example": "对课程讲义做索引时，用小块（256 Token）做精准向量检索命中考点，再把对应的整节父段落（800 Token）连同标题元数据一起送入 LLM 生成完整解答。",
                     "pitfall": "千万别忽略『元信息丢失』：如果子块里只写着『它采用双塔结构』却没带上所属章节标题『L4 CLIP』，独立编码后向量根本不知道『它』指代谁！工程上应在每个 Chunk 前缀注入文档标题与小节路径。",
-                    "source": "AIE1903 L6 课件 · 文档切块策略与父子块检索",
+                    "source": "AIE1903 L6 课件 — 文档切块策略与父子块检索",
                 },
                 [
                     {
@@ -1831,7 +1831,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "稠密向量检索先用双塔 Embedding 模型将文档块离线编码为向量存入索引，在线查询时将问题编码为 \\(q\\)，在百万至亿级空间中寻找 Top-K 最近邻。工程上使用 **ANN（Approximate Nearest Neighbor）** 算法（如 **HNSW** 分层可导航小世界图、**IVF-PQ** 倒排量化）以极微小召回率折损换取数个数量级的检索加速。",
                     "example": "用户搜索『模型胡说八道怎么治』，即便知识库里只写了『视觉语言模型幻觉抑制方案』且零字面重合，稠密向量检索依然能凭借语义邻近精准召回。",
                     "pitfall": "不要忘了**查询与文档必须使用同一版本、同一模型的 Embedding 空间**！更换 Embedding 模型后必须全量重建向量索引，不能把旧模型向量与新模型查询混算相似度。",
-                    "source": "AIE1903 L6 课件 · 稠密检索、HNSW 索引与召回权衡",
+                    "source": "AIE1903 L6 课件 — 稠密检索、HNSW 索引与召回权衡",
                 },
                 [
                     {
@@ -1872,7 +1872,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "工业级 RAG 采用『粗排召回 + 精排重排』两阶段漏斗：① **Hybrid Search**：并行执行稀疏关键词检索（BM25）与稠密向量检索，通过 **RRF（Reciprocal Rank Fusion，\\(\\sum \\frac{1}{k + \\text{rank}_i}\\)）** 融合多路候选（如 Top-50）；② **Reranking**：使用 **Cross-Encoder** 将 `(query, doc)` 拼接后做全交叉注意力精细打分，精选 Top-5 送入 LLM。",
                     "example": "查询『RoPE 在 LLaMA-3 中的 base frequency 参数值』时，BM25 精准锁死 `RoPE` 和 `LLaMA-3`，稠密向量补充『旋转位置编码基频』段落，最终由 Cross-Encoder Reranker 把含确切数值的段落排到第 1 位。",
                     "pitfall": "为什么不直接用精度更高的 Cross-Encoder 去扫整个百万文档库？因为 Cross-Encoder 必须将查询与每篇文档实时拼接前向，无法离线缓存文档向量，只能用在粗排后的几十条候选上！",
-                    "source": "AIE1903 L6 课件 · BM25 + Dense 混合检索、RRF 与 Cross-Encoder 重排",
+                    "source": "AIE1903 L6 课件 — BM25 + Dense 混合检索、RRF 与 Cross-Encoder 重排",
                 },
                 [
                     {
@@ -1913,7 +1913,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "RAG 质量评估黄金三角（RAG Triad / RAGAS）：① **Context Relevance**（召回文档与问题是否相关）；② **Faithfulness / Groundedness**（生成回答是否忠实于召回证据、无越界编造）；③ **Answer Relevance**（回答是否真正解决用户提问）。通过强制 `[doc_id]` 行内引用、证据充分性判定与『证据不足即拒答』约束，可建立可审计的知识问答闭环。",
                     "example": "在企业法务与医疗知识库中，回答的每条结论后自动附带 `[来源: 制度手册v3 p.14]` 可点击锚点，若召回得分低于阈值则返回『当前知识库未收录该条款』。",
                     "pitfall": "即使检索完全正确，LLM 仍可能擅自调用过时的预训练『参数记忆』覆盖最新召回文档（Knowledge Conflict）！需在系统提示中显式规定『仅依据给定参考资料作答，若与常识冲突以参考资料为准』，并做忠实度自动核验。",
-                    "source": "AIE1903 L6 课件 · RAG 忠实度评估与可溯源引用工程",
+                    "source": "AIE1903 L6 课件 — RAG 忠实度评估与可溯源引用工程",
                 },
                 [
                     {
@@ -1954,7 +1954,7 @@ BUILTIN_CHAPTERS.extend([
                     "core": "LLM Agent 通常遵循 **ReAct（Reasoning + Acting）** 闭环：`Thought`（分析任务拆解计划）→ `Action / Tool Call`（输出符合 JSON Schema 的结构化函数名与参数）→ `Observation`（宿主执行工具返回真实结果）→ 迭代直至完成。关键工程护栏包括：**结构化参数校验、最大步数防死循环、权限最小化与高危写操作人工确认（Human-in-the-Loop）**。",
                     "example": "当用户问『对比我仓库最近 3 次提交的测试覆盖率并生成图表』，Agent 会依次调用 `git_log` → `run_pytest_cov` → `python_plot`，每一步根据真实 Observation 纠错调整，而非凭空瞎编数字。",
                     "pitfall": "工具调用不是由 LLM 内部直接执行代码的！LLM 仅仅生成『结构化调用请求（工具名 + JSON 参数）』，真正校验权限并执行的是外部宿主机/沙盒运行器，再把返回结果作为下一轮 Observation 喂回 LLM。",
-                    "source": "AIE1903 L6 课件 · ReAct、Function Calling 与 Agent 安全护栏",
+                    "source": "AIE1903 L6 课件 — ReAct、Function Calling 与 Agent 安全护栏",
                 },
                 [
                     {
@@ -2019,10 +2019,10 @@ def get_catalog_payload() -> dict[str, Any]:
             "node_count": len(nodes),
         })
     return {
-        "title": "NOESIS MATRIX · 智域矩阵",
+        "title": "NOESIS MATRIX // 智域矩阵",
         "default_course_title": DEFAULT_COURSE_TITLE,
         "factions": [deepcopy(FACTIONS[k]) for k in ("lumina", "axiom", "arbiter")],
-        "allies": [deepcopy(ALLIES[k]) for k in ("sora", "orion", "cmd_lumina", "cmd_axiom", "cmd_arbiter")],
+        "allies": [deepcopy(ALLIES[k]) for k in ("sora", "orion", "vera", "cmd_lumina", "cmd_axiom", "cmd_arbiter")],
         "bosses": [deepcopy(BOSSES[k]) for k in ("cipher", "arbiter_boss", "architect")],
         "archetypes": list(ARCHETYPES),
         "builtin_course": {

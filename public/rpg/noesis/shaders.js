@@ -110,13 +110,22 @@ vec3 hash33(vec3 p) {
 /* 1. Nebula sky                                                       */
 /* ------------------------------------------------------------------ */
 
-export function createNebulaSkyMaterial({ primary, secondary, bg } = {}) {
+export function createNebulaSkyMaterial({ primary, secondary, bg, equirect = false } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: baseUniforms(primary, secondary, bg),
-    side: THREE.BackSide,
+    side: equirect ? THREE.FrontSide : THREE.BackSide,
     depthWrite: false,
+    depthTest: !equirect,
     fog: false,
-    vertexShader: /* glsl */ `
+    vertexShader: equirect
+      ? /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `
+      : /* glsl */ `
       varying vec3 vDir;
       void main() {
         vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
@@ -128,7 +137,7 @@ export function createNebulaSkyMaterial({ primary, secondary, bg } = {}) {
       uniform vec3 uPrimary;
       uniform vec3 uSecondary;
       uniform vec3 uBg;
-      varying vec3 vDir;
+      ${equirect ? 'varying vec2 vUv;' : 'varying vec3 vDir;'}
 
       ${NOISE_GLSL}
 
@@ -149,7 +158,15 @@ export function createNebulaSkyMaterial({ primary, secondary, bg } = {}) {
       }
 
       void main() {
-        vec3 dir = normalize(vDir);
+        ${
+          equirect
+            ? `
+        float phi = (vUv.x - 0.5) * 6.28318530718;
+        float theta = (1.0 - vUv.y) * 3.14159265359;
+        vec3 dir = normalize(vec3(-cos(phi) * sin(theta), cos(theta), -sin(phi) * sin(theta)));
+        `
+            : 'vec3 dir = normalize(vDir);'
+        }
         float t = uTime * 0.01;
 
         vec3 p = dir * 2.2;
@@ -224,15 +241,15 @@ export function createPlanetSurfaceMaterial({ primary, secondary, bg } = {}) {
 
       ${NOISE_GLSL}
 
-      vec2 voronoi(vec3 p) {
+      vec2 voronoiFast(vec3 p) {
         vec3 id = floor(p);
         vec3 f = fract(p);
         float f1 = 8.0;
         float f2 = 8.0;
-        for (int k = -1; k <= 1; k++) {
-          for (int j = -1; j <= 1; j++) {
-            for (int i = -1; i <= 1; i++) {
-              vec3 g = vec3(float(i), float(j), float(k));
+        for (int k = 0; k <= 1; k++) {
+          for (int j = 0; j <= 1; j++) {
+            for (int i = 0; i <= 1; i++) {
+              vec3 g = vec3(float(i), float(j), float(k)) - step(f, vec3(0.5));
               vec3 o = hash33(id + g);
               vec3 r = g + o - f;
               float d = dot(r, r);
@@ -261,7 +278,7 @@ export function createPlanetSurfaceMaterial({ primary, secondary, bg } = {}) {
         float nightMask = 1.0 - smoothstep(-0.2, 0.12, ndl);
         float twilight = smoothstep(-0.3, 0.0, ndl) * (1.0 - smoothstep(0.0, 0.3, ndl));
 
-        float cont = fbm(o * 2.4 + vec3(4.2));
+        float cont = fbm3(o * 2.4 + vec3(4.2));
         float land = smoothstep(0.0, 0.07, cont);
         float relief = fbm3(o * 9.0) * 0.5 + 0.5;
 
@@ -269,8 +286,8 @@ export function createPlanetSurfaceMaterial({ primary, secondary, bg } = {}) {
         vec3 obsidian = vec3(0.045, 0.045, 0.055) + uPrimary * 0.02 * relief;
         vec3 surface = mix(ocean, obsidian * (0.6 + 0.6 * relief), land);
 
-        float cWarp = fbm3(o * 2.0 + vec3(t * 0.004));
-        float clouds = smoothstep(0.1, 0.6, fbm(o * 4.0 + vec3(t * 0.01, 0.0, 0.0) + cWarp));
+        float cWarp = snoise(o * 2.2 + vec3(t * 0.004)) * 0.45;
+        float clouds = smoothstep(0.08, 0.58, fbm3(o * 4.0 + vec3(t * 0.01, 0.0, 0.0) + cWarp));
         surface = mix(surface, vec3(0.75, 0.8, 0.88), clouds * 0.55);
 
         vec3 dayCol = surface * (0.05 + 1.1 * diffuse);
@@ -279,27 +296,29 @@ export function createPlanetSurfaceMaterial({ primary, secondary, bg } = {}) {
         float spec = pow(max(dot(N, H), 0.0), 90.0) * (1.0 - land) * (1.0 - clouds);
         dayCol += vec3(1.0, 0.92, 0.78) * spec * 0.9 * dayMask;
 
-        vec2 vor = voronoi(o * 22.0);
-        float edgeD = vor.y - vor.x;
-        float roads = 1.0 - smoothstep(0.0, 0.06, edgeD);
-        float nodes = 1.0 - smoothstep(0.0, 0.09, vor.x);
-        vec2 vorFine = voronoi(o * 70.0);
-        float streets = 1.0 - smoothstep(0.0, 0.05, vorFine.y - vorFine.x);
-        float cluster = smoothstep(-0.1, 0.4, fbm3(o * 5.0 + vec3(1.3)));
-        float cityMask = land * cluster * (1.0 - clouds * 0.7);
-        float flicker = 0.85 + 0.15 * sin(t * 2.0 + hash13(floor(o * 22.0)) * 40.0);
-        float city = (roads * 0.7 + nodes * 1.0 + streets * 0.3) * cityMask * flicker;
+        float nightWeight = nightMask + twilight * 0.5;
+        vec3 nightCol = surface * 0.015;
+        if (nightWeight > 0.01) {
+          vec2 vor = voronoiFast(o * 22.0);
+          float edgeD = vor.y - vor.x;
+          float roads = 1.0 - smoothstep(0.0, 0.06, edgeD);
+          float nodes = 1.0 - smoothstep(0.0, 0.09, vor.x);
+          float streets = 1.0 - smoothstep(0.0, 0.05, abs(snoise(o * 64.0)));
+          float cluster = smoothstep(-0.1, 0.4, fbm3(o * 5.0 + vec3(1.3)));
+          float cityMask = land * cluster * (1.0 - clouds * 0.7);
+          float flicker = 0.85 + 0.15 * sin(t * 2.0 + hash13(floor(o * 22.0)) * 40.0);
+          float city = (roads * 0.7 + nodes * 1.0 + streets * 0.3) * cityMask * flicker;
 
-        vec3 gold = vec3(1.0, 0.7, 0.28);
-        vec3 cityCol = mix(gold, uPrimary, roads * 0.6) * city;
+          vec3 gold = vec3(1.0, 0.7, 0.28);
+          vec3 cityCol = mix(gold, uPrimary, roads * 0.6) * city;
 
-        float veinN = abs(snoise(o * 5.0 + vec3(0.0, t * 0.03, 0.0)));
-        float vein = 1.0 - smoothstep(0.0, 0.035, veinN);
-        float veinPulse = 0.6 + 0.4 * sin(t * 1.5 - dot(o, vec3(9.0, 4.0, 6.0)));
-        vec3 veinCol = mix(uPrimary, uSecondary, 0.35) * vein * veinPulse * (0.4 + 0.6 * land);
+          float veinN = abs(snoise(o * 5.0 + vec3(0.0, t * 0.03, 0.0)));
+          float vein = 1.0 - smoothstep(0.0, 0.035, veinN);
+          float veinPulse = 0.6 + 0.4 * sin(t * 1.5 - dot(o, vec3(9.0, 4.0, 6.0)));
+          vec3 veinCol = mix(uPrimary, uSecondary, 0.35) * vein * veinPulse * (0.4 + 0.6 * land);
 
-        vec3 nightCol = (cityCol * 1.15 + veinCol * 0.9) * (nightMask + twilight * 0.5);
-        nightCol += surface * 0.015;
+          nightCol += (cityCol * 1.15 + veinCol * 0.9) * nightWeight;
+        }
 
         vec3 col = dayCol * dayMask + nightCol;
 
