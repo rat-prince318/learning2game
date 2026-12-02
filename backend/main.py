@@ -21,7 +21,7 @@ from .db import connection, exclusive_store, initialize
 from .games import store_game
 from .models import GameConfigPublic, StrictModel, UserPreferences
 from .rpg import battle_routes, router as rpg_workflow, session_routes as rpg_sessions
-from .rpg import expedition_planning, expedition_routes
+from .rpg import expedition_planning, expedition_routes, noesis_routes
 from .rpg.lesson_provider import lesson_enabled
 from .services import DEMO_MATERIAL_TEXT, DemoServices, Services
 
@@ -183,6 +183,7 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
     app.include_router(battle_routes.router)
     app.include_router(expedition_planning.router)
     app.include_router(expedition_routes.router)
+    app.include_router(noesis_routes.router)
     app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "public", html=True),
               name="studio")
     return app

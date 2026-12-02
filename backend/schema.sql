@@ -111,3 +111,12 @@ CREATE TRIGGER IF NOT EXISTS delete_expeditions_using_game BEFORE DELETE ON game
 BEGIN
     DELETE FROM expedition_runs WHERE id IN (SELECT run_id FROM expedition_books WHERE game_id=OLD.id);
 END;
+
+CREATE TABLE IF NOT EXISTS noesis_campaigns (
+    id TEXT PRIMARY KEY,
+    faction_id TEXT NOT NULL,
+    course_title TEXT NOT NULL,
+    state_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
