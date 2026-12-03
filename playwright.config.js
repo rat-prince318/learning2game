@@ -6,6 +6,7 @@ const python =
 const baseURL = process.env.TEST_BASE_URL || 'http://127.0.0.1:5187';
 export default defineConfig({
   testDir: './tests/browser',
+  testIgnore: '**/noesis-dev.spec.js',
   timeout: 60000,
   workers: 1,
   reporter: 'list',
@@ -27,6 +28,7 @@ export default defineConfig({
           EDUGAME_DEMO: '0',
           EDUGAME_SERVICE_FACTORY: '',
           EDUGAME_DATA_DIR: '.local/browser-test',
+          EDUGAME_NOESIS_DEV: '0',
         },
         url: baseURL + '/health',
         reuseExistingServer: false,

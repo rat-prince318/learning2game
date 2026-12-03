@@ -35,16 +35,17 @@ def prepare_python():
     return python
 
 
-def ready(url, launch_id):
+def ready(url, launch_id, noesis_dev=None):
     try:
         with urlopen(url + "health", timeout=1) as response:
             health = json.load(response)
-            return health.get("service") == "learning2game" and health.get("launcher_id") == launch_id
+            return (health.get("service") == "learning2game" and health.get("launcher_id") == launch_id
+                    and (noesis_dev is None or health.get("noesis_dev") is noesis_dev))
     except (URLError, TimeoutError, ValueError, OSError, AttributeError):
         return False
 
 
-def choose_port(requested, launch_id):
+def choose_port(requested, launch_id, noesis_dev=None):
     # An RPG checkout and a basketball checkout can be running at the same time.
     candidates = [requested] if requested is not None else range(8000, 8050)
     first_free = None
@@ -53,7 +54,7 @@ def choose_port(requested, launch_id):
             try:
                 probe.bind(("127.0.0.1", port))
             except OSError:
-                if ready(f"http://127.0.0.1:{port}/", launch_id):
+                if ready(f"http://127.0.0.1:{port}/", launch_id, noesis_dev):
                     return port, True
             else:
                 if first_free is None:
@@ -67,35 +68,49 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--noesis-dev", action="store_true", help="Open the isolated NOESIS developer panel.")
+    parser.add_argument("--source-data-dir", type=Path, help="Read course campaigns from this normal data directory.")
+    parser.add_argument("--dev-data-dir", type=Path, help="Store NOESIS test saves in this separate directory.")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         parser.exit(2, "Please run with Python 3.11 or later.\n")
     if args.port is not None and not 1 <= args.port <= 65535:
         parser.error("Choose a port from 1 to 65535.")
-    launch_id = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:24]
+    if not args.noesis_dev and (args.source_data_dir or args.dev_data_dir):
+        parser.error("Data directory overrides require --noesis-dev.")
+    child_env = {**os.environ, "EDUGAME_NOESIS_DEV": "1" if args.noesis_dev else "0"}
+    if args.source_data_dir:
+        child_env["EDUGAME_NOESIS_DEV_SOURCE_DIR"] = str(args.source_data_dir.resolve())
+    if args.dev_data_dir:
+        child_env["EDUGAME_NOESIS_DEV_DATA_DIR"] = str(args.dev_data_dir.resolve())
+    identity = [str(ROOT), "noesis-dev" if args.noesis_dev else "normal",
+                *(child_env.get(key, "") for key in ("EDUGAME_DATA_DIR", "EDUGAME_MODE",
+                  "EDUGAME_NOESIS_DEV_SOURCE_DIR", "EDUGAME_NOESIS_DEV_DATA_DIR"))]
+    launch_id = hashlib.sha256("\0".join(identity).encode("utf-8")).hexdigest()[:24]
     try:
-        port, reuse = choose_port(args.port, launch_id)
+        port, reuse = choose_port(args.port, launch_id, args.noesis_dev)
     except OSError as exc:
         parser.exit(2, f"{exc} Choose another port with --port.\n")
     url = f"http://127.0.0.1:{port}/"
+    page_url = url + "rpg/noesis/?dev=1" if args.noesis_dev else url
     if reuse:
-        print(f"Learning2Game: {url}", flush=True)
+        print(f"Learning2Game: {page_url}", flush=True)
         if not args.no_browser:
-            webbrowser.open(url)
+            webbrowser.open(page_url)
         return 0
     python = prepare_python()
     cmd = [str(python), "-m", "uvicorn", "backend.main:app", "--host", "127.0.0.1",
            "--port", str(port)]
     if (ROOT / ".env").is_file():
         cmd += ["--env-file", ".env"]
-    process = subprocess.Popen(cmd, cwd=ROOT, env={**os.environ, "EDUGAME_LAUNCH_ID": launch_id})
+    process = subprocess.Popen(cmd, cwd=ROOT, env={**child_env, "EDUGAME_LAUNCH_ID": launch_id})
 
     def announce():
         while process.poll() is None:
-            if ready(url, launch_id):
-                print(f"Learning2Game: {url}", flush=True)
+            if ready(url, launch_id, args.noesis_dev):
+                print(f"Learning2Game: {page_url}", flush=True)
                 if not args.no_browser:
-                    webbrowser.open(url)
+                    webbrowser.open(page_url)
                 return
             time.sleep(0.25)
 

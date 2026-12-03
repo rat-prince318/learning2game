@@ -12,6 +12,7 @@
     "dev": "python run.py",
     "test": "node --test tests/*.test.js",
     "test:e2e": "playwright test",
+    "test:noesis-dev": "playwright test --config=playwright.noesis-dev.config.js",
     "check": "node scripts/check.js",
     "build:court": "node scripts/build-court.mjs"
   },

@@ -103,13 +103,22 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
         if mode != "unconfigured":
             from .integration import CourseServices
             services = CourseServices(live=(mode == "live"))
-    root = Path(data_dir or os.getenv("EDUGAME_DATA_DIR") or Path(".local", mode)).resolve()
+    normal_root = Path(data_dir or os.getenv("EDUGAME_DATA_DIR") or Path(".local", mode)).resolve()
+    noesis_dev = os.getenv("EDUGAME_NOESIS_DEV", "0") == "1"
+    source_root = Path(os.getenv("EDUGAME_NOESIS_DEV_SOURCE_DIR") or normal_root).resolve()
+    root = (Path(os.getenv("EDUGAME_NOESIS_DEV_DATA_DIR") or Path(".local", "noesis-dev")).resolve()
+            if noesis_dev else normal_root)
+    if noesis_dev and (root == source_root or root in source_root.parents or source_root in root.parents):
+        raise ValueError("NOESIS developer and source data directories must be separate, non-nested directories.")
 
     @asynccontextmanager
     async def lifespan(app):
         with exclusive_store(root):
             app.state.upload_dir.mkdir(parents=True, exist_ok=True)
             initialize(app)
+            if noesis_dev:
+                from .rpg.noesis_dev import initialize_dev
+                initialize_dev(app)
             drain_file_deletions(root, app.state.db_path)
             if demo:
                 app.state.demo_game_id = _demo_seed(app)
@@ -122,6 +131,8 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
     app.state.db_path = root / "edugame.sqlite3"
     app.state.upload_dir = root / "uploads"
     app.state.mode = mode
+    app.state.noesis_dev = noesis_dev
+    app.state.noesis_dev_source_db = source_root / "edugame.sqlite3"
     app.state.services = services
     app.state.service_slots = BoundedSemaphore(4)
     app.state.service_timeout = float(os.getenv("EDUGAME_SERVICE_TIMEOUT", "400" if mode == "live" else "60"))
@@ -135,6 +146,13 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
     origins = os.getenv("EDUGAME_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     app.add_middleware(CORSMiddleware, allow_origins=[x.strip() for x in origins.split(",") if x.strip()],
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "X-Material-Token"])
+
+    @app.middleware("http")
+    async def developer_boundary(request, call_next):
+        path = request.url.path
+        if not noesis_dev and (path == "/rpg/noesis/dev" or path.startswith("/rpg/noesis/dev/")):
+            return JSONResponse({"error": {"code": 404, "message": "Developer mode is disabled."}}, status_code=404)
+        return await call_next(request)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc):
@@ -159,6 +177,7 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
         available = rpg_workflow.supported_games(services)
         return {"service": "learning2game", "status": "ok", "mode": mode, "external_models": mode in {"live", "integrated"},
                 **({"launcher_id": os.environ["EDUGAME_LAUNCH_ID"]} if os.getenv("EDUGAME_LAUNCH_ID") else {}),
+                "noesis_dev": noesis_dev,
                 "supported_game_types": available, "rpg_course_authoring": mode == "live" and lesson_enabled(),
                 "rpg_play_modes": ["quest", "battle", "expedition"] if "rpg_quest" in available else [],
                 "max_upload_bytes": max_upload_bytes, "supported_extensions": list(materials.MEDIA)}
@@ -185,6 +204,9 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
     app.include_router(expedition_planning.router)
     app.include_router(expedition_routes.router)
     app.include_router(noesis_routes.router)
+    if noesis_dev:
+        from .rpg.noesis_dev import router as noesis_dev_router
+        app.include_router(noesis_dev_router)
     app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "public", html=True),
               name="studio")
     return app

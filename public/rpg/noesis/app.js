@@ -275,6 +275,8 @@ const appState = {
   lastTurnEvents: null,
   resolvedQuestion: null,
 };
+let devEnabled = false;
+let devPanel = null;
 
 /* ===================== DOM REFS ===================== */
 const el = {
@@ -472,6 +474,7 @@ function setView(view) {
   } else {
     stage3d.setTier('macro', { inspectorOpen: false, directiveOpen: false });
   }
+  devPanel?.contextChanged();
 }
 
 function setDockActive(key) {
@@ -528,7 +531,7 @@ function renderOnboarding() {
 /* ===================== CAMPAIGN SYNC & TOP HUD ===================== */
 function syncCampaign(campaign) {
   appState.campaign = campaign;
-  try { localStorage.setItem('noesis_campaign_id', campaign.campaign_id); } catch { /* Private browsing. */ }
+  try { localStorage.setItem(devEnabled ? 'noesis_dev_campaign_id' : 'noesis_campaign_id', campaign.campaign_id); } catch { /* Private browsing. */ }
   const url = new URL(location.href);
   url.searchParams.set('campaign', campaign.campaign_id);
   history.replaceState(history.state, '', url);
@@ -561,6 +564,7 @@ function syncCampaign(campaign) {
       }
     }
   }
+  devPanel?.contextChanged();
 }
 
 function getChapter(chId) {
@@ -1439,6 +1443,22 @@ function renderBattleConsole() {
   const f = c.faction;
   const ally = c.equipped_ally_info;
 
+  if (b.status !== 'ongoing' && (b.dev_forced || appState.battleStep === 'settlement_summary')) {
+    const rewards = appState.lastTurnEvents?.rewards || c.last_battle_summary?.rewards;
+    el.battleConsole.innerHTML = `
+      <div class="feedback-bar">
+        <div>
+          <span class="chip gold">${b.dev_forced ? msg('开发调试结算', 'Developer settlement') : msg('战斗结算', 'Battle settlement')}</span>
+          <h3>${b.status === 'victory' ? msg('战斗胜利', 'Victory') : msg('战斗失败', 'Defeat')}</h3>
+          ${rewards ? `<p>${msg(`算力 +${rewards.credits_gained}，声望 +${rewards.reputation_gained}`, `+${rewards.credits_gained} credits, +${rewards.reputation_gained} reputation`)}</p>` : ''}
+          ${b.dev_forced ? `<p>${msg('已按正式规则结算；未增加答题次数。', 'Settled with the game rules; answer counts were unchanged.')}</p>` : ''}
+        </div>
+        <button class="btn-cyber gold chamfer-sm" id="btn-battle-continue">${b.status === 'victory' ? msg('凯旋返回沙盘 →', 'Return to the map →') : msg('前往智库整备 →', 'Review mistakes →')}</button>
+      </div>`;
+    el.battleConsole.querySelector('#btn-battle-continue').addEventListener('click', () => continueBattle(b));
+    return;
+  }
+
   if (appState.battleStep === 'select_action') {
     const canUlt = b.energy >= 2;
     const canAlly = Boolean(ally) && b.energy >= 1 && b.ally_cooldown <= 0;
@@ -1569,23 +1589,27 @@ function renderBattleConsole() {
   });
 
   el.battleConsole.querySelector('#btn-battle-continue')?.addEventListener('click', () => {
-    sfx.play('click');
-    if (b.status === 'victory') {
-      appState.campaign.active_battle = null;
-      setView(appState.activeChapterId ? 'meso' : 'macro');
-      showToast(msg("捷报：战略进度已同步至 3D 沙盘！", "Victory recorded on the sector map."));
-    } else if (b.status === 'defeat') {
-      appState.campaign.active_battle = null;
-      openWorkspace('rifts');
-    } else {
-      playerSpine.play('idle');
-      enemySpine.play('idle');
-      appState.battleStep = 'select_action';
-      appState.lastTurnEvents = null;
-      renderBattleHUD();
-      renderBattleConsole();
-    }
+    continueBattle(b);
   });
+}
+
+function continueBattle(b) {
+  sfx.play('click');
+  if (b.status === 'victory') {
+    appState.campaign.active_battle = null;
+    setView(appState.activeChapterId ? 'meso' : 'macro');
+    showToast(msg("捷报：战略进度已同步至 3D 沙盘！", "Victory recorded on the sector map."));
+  } else if (b.status === 'defeat') {
+    appState.campaign.active_battle = null;
+    openWorkspace('rifts');
+  } else {
+    playerSpine.play('idle');
+    enemySpine.play('idle');
+    appState.battleStep = 'select_action';
+    appState.lastTurnEvents = null;
+    renderBattleHUD();
+    renderBattleConsole();
+  }
 }
 
 function chooseTacticalAction(action) {
@@ -1618,18 +1642,29 @@ async function submitBattleChoice(choiceIdx) {
       method: 'POST',
       body: { action, choice_index: choiceIdx },
     });
-    const ev = res.turn_events;
-    appState.lastTurnEvents = ev;
-    appState.battleStep = 'turn_resolved';
-
-    res.campaign.active_battle = res.battle;
-    syncCampaign(res.campaign);
-    playMultiStageCombatFX(ev, res.campaign.faction.theme, res.battle);
-    renderBattleHUD();
-    renderBattleConsole();
+    applyBattleResult(res);
   } catch (e) {
     showToast(e.message);
   }
+}
+
+function applyBattleResult(res) {
+  const ev = res.turn_events;
+  if (res.choice_index !== undefined) appState.lastPickedChoice = res.choice_index;
+  if (!ev.dev_forced) appState.resolvedQuestion = structuredClone(appState.campaign.active_battle.current_question);
+  appState.lastTurnEvents = ev;
+  appState.battleStep = ev.dev_forced ? 'settlement_summary' : 'turn_resolved';
+  res.campaign.active_battle = res.battle;
+  syncCampaign(res.campaign);
+  setView('battle');
+  if (ev.dev_forced) {
+    (res.battle.status === 'victory' ? enemySpine : playerSpine).play('ko');
+    if (res.battle.status === 'victory') playerSpine.play('victory');
+  } else {
+    playMultiStageCombatFX(ev, res.campaign.faction.theme, res.battle);
+  }
+  renderBattleHUD();
+  renderBattleConsole();
 }
 
 /**
@@ -1850,6 +1885,7 @@ el.btnBattleRetreat.addEventListener('click', async () => {
 
 // Keyboard shortcuts in Battle
 window.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input,textarea,select,[contenteditable="true"],#noesis-dev-panel') || pendingRequests) return;
   if (changingLanguage || appState.view !== 'battle' || !appState.campaign?.active_battle) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') { el.btnBattleRetreat.click(); return; }
@@ -1910,6 +1946,7 @@ function renderStaticCopy() {
     if (title !== null) node.title = msg(title, node.dataset.enTitle);
   }
   updateLanguageButtons();
+  devPanel?.contextChanged();
 }
 
 function readyLabel(camp) {
@@ -2008,6 +2045,32 @@ async function boot() {
     if (lang === 'en' || lang === 'zh') setLocale(lang);
     renderStaticCopy();
 
+    const health = await api('/health');
+    devEnabled = health.noesis_dev === true;
+    if (devEnabled) {
+      appState.catalog = await api(`/rpg/noesis/catalog?lang=${getLocale()}`);
+      renderOnboarding();
+      setView('onboarding');
+      const { mountDeveloperPanel } = await import('./dev-panel.js');
+      devPanel = await mountDeveloperPanel({
+        api, getLocale, msg, toast: showToast,
+        getContext: () => ({ campaign: appState.campaign, view: appState.view,
+          chapterId: appState.activeChapterId, action: appState.selectedAction, busy: pendingRequests > 0 || changingLanguage }),
+        applySnapshot: applyDeveloperSnapshot,
+        clearSave: () => {
+          appState.campaign = null;
+          appState.activeChapterId = null;
+          const url = new URL(location.href);
+          url.searchParams.delete('campaign');
+          history.replaceState(history.state, '', url);
+          try { localStorage.removeItem('noesis_dev_campaign_id'); } catch {}
+          renderOnboarding();
+          setView('onboarding');
+        },
+      });
+      return;
+    }
+
     let saved = null;
     let resumeError;
     if (params.has('campaign')) {
@@ -2036,6 +2099,48 @@ async function boot() {
   } catch (err) {
     showToast(msg(`初始化失败：${err.message}`, `Could not open the game: ${err.message}`));
   }
+}
+
+function applyDeveloperSnapshot(data, restore = false) {
+  if (data.turn_events) {
+    applyBattleResult(data);
+    return;
+  }
+  if (restore || data.navigation || data.battle) {
+    appState.codexDrill = null;
+    appState.rosterTrial = null;
+    appState.lastTurnEvents = null;
+    appState.resolvedQuestion = null;
+    appState.battleStep = 'select_action';
+    closeInspector(false);
+  }
+  const campaign = data.campaign;
+  if ((restore || appState.view === 'battle') && !campaign.active_battle && campaign.settled_battle) {
+    campaign.active_battle = campaign.settled_battle;
+    appState.battleStep = 'settlement_summary';
+  }
+  syncCampaign(campaign);
+  const nav = data.navigation;
+  if (nav) {
+    if (nav.view === 'macro') {
+      appState.activeChapterId = null;
+      setView('macro');
+    } else if (nav.view === 'meso' || nav.view === 'node') {
+      enterMesoChapter(nav.chapter_id);
+      if (nav.view === 'node') selectNodeInspector(nav.node_id);
+    } else if (nav.view === 'codex' || nav.view === 'roster' || nav.view === 'rifts') {
+      if (nav.node_id) appState.codexSelectedNodeId = nav.node_id;
+      openWorkspace(nav.view);
+    } else {
+      appState.activeChapterId = campaign.active_battle.chapter_id;
+      setView('battle');
+    }
+  } else if (restore) {
+    appState.activeChapterId = campaign.active_battle?.chapter_id || null;
+    setView(campaign.active_battle ? 'battle' : 'macro');
+  }
+  if (appState.view === 'battle') { renderBattleHUD(); renderBattleConsole(); }
+  else if (appState.view === 'fullscreen') renderWorkspace();
 }
 
 boot();

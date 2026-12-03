@@ -189,6 +189,9 @@ def create_campaign(body: CreateCampaignRequest, request: Request):
                VALUES(?, ?, ?, ?)""",
             (campaign_id, state["faction_id"], state["course_title"], json.dumps(state, ensure_ascii=False)),
         )
+        if request.app.state.noesis_dev:
+            from .noesis_dev import register_save
+            register_save(conn, campaign_id, state)
         return noesis_engine.build_campaign_view(campaign_id, state)
 
 

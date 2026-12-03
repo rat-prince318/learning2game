@@ -1029,6 +1029,9 @@ def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, byt
                 "INSERT INTO noesis_campaigns (id, faction_id, course_title, state_json) VALUES (?, ?, ?, ?)",
                 (campaign_id, state["faction_id"], state["course_title"], json.dumps(state, ensure_ascii=False)),
             )
+            if app.state.noesis_dev:
+                from .noesis_dev import register_save
+                register_save(conn, campaign_id, state)
         _update_job(job_id, status="completed", stage="completed", stage_index=4, percent=100,
                     campaign_id=campaign_id, campaign=view,
                     message=(f"已导入 {total} 个星域，共 {node_count} 个知识点、{question_count} 道题。",
