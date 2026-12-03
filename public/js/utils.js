@@ -74,9 +74,13 @@ export function readLocal(key) {
 }
 // Source identifiers and filenames stay verbatim; translate reader-generated coordinates.
 export function sourceCitation(value) {
-  const source = String(value ?? '');
+  const original = String(value ?? '');
+  if (getLocale() !== 'en') return original;
+  const source = original
+    .replace(' / 改编练习 (adapted exercise) / ', ' / adapted exercise / ')
+    .replace(' / 模型独立求解与复核 (model-checked) / ', ' / model-checked / ');
   const split = source.lastIndexOf(' / ');
-  if (getLocale() !== 'en' || split < 0) return source;
+  if (split < 0) return source;
   const suffix = source.slice(split + 3);
   const patterns = [
     [/^第 (\d+) 页，第 (\d+) 段$/, 'page $1, paragraph $2'],

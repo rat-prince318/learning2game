@@ -328,7 +328,7 @@ body:not([data-view="battle"]) #battle-view { display: none; }
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   padding: 28px 36px;
   background: linear-gradient(180deg, rgba(4, 8, 20, 0.72) 0%, rgba(4, 8, 20, 0.9) 100%);
 }
@@ -1281,4 +1281,58 @@ body:not([data-view="battle"]) #battle-view { display: none; }
   .fighter { width: 230px; }
   .hp-box { width: 230px; }
   .fighter-art { width: 200px; height: 24vh; min-height: 150px; }
+}
+
+
+:lang(en) .faction-card-title span { display: none; }
+.onboard-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.edition-note { color: var(--gold); }
+.ws-header { flex-wrap: wrap; }
+.battle-console {
+  max-height: min(65dvh, calc(100dvh - 130px));
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.battle-stage { min-height: 0; }
+.battle-stage .fighter { max-height: 100%; }
+.battle-stage .fighter-art { flex-shrink: 1; min-height: 0; }
+.battle-stage .intent-banner, .battle-stage .hp-box { flex-shrink: 0; }
+.opt-btn, .manual-card, .codex-layout > div { min-width: 0; overflow-wrap: anywhere; }
+.katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+
+@media (max-width: 820px) {
+  #top-bar { padding: 0 8px; gap: 4px; }
+  .top-stats { max-width: 78vw; overflow-x: auto; }
+  .top-stats > * { flex-shrink: 0; }
+  #top-bar [data-language] { order: -1; }
+  .map-dock { max-width: calc(100vw - 12px); overflow-x: auto; }
+  .dock-tab { flex-shrink: 0; padding: 6px 9px; }
+  .onboard-inner { flex-shrink: 0; }
+  #onboarding-view, #fullscreen-workspace { padding: 16px; }
+  .map-inspector { max-width: calc(100vw - 22px); right: 11px; }
+  .directive-rail { max-width: calc(100vw - 22px); }
+  .roster-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .top-left { flex: 1; gap: 4px; }
+  .top-left .brand-hex { width: 24px; height: 24px; }
+  .top-left .brand-meta .en { display: none; }
+  .top-left .brand-meta .cn { font-size: 12px; letter-spacing: 0; }
+  .top-stats { max-width: 64vw; }
+  #battle-view { padding: 4px 6px 8px; }
+  .battle-stage { padding: 0 2px 4px; }
+  .fighter, .hp-box { width: min(32vw, 180px); min-width: 0; }
+  .hp-box { padding: 6px; }
+  .hp-head { flex-wrap: wrap; gap: 2px; }
+  .fighter-art { width: 100%; min-height: 70px; height: min(17dvh, 140px); }
+  .battle-center-col { max-width: 27vw; }
+  .intent-banner { flex-wrap: wrap; padding: 4px; }
+  .battle-console { padding: 10px; }
+  .tactical-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .tact-btn { padding: 8px; }
+  .feedback-bar { flex-wrap: wrap; }
+  .meso-breadcrumb { top: 111px; max-width: calc(100% - 16px); width: max-content; }
+  .codex-sidebar { max-height: 25dvh; }
+  .trial-layout { grid-template-columns: 1fr !important; }
+  .trial-layout .ally-thumb { height: 90px !important; }
 }

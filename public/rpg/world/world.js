@@ -1,5 +1,6 @@
 import { ApiClient } from '../../js/api.js';
 import { msg, getLocale, setLocale } from '../../js/locale.js';
+import { ui } from '../../js/studio-copy.js';
 import { newId, parsePages, readLocal, saveLocal } from '../../js/utils.js';
 import { BattleController } from '../battle/controller.js';
 import { mountBattle } from '../battle/battle.js';
@@ -79,13 +80,13 @@ function errorText(e) {
       '请重新选择相同的课程文件，以接续准备。',
       'Select the original course files to resume preparation.',
     );
+  const localized = e.message ? ui(e.message) : '';
   if (
-    e.message &&
-    !['JOB_RESULT', 'JOB_FAILED'].includes(e.message) &&
-    (getLocale() === 'zh' ||
-      ((e.code === 'JOB_FAILED' || e.status === 422) && !/[\u3400-\u9fff]/u.test(e.message)))
+    localized &&
+    !['JOB_RESULT', 'JOB_FAILED'].includes(localized) &&
+    (getLocale() === 'zh' || !/[\u3400-\u9fff]/u.test(localized))
   )
-    return e.message;
+    return localized;
   if (e.status === 404)
     return msg(
       '这份存档或课程已过期，可重新启程。',

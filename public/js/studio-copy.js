@@ -277,6 +277,67 @@ const english = new Map(
   }),
 );
 const servicePhrases = {
+  '请在后端配置出题模型的 API 凭证，或切换为本地模式。': 'Configure the question model credentials on the server or switch to local mode.',
+  '请检查后端配置的模型名、凭证和工具调用权限。': 'Check the model name, credentials and tool permissions on the server.',
+  '模型服务繁忙，请稍后重试。': 'The model service is busy. Try again shortly.',
+  '模型响应超时，请稍后重试或减少本轮题量。': 'The model timed out. Try again or choose fewer questions.',
+  '可用知识点较少，请调低题量或增加带定义与出处的资料。': 'Choose fewer questions or add material with definitions and sources.',
+  '模型返回的内容需要重新核验，请重试本步或调整方案。': 'The model output needs another check. Try this step again or adjust your plan.',
+  '公式校验服务需要 Node.js 22 或更高版本以及仓库内的 KaTeX 文件。': 'Formula validation needs Node.js 22 or later and the bundled KaTeX files.',
+  '服务响应超时，请重试本次操作。': 'The service timed out. Retry this operation.',
+  '服务返回的数据格式异常，请重试。': 'The service returned data that failed the shared schema checks.',
+  '操作失败，请检查服务配置后重试。': 'The operation failed. Check the service configuration and retry.',
+  '请上传无密码的 PDF。': 'Please supply a PDF without password protection.',
+  '请上传一张不超过 1600 万像素的静态图片。': 'Supply one still image of up to 16 megapixels.',
+  '文件损坏或格式与扩展名不符。': 'File contents are unreadable or do not match the extension.',
+  '上传内容超过单次请求上限。': 'Upload exceeds the request limit.',
+  '请先配置资料提取和出题服务。': 'Material and agent services are not configured',
+  '找不到这份资料。': 'Material not found',
+  '资料尚未就绪，请查看解析进度。': 'Knowledge is unavailable. Check the extraction job.',
+  '找不到这项任务。': 'Job not found',
+  '请先确认配对方案，再生成球场。': 'Confirm the matching plan before generating a game',
+  '找不到这份方案。': 'Plan not found',
+  '这份方案已用其他设置确认。': 'This plan was already confirmed with different settings',
+  '这份方案已生成球场。': 'This plan already has a game',
+  '所选概念超出本轮资料或练习范围。': "A selected concept is outside this plan's material or practice scope",
+  '找不到本轮练习。': 'Session not found',
+  '找不到这个球场。': 'Game not found',
+  '有一项操作已使用这个编号，请同步进度。': 'This event ID already identifies another action',
+  '本轮练习已结束。': 'Session has finished',
+  '请选择当前球场里的卡片。': 'Card does not belong to this game or this side',
+  '请选择这颗球对应的篮板。': 'This hoop is outside the choices for this ball',
+  '这张卡片已经完成配对。': 'A selected card has already been matched',
+  '请结束本轮练习后查看报告。': 'Finish the session before requesting the report',
+  '请先结束本轮练习。': 'Finish the session first',
+  '本轮练习缺少关联资料。': 'This game has no linked source material',
+  '本轮没有待复习的薄弱点。': 'This report contains no weak concepts to practice',
+  '投篮配对需要至少两个可用文字或公式独立作答的知识点。请选取含完整条件的正文或题目。':
+    'Choose material with at least two concepts or questions that can be answered from the text and formulas.',
+  '本轮包含一个待复习知识点，并从上一轮加入一个已完成的知识点作对照。':
+    'This round pairs one review concept with a completed concept from your last round.',
+  '配对内容与选择的语言有出入，请重新生成。': 'The cards use a different language. Generate the round again.',
+  '题面含外部图示、原文接句或残缺公式。请重新生成。': 'A question needs a diagram or a missing passage or formula. Generate the round again.',
+  '请从 RPG 生成入口确认这份方案。': 'Open the RPG to confirm this plan.',
+  '请从 RPG 会话入口打开这一局。': 'Open this round in the RPG.',
+  '请安装本机翻译包（python -m scripts.install_question_translation），或启用模型服务后重新出题。':
+    'Install the local translation pack with python -m scripts.install_question_translation or enable a model service, then generate the questions again.',
+  '请运行 python -m scripts.install_question_translation 安装本机翻译依赖，然后重试。':
+    'Install the local translation dependencies with python -m scripts.install_question_translation and try again.',
+  '这段资料较长，请使用模型服务翻译，或把讲义整理成完整的短段落。':
+    'Use a model service for this long passage, or divide it into shorter paragraphs.',
+  '模型翻译未返回完整条目，请重新生成。': 'The translation returned an incomplete entry. Generate it again.',
+  '模型翻译返回的字段不完整，请重新生成。': 'The translation left some fields empty. Generate it again.',
+  '译文的语言、公式或数值未通过核对。请改用模型服务或带译文的资料重新出题。':
+    'The translated language, formula or numerical values failed verification. Use a model service or upload a bilingual copy.',
+  '这份资料缺少可核对的学科内容。请选取含原理、例题、论证或清晰图注的正文页。':
+    'Choose pages containing a principle, worked example, argument or a clear figure caption.',
+  '请在服务端配置 DASHSCOPE_API_KEY，或填写资料读取服务的 LLM_API_KEY。':
+    'Configure DASHSCOPE_API_KEY on the server or set LLM_API_KEY for the material reader.',
+  '资料分析已达时间上限，请缩小本次选页范围。': 'Analysis timed out. Select fewer pages.',
+  '资料读取请求被拒绝，请检查模型名称、服务地区和密钥。':
+    'The provider rejected the request. Check the model name, service region and API key.',
+  '模型服务未完成资料提取，请稍后重试或缩小选页范围。':
+    'The model could not finish extraction. Retry later or select fewer pages.',
   '已识别出试卷。本次未找到能在当前模式下核验答案的完整试题。请上传含题干和解答的版本，或选取带完整条件的题页。':
     'This file is an exam. Upload a paper with complete questions and worked answers, or select pages containing all the conditions needed to solve a problem.',
   '每份资料至少需要三个可区分且有出处的知识点。':
@@ -350,8 +411,26 @@ const chinese = new Map([...english].map(([zh, en]) => [en, zh]));
 export function currentCopy(text) {
   return getLocale() === 'en' ? (english.get(text) ?? text) : (chinese.get(text) ?? text);
 }
+const serviceChinese = new Map(Object.entries(servicePhrases).map(([zh, en]) => [en, zh]));
+serviceChinese.set('Material not found.', '找不到这份资料。');
+export function serviceMessage(text) {
+  return getLocale() === 'en' ? ui(text) : (serviceChinese.get(text) ?? text);
+}
+const countedNotices = [
+  [/^已识别试卷，收录 (\d+) 道可核验的题目。另有 (\d+) 个题项需要更清晰的条件、解答或图示。$/,
+    'Verified exam questions: $1. Items needing clearer conditions, solutions or diagrams: $2.'],
+  [/^本轮可选知识点只有 (\d+) 个，已相应减少卡片数量。$/, 'This round uses all $1 available concepts.'],
+  [/^已排除 (\d+) 条缺乏可靠证据、重复或无法显示的知识。$/, 'Entries excluded for missing evidence, duplicates or display issues: $1.'],
+  [/^本轮资料支持 (\d+) 对，已从请求的 (\d+) 对减少；请确认。$/, 'This material supports $1 of the $2 requested pairs. Review the selection.'],
+  [/^部分薄弱知识不在本轮可靠范围或同一关系内，未纳入本轮：(.*)$/, 'Review concepts outside the scope of this round: $1'],
+];
 export function ui(text) {
-  return (getLocale() === 'en' && english.get(text)) || text;
+  if (getLocale() !== 'en' || typeof text !== 'string') return text;
+  if (english.has(text)) return english.get(text);
+  for (const [pattern, replacement] of countedNotices) {
+    if (pattern.test(text)) return text.replace(pattern, replacement);
+  }
+  return text;
 }
 
 export function bindStudioChrome() {

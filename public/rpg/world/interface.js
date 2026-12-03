@@ -1,5 +1,6 @@
+import { ui } from '../../js/studio-copy.js';
 import { msg, getLocale } from '../../js/locale.js';
-import { h } from '../../js/utils.js';
+import { h, sourceCitation } from '../../js/utils.js';
 import { line, atlas, regionOf, fieldQuest, checkpointAftermath, atChapterExit, encounterPrerequisite } from './atlas.js';
 import { acts, speakers, portraitPosition } from './saga/chapters.js';
 import { landmarksFor } from './overland-districts.js';
@@ -342,8 +343,8 @@ function sourceCoverage(coverage) {
       '另有 ' + source.needs_review_count + ' 个题项尚待核验。可以补充参考解答或题图。',
       source.needs_review_count + ' more items await verification. A worked solution or diagram can help.',
     ) + '</p>' : '';
-    const warnings = source.warnings?.length ? '<details><summary>' + msg('查看原始解析记录', 'View extraction notes in their original language') + '</summary>' +
-      source.warnings.map((s) => '<p>' + h(s) + '</p>').join('') + '</details>' : '';
+    const warnings = source.warnings?.length ? '<details><summary>' + msg('查看解析记录', 'View extraction notes') + '</summary>' +
+      source.warnings.map((s) => '<p>' + h(ui(s)) + '</p>').join('') + '</details>' : '';
     return '<article><strong>' + h(source.filename) + '</strong><p>' +
       msg('资料收录 ' + source.extracted_count + ' 项，本次主线使用 ' + source.scheduled_count + ' 项。',
         source.extracted_count + ' items extracted, ' + source.scheduled_count + ' used in this campaign.') + '</p>' + review + warnings + '</article>';
@@ -357,7 +358,7 @@ export function journal(v, pages = [], coverage = null) {
         (
           row,
         ) => `<details><summary>${studyMarkup(row.term)} <small>${line(atlas[p.region_index].name)}　 ${row.combat_correct}/${row.combat_attempts}</small></summary>
- <p>${studyMarkup(row.explanation)}</p><small>${msg('讲义出处', 'Course source')}　${studyMarkup(row.source_ref)}</small></details>`,
+ <p>${studyMarkup(row.explanation)}</p><small>${msg('讲义出处', 'Course source')}　${h(sourceCitation(row.source_ref))}</small></details>`,
       ),
     )
     .join('');

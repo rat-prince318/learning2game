@@ -1,3 +1,5 @@
+import { getLocale, hasLocalePreference, msg, setLocale } from '../../js/locale.js';
+import { escapeHtml } from '../../js/utils.js';
 import katex from '../../study/katex/tex.mjs';
 import { NoesisStage3D } from './scene3d.js';
 import { CombatVFX2D } from './vfx2d.js';
@@ -108,52 +110,59 @@ class SciFiSFX {
 
 /* ===================== KATEX MATH RENDERER ===================== */
 function renderMath(text) {
-  if (!text) return '';
-  const esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const disp1 = esc.replace(/\\\[([\s\S]*?)\\\]/g, (_, tex) => {
-    try { return katex.renderToString(tex, { displayMode: true, throwOnError: false }); }
-    catch { return tex; }
-  });
-  const disp2 = disp1.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
-    try { return katex.renderToString(tex, { displayMode: true, throwOnError: false }); }
-    catch { return tex; }
-  });
-  const inl1 = disp2.replace(/\\\(([\s\S]*?)\\\)/g, (_, tex) => {
-    try { return katex.renderToString(tex, { displayMode: false, throwOnError: false }); }
-    catch { return tex; }
-  });
-  return inl1.replace(/(?<!\\)\$(?!\s)([^\$\n]{1,140}?)(?<!\s|\\)\$/g, (m, tex) => {
-    if (/^\d+(\.\d+)?$/.test(tex)) return m;
-    try { return katex.renderToString(tex, { displayMode: false, throwOnError: false }); }
-    catch { return tex; }
-  });
+  const source = String(text ?? '');
+  const tokens = /\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$|\\\(([\s\S]*?)\\\)|(?<!\\)\$(?!\s)([^$\n]+?)(?<![\s\\])\$(?!\d)/g;
+  let html = '', end = 0;
+  for (const match of source.matchAll(tokens)) {
+    const tex = match[1] ?? match[2] ?? match[3] ?? match[4];
+    html += escapeHtml(source.slice(end, match.index));
+    try {
+      html += katex.renderToString(tex, {displayMode: match[1] !== undefined || match[2] !== undefined, throwOnError: true, trust: false});
+    } catch {
+      html += escapeHtml(match[0]);
+    }
+    end = match.index + match[0].length;
+  }
+  return html + escapeHtml(source.slice(end));
 }
 
 /* ===================== API CLIENT ===================== */
-async function api(path, { method = 'GET', body } = {}) {
+let pendingRequests = 0;
+async function api(path, options = {}) {
+  pendingRequests++;
+  updateLanguageButtons();
+  try {
+    return await requestJSON(path, options);
+  } finally {
+    pendingRequests--;
+    updateLanguageButtons();
+  }
+}
+async function requestJSON(path, { method = 'GET', body } = {}) {
   const isForm = body instanceof FormData;
   const resp = await fetch(path, {
     method,
     headers: {
       Accept: 'application/json',
+      'Accept-Language': getLocale(),
       ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
-    const msg = data?.detail || data?.error?.message || `请求失败 (${resp.status})`;
-    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    const detail = data?.detail || data?.error?.message || msg(`请求失败 (${resp.status})`, `Request failed (${resp.status})`);
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
   }
   return data;
 }
 
 /* ===================== UNIVERSAL LLM COURSE INGESTION + LIVE PROGRESS UI ===================== */
-const INGEST_STAGES = [
-  { idx: 1, title: '01 文档深度解析' },
-  { idx: 2, title: '02 知识图谱提取' },
-  { idx: 3, title: '03 秘籍与题库精编' },
-  { idx: 4, title: '04 星域拓扑编译' },
+const ingestStages = () => [
+  { idx: 1, title: msg("01 文档深度解析", "01 Read files") },
+  { idx: 2, title: msg("02 知识图谱提取", "02 Map topics") },
+  { idx: 3, title: msg("03 秘籍与题库精编", "03 Write notes and questions") },
+  { idx: 4, title: msg("04 星域拓扑编译", "04 Assemble map") },
 ];
 
 function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
@@ -165,16 +174,16 @@ function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
   if (!done && !failed && curStage === 2 && pct >= 56) curStage = 3;
 
   const stageLabels = {
-    1: 'STAGE 01 // 多格式文档与公式图像深度解析',
-    2: 'STAGE 02 // 大模型全学科概念与四段式秘籍提炼',
-    3: 'STAGE 03 // 自足条件实战四选题并发精编',
-    4: done ? 'COMPLETE // 专属 3D 课程星域构建就绪' : 'STAGE 04 // 3D 轨道空间站与首领防线编译',
+    1: msg("STAGE 01 // 多格式文档与公式图像深度解析", "STAGE 01 // Read documents and equations"),
+    2: msg("STAGE 02 // 大模型全学科概念与四段式秘籍提炼", "STAGE 02 // Build the topic map and study notes"),
+    3: msg("STAGE 03 // 自足条件实战四选题并发精编", "STAGE 03 // Write and check practice questions"),
+    4: done ? msg("COMPLETE // 专属 3D 课程星域构建就绪", "COMPLETE // Your course is ready") : msg("STAGE 04 // 3D 轨道空间站与首领防线编译", "STAGE 04 // Assemble the sector map"),
   };
 
   return `
     <div class="ingest-top-row">
       <span class="ingest-stage-title" style="color:${failed ? '#fda4af' : done ? 'var(--emerald)' : '#fff'};">
-        ${failed ? '⚠ 课程解析受阻' : stageLabels[curStage] || stageLabels[1]}
+        ${failed ? msg("⚠ 课程解析受阻", "⚠ Course import interrupted") : stageLabels[curStage] || stageLabels[1]}
       </span>
       <span class="ingest-pct">${pct}%</span>
     </div>
@@ -182,17 +191,17 @@ function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
       <div class="ingest-bar-fill" style="width:${pct}%;${failed ? 'background:var(--crimson);animation:none;' : ''}"></div>
     </div>
     <div class="ingest-detail-msg">
-      <span>${job.message || '正在处理课程资料...'}</span>
+      <span>${escapeHtml(job.message) || msg("正在处理课程资料...", "Processing your materials…")}</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${!done && !failed && elapsedSec > 0 ? `<span class="chip">耗时 ${elapsedSec.toFixed(1)}s</span>` : ''}
-        ${job.detected_genre && job.detected_genre !== '识别中' ? `<span class="chip violet">体裁：${job.detected_genre}</span>` : ''}
-        ${job.pages_parsed ? `<span class="chip">解析 ${job.pages_parsed} 页/节</span>` : ''}
-        ${job.nodes_extracted ? `<span class="chip gold">知识点 ${job.nodes_extracted}</span>` : ''}
-        ${job.questions_authored ? `<span class="chip emerald">考题 ${job.questions_authored}</span>` : ''}
+        ${!done && !failed && elapsedSec > 0 ? `<span class="chip">${msg(`耗时 ${elapsedSec.toFixed(1)}s`, `${elapsedSec.toFixed(1)} s elapsed`)}</span>` : ''}
+        ${job.detected_genre && !['识别中', 'Detecting'].includes(job.detected_genre) ? `<span class="chip violet">${msg(`体裁：${escapeHtml(job.detected_genre)}`, `Format: ${escapeHtml(job.detected_genre)}`)}</span>` : ''}
+        ${job.pages_parsed ? `<span class="chip">${msg(`解析 ${job.pages_parsed} 页/节`, `Pages or sections: ${job.pages_parsed}`)}</span>` : ''}
+        ${job.nodes_extracted ? `<span class="chip gold">${msg(`知识点 ${job.nodes_extracted}`, `Topics: ${job.nodes_extracted}`)}</span>` : ''}
+        ${job.questions_authored ? `<span class="chip emerald">${msg(`考题 ${job.questions_authored}`, `Questions: ${job.questions_authored}`)}</span>` : ''}
       </div>
     </div>
     <div class="ingest-stages-grid">
-      ${INGEST_STAGES.map((st) => {
+      ${ingestStages().map((st) => {
         const cls = done || curStage > st.idx ? 'done' : curStage === st.idx && !failed ? 'active' : '';
         const icon = done || curStage > st.idx ? '✓' : curStage === st.idx && !failed ? '◈' : '○';
         return `<div class="ingest-step-pill chamfer-sm ${cls}"><span>${icon}</span><span>${st.title}</span></div>`;
@@ -210,7 +219,7 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
       percent: 4,
       stage_index: 1,
       status: 'running',
-      message: `正在上传 ${files.length} 份课程文件并初始化大模型解析管线...`,
+      message: msg(`正在上传 ${files.length} 份课程文件并初始化大模型解析管线...`, `Uploading ${files.length} file(s) and starting the course reader…`),
     },
     displayPct,
     0
@@ -218,6 +227,7 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
 
   const fd = new FormData();
   files.forEach((f) => fd.append('files', f));
+  fd.append('lang', getLocale());
   fd.append('faction_id', factionId || 'lumina');
   if (courseTitle) fd.append('course_title', courseTitle);
 
@@ -231,9 +241,9 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
       panelEl.innerHTML = renderIngestProgressHTML(job, 100, (performance.now() - tStart) * 0.001);
       return job.campaign;
     }
-    if (job.status === 'failed') throw new Error(job.error || job.message || '课程导入失败');
+    if (job.status === 'failed') throw new Error(job.error || job.message || msg("课程导入失败", "Course import failed."));
     await new Promise((r) => setTimeout(r, 420));
-    job = await api(`/rpg/noesis/ingest/${encodeURIComponent(jobId)}`);
+    job = await api(`/rpg/noesis/ingest/${encodeURIComponent(jobId)}?lang=${getLocale()}`);
     const srvPct = Number(job.percent || 4);
     if (srvPct > displayPct) {
       displayPct = srvPct;
@@ -242,7 +252,7 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
     }
     panelEl.innerHTML = renderIngestProgressHTML(job, displayPct, (performance.now() - tStart) * 0.001);
   }
-  throw new Error('课程资料体量较大，解析超时，请按章节分批上传重试。');
+  throw new Error(msg("课程资料体量较大，解析超时，请按章节分批上传重试。", "This import timed out. Try uploading one chapter at a time."));
 }
 
 /* ===================== APP STATE ===================== */
@@ -499,10 +509,10 @@ function renderOnboarding() {
         <h3>${f.name}</h3>
         <span>${f.en_name}</span>
       </div>
-      <div class="faction-card-cmd">指挥官：${f.commander} | 基础 ATK ${f.base_atk} / HP ${f.base_hp}</div>
+      <div class="faction-card-cmd">${msg(`指挥官：${f.commander} | 基础 ATK ${f.base_atk} / HP ${f.base_hp}`, `Commander: ${f.commander} | ATK ${f.base_atk} / HP ${f.base_hp}`)}</div>
       <p class="faction-card-mech">
-        <strong>被动：</strong>${f.passive_desc}<br>
-        <strong>战技：</strong>${f.ultimate_desc}
+        <strong>${msg("被动：", "Passive: ")}</strong>${f.passive_desc}<br>
+        <strong>${msg("战技：", "Signature move: ")}</strong>${f.ultimate_desc}
       </p>
     `;
     card.addEventListener('click', () => {
@@ -518,15 +528,19 @@ function renderOnboarding() {
 /* ===================== CAMPAIGN SYNC & TOP HUD ===================== */
 function syncCampaign(campaign) {
   appState.campaign = campaign;
-  localStorage.setItem('noesis_campaign_id', campaign.campaign_id);
+  try { localStorage.setItem('noesis_campaign_id', campaign.campaign_id); } catch { /* Private browsing. */ }
+  const url = new URL(location.href);
+  url.searchParams.set('campaign', campaign.campaign_id);
+  history.replaceState(history.state, '', url);
   applyFactionTheme(campaign.faction_id);
 
   el.topCourseTitle.textContent = campaign.course_title;
+  el.topCourseTitle.title = campaign.course_title;
   el.topFactionSub.textContent = `NOESIS MATRIX // ${campaign.faction.en_name}`;
-  el.hudFaction.textContent = `${campaign.faction.name} | ${campaign.faction.mode_label.split(' ')[0]}`;
+  el.hudFaction.textContent = `${campaign.faction.name} | ${campaign.faction.mode_label.split(/\s*[/|｜]\s*/)[0]}`;
   el.hudCredits.textContent = String(campaign.credits);
-  el.hudPower.textContent = `ATK ${campaign.stats.atk} / HP ${campaign.stats.max_hp}`;
-  el.btnTopRifts.textContent = `心魔裂隙 (${campaign.weakness_rifts.length})`;
+  el.hudPower.textContent = msg(`攻击 ${campaign.stats.atk} / 生命 ${campaign.stats.max_hp}`, `ATK ${campaign.stats.atk} / HP ${campaign.stats.max_hp}`);
+  el.btnTopRifts.textContent = msg(`心魔裂隙 (${campaign.weakness_rifts.length})`, `Weakness rifts (${campaign.weakness_rifts.length})`);
 
   stage3d.setMacroChapters(campaign.chapters);
   renderDirectives();
@@ -570,11 +584,11 @@ function renderDirectives() {
     div.className = `q-item chamfer-sm ${q.completed ? 'done' : ''}`;
     div.innerHTML = `
       <div class="q-top"><span>${q.tag}</span><span>${q.current}/${q.target}</span></div>
-      <div class="q-title">${q.title}</div>
-      <div class="q-desc">${q.desc}</div>
+      <div class="q-title">${escapeHtml(q.title)}</div>
+      <div class="q-desc">${escapeHtml(q.desc)}</div>
       <div class="q-act">
         <button class="btn-cyber ${q.completed ? 'ghost' : ''} chamfer-sm" style="padding:4px 10px;font-size:11px;" ${q.completed ? 'disabled' : ''}>
-          ${q.completed ? '已完成 ✓' : '前往执行 →'}
+          ${q.completed ? msg("已完成 ✓", "Complete ✓") : msg("前往执行 →", "Go to objective →")}
         </button>
       </div>
     `;
@@ -591,11 +605,11 @@ function renderDirectives() {
 
 function handleQuestNavigate(q) {
   const c = appState.campaign;
-  if (q.id.includes('rift') || q.tag.includes('心魔') || q.tag.includes('复盘')) {
+  if (q.id === 'q-arbiter-rifts') {
     openWorkspace('rifts');
     return;
   }
-  if (q.id.includes('recruit') || q.tag.includes('招募') || q.tag.includes('学士')) {
+  if (q.id === 'q-axiom-ally') {
     openWorkspace('roster');
     return;
   }
@@ -612,17 +626,17 @@ function renderMacroPlates() {
     const cls = ch.invasion_active ? 'invasion' : ch.status;
     plate.className = `map-plate chamfer-sm ${cls}`;
     const statusLabel = ch.invasion_active
-      ? '敌袭警报 ⚠'
+      ? msg("敌袭警报 ⚠", "Under attack ⚠")
       : ch.captured
-      ? '已占领 ✦'
+      ? msg("已占领 ✦", "Secured ✦")
       : ch.status === 'active'
-      ? '可攻略'
-      : '未连通';
+      ? msg("可攻略", "Open")
+      : msg("未连通", "Locked");
     plate.innerHTML = `
       <div class="map-plate-top"><span>${ch.code}</span><span>${statusLabel}</span></div>
-      <div class="map-plate-name">${ch.name}</div>
+      <div class="map-plate-name">${escapeHtml(ch.name)}</div>
       <div class="map-plate-sub">
-        <span>${ch.mastered_count}/${ch.node_count} 节点</span>
+        <span>${msg(`${ch.mastered_count}/${ch.node_count} 节点`, `${ch.mastered_count}/${ch.node_count} nodes`)}</span>
         <div class="mini-bar"><span style="width:${ch.progress_pct}%"></span></div>
       </div>
     `;
@@ -653,50 +667,50 @@ function renderChapterInspector(chapterId) {
   el.mapInspector.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--accent-border);padding-bottom:12px;margin-bottom:14px;">
       <div>
-        <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent-bright);">${ch.code} // ${ch.discipline}</div>
-        <h3 style="margin:4px 0 0;font-size:20px;">${ch.name}</h3>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${ch.subtitle}</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent-bright);">${ch.code} // ${escapeHtml(ch.discipline)}</div>
+        <h3 style="margin:4px 0 0;font-size:20px;">${escapeHtml(ch.name)}</h3>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(ch.subtitle)}</div>
       </div>
-      <button class="btn-cyber ghost chamfer-sm" id="ins-close" style="padding:4px 10px;">✕</button>
+      <button class="btn-cyber ghost chamfer-sm" id="ins-close" aria-label="${msg('关闭', 'Close')}" style="padding:4px 10px;">✕</button>
     </div>
 
     <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:rgba(15,25,48,0.78);border:1px solid rgba(244,63,94,0.38);margin-bottom:14px;">
       <img src="${boss.portrait}" alt="${boss.name}" style="width:68px;height:82px;object-fit:contain;" />
       <div>
-        <span class="chip crimson">星域守卫首领 | ${ch.boss_hp} HP</span>
+        <span class="chip crimson">${msg(`星域守卫首领 | ${ch.boss_hp} HP`, `Sector boss | ${ch.boss_hp} HP`)}</span>
         <div style="font-family:var(--display);font-weight:900;font-size:15px;margin-top:4px;">${boss.name}</div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">“${boss.quote}”</div>
       </div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">章节进度</span><span class="val accent">${ch.progress_pct}%</span></div>
-      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">知识节点</span><span class="val">${ch.node_count} 个</span></div>
-      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">预习信标</span><span class="val">${roleCount.beacon}</span></div>
-      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">靶场/矿场</span><span class="val">${roleCount.drill + roleCount.mine}</span></div>
+      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">${msg("章节进度", "Sector progress")}</span><span class="val accent">${ch.progress_pct}%</span></div>
+      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">${msg("知识节点", "Study nodes")}</span><span class="val">${msg(`${ch.node_count} 个`, `${ch.node_count}`)}</span></div>
+      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">${msg("预习信标", "Study beacons")}</span><span class="val">${roleCount.beacon}</span></div>
+      <div class="stat-pill chamfer-sm" style="justify-content:space-between;"><span class="lbl">${msg("靶场/矿场", "Drills / mines")}</span><span class="val">${roleCount.drill + roleCount.mine}</span></div>
     </div>
 
     ${ch.invasion_active ? `
       <div style="padding:10px 12px;background:rgba(244,63,94,0.16);border:1px solid var(--crimson);margin-bottom:14px;font-size:12.5px;color:#ffe4e6;">
-        <strong>⚠ 敌派反扑警报：</strong>敌方正在冲击本星域防线，立即守卫可获双倍声望与强化奖励！
+        <strong>${msg("⚠ 敌派反扑警报：", "⚠ Incoming raid: ")}</strong>${msg("敌方正在冲击本星域防线，立即守卫可获双倍声望与强化奖励！", "Defend this sector to earn double reputation and bonus rewards.")}
       </div>
     ` : ''}
 
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">本章包含核心知识点：</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${msg("本章包含核心知识点：", "Topics in this sector")}</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;">
-      ${ch.nodes.map((n) => `<span class="chip ${n.mastery >= 2 ? 'emerald' : n.has_rift ? 'crimson' : ''}">${n.topic} (Lv.${n.mastery})</span>`).join('')}
+      ${ch.nodes.map((n) => `<span class="chip ${n.mastery >= 2 ? 'emerald' : n.has_rift ? 'crimson' : ''}">${escapeHtml(n.topic)} (Lv.${n.mastery})</span>`).join('')}
     </div>
 
     <div style="display:flex;flex-direction:column;gap:9px;">
       ${ch.status === 'locked'
-        ? `<button class="btn-cyber ghost chamfer-sm" disabled>需先攻克前置章节要塞解锁</button>`
+        ? `<button class="btn-cyber ghost chamfer-sm" disabled>${msg("需先攻克前置章节要塞解锁", "Capture the previous fortress first")}</button>`
         : `
-          <button class="btn-cyber gold chamfer-sm" id="ins-dive" style="width:100%;padding:11px;">下潜进入本章 3D 知识拓扑 →</button>
+          <button class="btn-cyber gold chamfer-sm" id="ins-dive" style="width:100%;padding:11px;">${msg("下潜进入本章 3D 知识拓扑 →", "Explore this sector →")}</button>
           ${ch.invasion_active
-            ? `<button class="btn-cyber crimson chamfer-sm" id="ins-defend" style="width:100%;">紧急迎战敌派入侵！</button>`
+            ? `<button class="btn-cyber crimson chamfer-sm" id="ins-defend" style="width:100%;">${msg("紧急迎战敌派入侵！", "Repel the invasion")}</button>`
             : fortressNode.unlocked
-            ? `<button class="btn-cyber crimson chamfer-sm" id="ins-boss" style="width:100%;">直击本章首领要塞：${boss.name}</button>`
-            : `<button class="btn-cyber ghost chamfer-sm" disabled style="width:100%;">首领要塞未解锁（请先下潜攻克前置节点）</button>`
+            ? `<button class="btn-cyber crimson chamfer-sm" id="ins-boss" style="width:100%;">${msg(`直击本章首领要塞：${boss.name}`, `Challenge ${boss.name}`)}</button>`
+            : `<button class="btn-cyber ghost chamfer-sm" disabled style="width:100%;">${msg("首领要塞未解锁（请先下潜攻克前置节点）", "Clear the prerequisite nodes to unlock the boss")}</button>`
           }
         `}
     </div>
@@ -712,14 +726,14 @@ function renderChapterInspector(chapterId) {
 function updateMesoBreadcrumb(ch) {
   el.mesoBcCode.textContent = `${ch.code} // ${ch.discipline}`;
   el.mesoBcName.textContent = ch.name;
-  el.mesoBcProgress.textContent = `${ch.mastered_count}/${ch.node_count} 已掌握 (${ch.progress_pct}%)`;
+  el.mesoBcProgress.textContent = msg(`${ch.mastered_count}/${ch.node_count} 已掌握 (${ch.progress_pct}%)`, `${ch.mastered_count}/${ch.node_count} mastered (${ch.progress_pct}%)`);
 }
 
 function enterMesoChapter(chapterId) {
   const ch = getChapter(chapterId);
   if (!ch) return;
   if (ch.status === 'locked') {
-    showToast('该章节星域尚未解锁，请先攻克前置星域要塞！');
+    showToast(msg("该章节星域尚未解锁，请先攻克前置星域要塞！", "Capture the previous sector fortress to enter this sector."));
     return;
   }
   appState.activeChapterId = ch.id;
@@ -730,12 +744,12 @@ function enterMesoChapter(chapterId) {
   setView('meso');
 }
 
-const ROLE_LABELS = {
-  beacon: '预习信标',
-  mine: '算力矿场',
-  drill: '演武靶场',
-  fortress: '章节要塞',
-};
+const roleLabels = () => ({
+  beacon: msg("预习信标", "Study beacon"),
+  mine: msg("算力矿场", "Compute mine"),
+  drill: msg("演武靶场", "Training range"),
+  fortress: msg("章节要塞", "Sector fortress"),
+});
 
 function renderMesoPlates() {
   const ch = getChapter(appState.activeChapterId);
@@ -749,13 +763,13 @@ function renderMesoPlates() {
     plate.className = `map-plate chamfer-sm ${cls}`;
     plate.innerHTML = `
       <div class="map-plate-top">
-        <span>${ROLE_LABELS[nd.role] || nd.role}${nd.recommended ? ' ★' : ''}</span>
+        <span>${roleLabels()[nd.role] || nd.role}${nd.recommended ? ' ★' : ''}</span>
         <span>Lv.${nd.mastery}/3</span>
       </div>
-      <div class="map-plate-name">${nd.topic}</div>
+      <div class="map-plate-name">${escapeHtml(nd.topic)}</div>
       <div class="map-plate-sub">
-        <span>${nd.archetype}</span>
-        ${nd.has_rift ? '<span style="color:#fda4af;font-weight:700;">心魔!</span>' : ''}
+        <span>${escapeHtml(nd.archetype)}</span>
+        ${nd.has_rift ? `<span style="color:#fda4af;font-weight:700;">${msg("心魔!", "Rift!")}</span>` : ''}
       </div>
     `;
     plate.addEventListener('click', () => selectNodeInspector(nd.id));
@@ -782,38 +796,38 @@ function renderNodeInspector(nodeId) {
   el.mapInspector.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--accent-border);padding-bottom:12px;margin-bottom:14px;">
       <div>
-        <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent-bright);">${nd.code} // ${ROLE_LABELS[nd.role]}</div>
-        <h3 style="margin:4px 0 0;font-size:18px;">${nd.topic}</h3>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent-bright);">${nd.code} // ${roleLabels()[nd.role]}</div>
+        <h3 style="margin:4px 0 0;font-size:18px;">${escapeHtml(nd.topic)}</h3>
       </div>
-      <button class="btn-cyber ghost chamfer-sm" id="ins-node-close" style="padding:4px 10px;">✕</button>
+      <button class="btn-cyber ghost chamfer-sm" id="ins-node-close" aria-label="${msg('关闭', 'Close')}" style="padding:4px 10px;">✕</button>
     </div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-      <span class="chip">${nd.archetype}</span>
-      <span class="chip gold">熟练度 Lv.${nd.mastery} / 3</span>
-      ${nd.comprehended ? '<span class="chip emerald">✓ 已预习参悟</span>' : ''}
-      ${nd.has_rift ? '<span class="chip crimson">存在错题心魔</span>' : ''}
+      <span class="chip">${escapeHtml(nd.archetype)}</span>
+      <span class="chip gold">${msg(`熟练度 Lv.${nd.mastery} / 3`, `Mastery Lv.${nd.mastery} / 3`)}</span>
+      ${nd.comprehended ? `<span class="chip emerald">${msg("✓ 已预习参悟", "✓ Studied")}</span>` : ''}
+      ${nd.has_rift ? `<span class="chip crimson">${msg("存在错题心魔", "Open review")}</span>` : ''}
     </div>
 
     <div class="manual-card gold" style="margin-bottom:10px;padding:12px 14px;">
-      <h4>白话直觉速览</h4>
+      <h4>${msg("白话直觉速览", "In plain language")}</h4>
       <p style="font-size:13px;">${renderMath(nd.manual.intuition)}</p>
     </div>
     <div class="manual-card" style="margin-bottom:14px;padding:12px 14px;">
-      <h4>核心规律</h4>
+      <h4>${msg("核心规律", "Core principle")}</h4>
       <p style="font-size:13px;">${renderMath(nd.manual.core)}</p>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:9px;">
       ${!nd.unlocked
-        ? `<button class="btn-cyber ghost chamfer-sm" disabled>请先完成前置节点解锁</button>`
+        ? `<button class="btn-cyber ghost chamfer-sm" disabled>${msg("请先完成前置节点解锁", "Complete the prerequisite node")}</button>`
         : `
-          <button class="btn-cyber ghost chamfer-sm" id="ins-open-codex">打开完整四段式秘籍 &amp; 演武修炼 →</button>
-          ${!nd.comprehended ? `<button class="btn-cyber gold chamfer-sm" id="ins-comprehend">完成预习参悟 (+${compReward} 声望)</button>` : ''}
-          ${nd.role === 'mine' ? `<button class="btn-cyber gold chamfer-sm" id="ins-mine">算力矿场采集（概念快答赚声望）</button>` : ''}
+          <button class="btn-cyber ghost chamfer-sm" id="ins-open-codex">${msg("打开完整四段式秘籍 &amp; 演武修炼 →", "Open notes and practice →")}</button>
+          ${!nd.comprehended ? `<button class="btn-cyber gold chamfer-sm" id="ins-comprehend">${msg(`完成预习参悟 (+${compReward} 算力)`, `Mark as studied (+${compReward} credits)`)}</button>` : ''}
+          ${nd.role === 'mine' ? `<button class="btn-cyber gold chamfer-sm" id="ins-mine">${msg("算力矿场采集（概念快答赚算力）", "Earn credits with a quick quiz")}</button>` : ''}
           ${nd.role === 'fortress'
-            ? `<button class="btn-cyber crimson chamfer-sm" id="ins-fortress-fight">挑战章节首领：${ch.boss.name}（${ch.boss_hp} HP）</button>`
-            : `<button class="btn-cyber crimson chamfer-sm" id="ins-skirmish">发起节点战术演武对战 →</button>`
+            ? `<button class="btn-cyber crimson chamfer-sm" id="ins-fortress-fight">${msg(`挑战章节首领：${ch.boss.name}（${ch.boss_hp} HP）`, `Challenge ${ch.boss.name} (${ch.boss_hp} HP)`)}</button>`
+            : `<button class="btn-cyber crimson chamfer-sm" id="ins-skirmish">${msg("发起节点战术演武对战 →", "Start a skirmish →")}</button>`
           }
         `}
     </div>
@@ -834,7 +848,7 @@ function renderNodeInspector(nodeId) {
       sfx.play('levelup');
       stage3d.triggerAscendPulse();
       syncCampaign(res.campaign);
-      showToast(`预习参悟完成！《${nd.topic}》点亮 Lv.1，声望 +${res.result.reward_credits}`);
+      showToast(msg(`已学习《${nd.topic}》。算力 +${res.result.reward_credits}，声望 +${res.result.reward_reputation}`, `Studied: ${nd.topic}. +${res.result.reward_credits} credits, +${res.result.reward_reputation} reputation.`));
     } catch (e) { showToast(e.message); }
   });
   el.mapInspector.querySelector('#ins-mine')?.addEventListener('click', () => {
@@ -878,11 +892,11 @@ function wsHeader(kicker, title) {
         <h2>${title}</h2>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-cyber ${appState.workspaceTab === 'codex' ? '' : 'ghost'} chamfer-sm" data-ws-switch="codex">全域智库</button>
-        <button class="btn-cyber ${appState.workspaceTab === 'roster' ? '' : 'ghost'} chamfer-sm" data-ws-switch="roster">学士编队</button>
-        <button class="btn-cyber ${appState.workspaceTab === 'rifts' ? '' : 'ghost'} chamfer-sm" data-ws-switch="rifts">心魔裂隙 (${appState.campaign.weakness_rifts.length})</button>
-        <button class="btn-cyber ${appState.workspaceTab === 'upload' ? '' : 'ghost'} chamfer-sm" data-ws-switch="upload">导入新课程</button>
-        <button class="btn-cyber gold chamfer-sm" id="ws-return-map">← 返回 3D 沙盘</button>
+        <button class="btn-cyber ${appState.workspaceTab === 'codex' ? '' : 'ghost'} chamfer-sm" data-ws-switch="codex">${msg("全域智库", "Study notes")}</button>
+        <button class="btn-cyber ${appState.workspaceTab === 'roster' ? '' : 'ghost'} chamfer-sm" data-ws-switch="roster">${msg("学士编队", "Squad")}</button>
+        <button class="btn-cyber ${appState.workspaceTab === 'rifts' ? '' : 'ghost'} chamfer-sm" data-ws-switch="rifts">${msg(`心魔裂隙 (${appState.campaign.weakness_rifts.length})`, `Weakness rifts (${appState.campaign.weakness_rifts.length})`)}</button>
+        <button class="btn-cyber ${appState.workspaceTab === 'upload' ? '' : 'ghost'} chamfer-sm" data-ws-switch="upload">${msg("导入新课程", "Import course")}</button>
+        <button class="btn-cyber gold chamfer-sm" id="ws-return-map">${msg("← 返回 3D 沙盘", "← Back to map")}</button>
       </div>
     </div>
   `;
@@ -912,10 +926,10 @@ function renderCodexWorkspace() {
 
   const sidebarHtml = c.chapters.map((chap) => `
     <div class="codex-ch-group">
-      <div class="codex-ch-title">${chap.code} // ${chap.name}</div>
+      <div class="codex-ch-title">${chap.code} // ${escapeHtml(chap.name)}</div>
       ${chap.nodes.map((item) => `
         <button class="codex-node-btn ${item.id === nd.id ? 'active' : ''}" data-codex-node="${item.id}">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.topic}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.topic)}</span>
           <span style="font-family:var(--mono);font-size:10.5px;color:${item.mastery >= 3 ? 'var(--emerald)' : 'var(--gold)'};">Lv.${item.mastery}</span>
         </button>
       `).join('')}
@@ -930,8 +944,8 @@ function renderCodexWorkspace() {
     mainHtml = `
       <div style="background:var(--surface-solid);border:1px solid var(--accent-border);padding:22px;" class="chamfer">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <span class="chip gold">${isMine ? '算力矿场采集快答' : `演武靶场修炼 | Lv.${nd.mastery} → Lv.${Math.min(3, nd.mastery + 1)}`}</span>
-          <button class="btn-cyber ghost chamfer-sm" id="btn-exit-drill">返回四段式秘籍</button>
+          <span class="chip gold">${isMine ? msg("算力矿场采集快答", "Mining quiz") : msg(`演武靶场修炼 | Lv.${nd.mastery} → Lv.${Math.min(3, nd.mastery + 1)}`, `Training | Lv.${nd.mastery} → Lv.${Math.min(3, nd.mastery + 1)}`)}</span>
+          <button class="btn-cyber ghost chamfer-sm" id="btn-exit-drill">${msg("返回四段式秘籍", "Back to notes")}</button>
         </div>
         <p class="quiz-stem">${renderMath(q.prompt)}</p>
         <div class="options-grid" style="grid-template-columns:1fr;">
@@ -952,14 +966,14 @@ function renderCodexWorkspace() {
             <div>
               <strong style="color:${res.correct ? 'var(--emerald)' : '#fda4af'};">
                 ${res.correct
-                  ? (isMine ? `✓ 采集成功！声望 +${res.credits_gained}` : `✓ 修炼突破！熟练度 Lv.${res.old_mastery} → Lv.${res.new_mastery}/3`)
-                  : '✗ 推演偏差（已自动记入心魔错题裂隙，供后续专项斩除）'}
+                  ? (isMine ? msg(`✓ 采集成功！算力 +${res.credits_gained}`, `✓ Mined! +${res.credits_gained} credits`) : msg(`✓ 修炼突破！熟练度 Lv.${res.old_mastery} → Lv.${res.new_mastery}/3`, `✓ Mastery Lv.${res.old_mastery} → Lv.${res.new_mastery}/3`))
+                  : msg("✗ 推演偏差（已自动记入心魔错题裂隙，供后续专项斩除）", "Added to Weakness Rifts for another try.")}
               </strong><br>
               <span>${renderMath(res.explanation || q.explanation)}</span>
             </div>
-            <button class="btn-cyber gold chamfer-sm" id="btn-drill-again">${nd.mastery < 3 || isMine ? '继续下一题 →' : '已达 Lv.3 上限，返回'}</button>
+            <button class="btn-cyber gold chamfer-sm" id="btn-drill-again">${nd.mastery < 3 || isMine ? msg("继续下一题 →", "Next question →") : msg("已达 Lv.3 上限，返回", "Level 3 reached. Back to notes")}</button>
           </div>
-        ` : `<div style="margin-top:12px;font-size:13px;color:var(--muted);">💡 提示：${renderMath(q.hint)}</div>`}
+        ` : `<div style="margin-top:12px;font-size:13px;color:var(--muted);">${msg("💡 提示：", "💡 Hint: ")}${renderMath(q.hint)}</div>`}
       </div>
     `;
   } else {
@@ -967,37 +981,38 @@ function renderCodexWorkspace() {
       <div style="background:var(--surface-solid);border:1px solid var(--accent-border);padding:24px;" class="chamfer">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
           <div>
-            <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent-bright);">${ch.code} // ${ch.name} // ${nd.code}</div>
-            <h3 style="margin:4px 0 8px;font-size:23px;">${nd.topic}</h3>
+            <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent-bright);">${ch.code} // ${escapeHtml(ch.name)} // ${nd.code}</div>
+            <h3 style="margin:4px 0 8px;font-size:23px;">${escapeHtml(nd.topic)}</h3>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="chip">${nd.archetype}</span>
-            <span class="chip gold">熟练度 Lv.${nd.mastery} / 3 ${nd.mastery >= 3 ? '(圆满封顶)' : ''}</span>
+            <span class="chip">${escapeHtml(nd.archetype)}</span>
+            <span class="chip gold">${msg(`熟练度 Lv.${nd.mastery} / 3`, `Mastery Lv.${nd.mastery} / 3`)} ${nd.mastery >= 3 ? msg("(圆满封顶)", "(maximum)") : ''}</span>
           </div>
         </div>
+        ${c.content_lang && c.content_lang !== getLocale() ? `<p class="edition-note">${msg('本课程的笔记和题目为英文。重新导入资料可生成中文版。', 'These notes and questions are in Chinese. Import the files in English to create an English edition.')}</p>` : ''}
         <div class="manual-4grid">
-          <div class="manual-card gold"><h4>01 // 一句话白话直觉（零基础先导）</h4><p>${renderMath(nd.manual.intuition)}</p></div>
-          <div class="manual-card"><h4>02 // 核心机制与公式拆解</h4><p>${renderMath(nd.manual.core)}</p></div>
-          <div class="manual-card crimson"><h4>03 // 正例与初学者避坑边界</h4><p>${renderMath(nd.manual.example)}<br><br>${renderMath(nd.manual.pitfall)}</p></div>
-          <div class="manual-card violet"><h4>04 // 讲义原文溯源（防幻觉锚点）</h4><p>${renderMath(nd.manual.source)}</p></div>
+          <div class="manual-card gold"><h4>${msg("01 // 一句话白话直觉（零基础先导）", "01 // The idea in plain language")}</h4><p>${renderMath(nd.manual.intuition)}</p></div>
+          <div class="manual-card"><h4>${msg("02 // 核心机制与公式拆解", "02 // How it works")}</h4><p>${renderMath(nd.manual.core)}</p></div>
+          <div class="manual-card crimson"><h4>${msg("03 // 正例与初学者避坑边界", "03 // An example and a common mistake")}</h4><p>${renderMath(nd.manual.example)}<br><br>${renderMath(nd.manual.pitfall)}</p></div>
+          <div class="manual-card violet"><h4>${msg("04 // 讲义原文溯源（防幻觉锚点）", "04 // Where to find it in the source")}</h4><p>${renderMath(nd.manual.source)}</p></div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px;">
           ${!nd.comprehended
-            ? `<button class="btn-cyber gold chamfer-sm" id="codex-comprehend">完成预习参悟 (+${c.faction_id === 'lumina' ? 25 : 15} 声望)</button>`
+            ? `<button class="btn-cyber gold chamfer-sm" id="codex-comprehend">${msg(`完成预习参悟 (+${c.faction_id === 'lumina' ? 25 : 15} 算力)`, `Mark as studied (+${c.faction_id === 'lumina' ? 25 : 15} credits)`)}</button>`
             : ''}
           ${nd.mastery < 3
-            ? `<button class="btn-cyber chamfer-sm" id="codex-train">演武修炼（答题升至 Lv.${nd.mastery + 1}）</button>`
-            : `<button class="btn-cyber ghost chamfer-sm" disabled>已达 Lv.3 圆满上限（防数值崩塌）</button>`}
-          ${nd.role === 'mine' ? `<button class="btn-cyber gold chamfer-sm" id="codex-mine">矿场采集声望</button>` : ''}
+            ? `<button class="btn-cyber chamfer-sm" id="codex-train">${msg(`演武修炼（答题升至 Lv.${nd.mastery + 1}）`, `Practice for level ${nd.mastery + 1}`)}</button>`
+            : `<button class="btn-cyber ghost chamfer-sm" disabled>${msg("已达 Lv.3 圆满上限（防数值崩塌）", "Maximum mastery reached (Lv.3)")}</button>`}
+          ${nd.role === 'mine' ? `<button class="btn-cyber gold chamfer-sm" id="codex-mine">${msg("矿场采集算力", "Earn mining rewards")}</button>` : ''}
           ${ch.status !== 'locked' && nd.unlocked
-            ? `<button class="btn-cyber crimson chamfer-sm" id="codex-battle">前往该节点实战对决 →</button>` : ''}
+            ? `<button class="btn-cyber crimson chamfer-sm" id="codex-battle">${msg("前往该节点实战对决 →", "Fight at this node →")}</button>` : ''}
         </div>
       </div>
     `;
   }
 
   el.wsRoot.innerHTML = `
-    ${wsHeader('CODEX // 全域智库秘典', `课程共 ${c.chapters.length} 大星域 ${c.stats.total_nodes} 个知识点（综合掌握度 ${c.stats.overall_mastery_pct}%）`)}
+    ${wsHeader(msg("CODEX // 全域智库秘典", "CODEX // STUDY NOTES"), msg(`课程共 ${c.chapters.length} 大星域 ${c.stats.total_nodes} 个知识点（综合掌握度 ${c.stats.overall_mastery_pct}%）`, `${c.chapters.length} sectors, ${c.stats.total_nodes} topics, ${c.stats.overall_mastery_pct}% mastery`))}
     <div class="codex-layout">
       <div class="codex-sidebar chamfer-sm">${sidebarHtml}</div>
       <div>${mainHtml}</div>
@@ -1022,7 +1037,7 @@ function renderCodexWorkspace() {
       });
       sfx.play('levelup');
       syncCampaign(res.campaign);
-      showToast(`参悟成功！《${nd.topic}》点亮 Lv.1`);
+      showToast(msg(`已学习《${nd.topic}》`, `Studied: ${nd.topic}.`));
       renderCodexWorkspace();
     } catch (e) { showToast(e.message); }
   });
@@ -1093,8 +1108,8 @@ function renderRosterWorkspace() {
     const tr = appState.rosterTrial;
     const q = tr.ally.trial_questions[tr.qIndex];
     el.wsRoot.innerHTML = `
-      ${wsHeader('RECRUITMENT TRIAL // 学士入队考校', `考校对象：${tr.ally.name}（第 ${tr.qIndex + 1}/${tr.ally.trial_questions.length} 题）`)}
-      <div style="display:grid;grid-template-columns:260px 1fr;gap:24px;background:var(--surface-solid);border:1px solid var(--accent-border);padding:24px;" class="chamfer">
+      ${wsHeader(msg("RECRUITMENT TRIAL // 学士入队考校", "RECRUITMENT TRIAL"), msg(`考校对象：${tr.ally.name}（第 ${tr.qIndex + 1}/${tr.ally.trial_questions.length} 题）`, `${tr.ally.name}: question ${tr.qIndex + 1} of ${tr.ally.trial_questions.length}`))}
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:24px;background:var(--surface-solid);border:1px solid var(--accent-border);padding:24px;" class="trial-layout chamfer">
         <div class="ally-thumb" style="height:320px;"><img src="${tr.ally.portrait}" alt="${tr.ally.name}" /></div>
         <div>
           <span class="chip gold">${tr.ally.talent_name} // ${tr.ally.role}</span>
@@ -1107,8 +1122,8 @@ function renderRosterWorkspace() {
             `).join('')}
           </div>
           <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:13px;color:var(--muted);">💡 提示：${renderMath(q.hint)}</span>
-            <button class="btn-cyber ghost chamfer-sm" id="btn-cancel-trial">返回名士榜</button>
+            <span style="font-size:13px;color:var(--muted);">${msg("💡 提示：", "💡 Hint: ")}${renderMath(q.hint)}</span>
+            <button class="btn-cyber ghost chamfer-sm" id="btn-cancel-trial">${msg("返回名士榜", "Back to allies")}</button>
           </div>
         </div>
       </div>
@@ -1137,12 +1152,12 @@ function renderRosterWorkspace() {
               triggerCutin({
                 portrait: tr.ally.portrait,
                 en: `ALLY RECRUITED // ${tr.ally.talent_en || 'SQUAD JOINED'}`,
-                cn: `学士归队 ${tr.ally.name.split(' ')[0]}`,
+                cn: msg(`学士归队 ${tr.ally.name.split(' ')[0]}`, `${tr.ally.name.split(' ')[0]} joined the squad`),
               });
-              showToast(`招募成功！${tr.ally.name} 已加入编队并上阵支援！`);
+              showToast(msg(`招募成功！${tr.ally.name} 已加入编队并上阵支援！`, `${tr.ally.name} joined your squad and is ready to assist!`));
             } else {
               sfx.play('wrong');
-              showToast('入队考校未全对，声望未扣除，可重整思路再试！');
+              showToast(msg("入队考校未全对，算力未扣除，可重整思路再试！", "Answer every question correctly to recruit this ally. You can try again for free."));
             }
             appState.rosterTrial = null;
             renderRosterWorkspace();
@@ -1177,11 +1192,11 @@ function renderRosterWorkspace() {
           </div>
           <div>
             ${equipped
-              ? `<button class="btn-cyber gold chamfer-sm" data-unequip="1" style="width:100%;">当前出战支援中（点击下阵）</button>`
+              ? `<button class="btn-cyber gold chamfer-sm" data-unequip="1" style="width:100%;">${msg("当前出战支援中（点击下阵）", "On support duty (remove)")}</button>`
               : owned
-              ? `<button class="btn-cyber chamfer-sm" data-equip="${a.id}" style="width:100%;">编入战斗支援位 →</button>`
+              ? `<button class="btn-cyber chamfer-sm" data-equip="${a.id}" style="width:100%;">${msg("编入战斗支援位 →", "Assign to support →")}</button>`
               : `<button class="btn-cyber gold chamfer-sm" data-recruit="${a.id}" ${canAfford ? '' : 'disabled'} style="width:100%;">
-                  ${canAfford ? `发起入队考校（消耗 ${a.cost} 声望）` : `声望不足（需 ${a.cost}，当前 ${c.credits}）`}
+                  ${canAfford ? msg(`发起入队考校（消耗 ${a.cost} 算力）`, `Take recruitment trial (${a.cost} credits)`) : msg(`算力不足（需 ${a.cost}，当前 ${c.credits}）`, `Requires ${a.cost} credits (you have ${c.credits})`)}
                 </button>`}
           </div>
         </div>
@@ -1190,7 +1205,7 @@ function renderRosterWorkspace() {
   }).join('');
 
   el.wsRoot.innerHTML = `
-    ${wsHeader('SQUAD & RECRUITMENT // 学士招募与编队', `当前可用声望：${c.credits} | 已招募 ${c.unlocked_allies.length}/${c.allies.length} 位学士`)}
+    ${wsHeader(msg("SQUAD & RECRUITMENT // 学士招募与编队", "SQUAD & RECRUITMENT"), msg(`当前可用算力：${c.credits} | 已招募 ${c.unlocked_allies.length}/${c.allies.length} 位学士`, `Credits: ${c.credits} | Recruited: ${c.unlocked_allies.length}/${c.allies.length}`))}
     <div class="roster-grid">${cards}</div>
   `;
   bindWsCommonHeader();
@@ -1211,7 +1226,7 @@ function renderRosterWorkspace() {
       });
       sfx.play('click');
       syncCampaign(res.campaign);
-      showToast('已更新战斗支援学士！');
+      showToast(msg("已更新战斗支援学士！", "Support assignment updated."));
       renderRosterWorkspace();
     });
   });
@@ -1237,8 +1252,8 @@ function renderRiftsWorkspace() {
     body = `
       <div style="text-align:center;padding:64px 20px;background:var(--surface-solid);border:1px solid var(--accent-border);" class="chamfer">
         <div style="font-size:36px;margin-bottom:10px;">✦</div>
-        <h3 style="margin:0 0 8px;">当前智域清明，暂无错题心魔！</h3>
-        <p style="color:var(--muted);font-size:14px;">战斗或修炼中答错的题目会自动汇集于此，重做答对可获双倍声望与熟练度加成。</p>
+        <h3 style="margin:0 0 8px;">${msg("当前智域清明，暂无错题心魔！", "No mistakes to review yet")}</h3>
+        <p style="color:var(--muted);font-size:14px;">${msg("战斗或修炼中答错的题目会自动汇集于此，答对可以获得声望并提升熟练度。", "Questions you miss in training or battle appear here. Answer them again to earn reputation and build mastery.")}</p>
       </div>
     `;
   } else {
@@ -1247,8 +1262,8 @@ function renderRiftsWorkspace() {
     body = `
       <div style="background:var(--surface-solid);border:1px solid var(--crimson);padding:24px;" class="chamfer">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <span class="chip crimson">心魔裂隙待净化：剩余 ${rifts.length} 道 | 《${r.topic}》</span>
-          <span class="chip gold">${c.faction_id === 'arbiter' ? '裁决穹顶被动：双倍声望生效中' : '净化奖励：+40 声望 + 熟练度'}</span>
+          <span class="chip crimson">${msg(`心魔裂隙待净化：剩余 ${rifts.length} 道 | 《${escapeHtml(r.topic)}》`, `Review queue: ${rifts.length} remaining | ${escapeHtml(r.topic)}`)}</span>
+          <span class="chip gold">${c.faction_id === 'arbiter' ? msg("裁决穹顶被动：双倍声望生效中", "Arbiter passive: double reputation") : msg("净化奖励：35 算力、25 声望与熟练度", "Reward: 35 credits, 25 reputation and mastery")}</span>
         </div>
         <p class="quiz-stem">${renderMath(q.prompt)}</p>
         <div class="options-grid" style="grid-template-columns:1fr;">
@@ -1258,13 +1273,13 @@ function renderRiftsWorkspace() {
             </button>
           `).join('')}
         </div>
-        <div style="margin-top:12px;font-size:13px;color:var(--muted);">💡 提示：${renderMath(q.hint)}</div>
+        <div style="margin-top:12px;font-size:13px;color:var(--muted);">${msg("💡 提示：", "💡 Hint: ")}${renderMath(q.hint)}</div>
       </div>
     `;
   }
 
   el.wsRoot.innerHTML = `
-    ${wsHeader('WEAKNESS RIFTS // 心魔错题裂隙', '集中攻克薄弱环节，斩除心魔直接转化为宗门声望与战力')}
+    ${wsHeader(msg("WEAKNESS RIFTS // 心魔错题裂隙", "WEAKNESS RIFTS"), msg("集中攻克薄弱环节，斩除心魔直接转化为宗门声望与战力", "Revisit questions you missed to earn reputation and mastery"))}
     ${body}
   `;
   bindWsCommonHeader();
@@ -1281,10 +1296,10 @@ function renderRiftsWorkspace() {
           syncCampaign(res.campaign);
           if (res.result.cleared) {
             sfx.play('levelup');
-            showToast(`心魔已斩除！声望 +${res.result.credits_gained}`);
+            showToast(msg(`裂隙已清除。算力 +${res.result.credits_gained}，声望 +${res.result.reputation_gained}`, `Rift cleared! +${res.result.credits_gained} credits, +${res.result.reputation_gained} reputation`));
           } else {
             sfx.play('wrong');
-            showToast(`仍需巩固：${res.result.explanation}`);
+            showToast(msg(`仍需巩固：${res.result.explanation}`, `Try again: ${res.result.explanation}`));
           }
           renderRiftsWorkspace();
         } catch (e) { showToast(e.message); }
@@ -1296,17 +1311,17 @@ function renderRiftsWorkspace() {
 /* --- 4. IMPORT ANY COURSE (UNIVERSAL LLM COMPILER + LIVE PROGRESS) --- */
 function renderUploadWorkspace() {
   el.wsRoot.innerHTML = `
-    ${wsHeader('COURSE COMPILER // 大模型全学科课程导入引擎', '支持物理/数学/AI/医学/历史/文学等任意课件、教材、讲义或试卷，实时编译 3D 星域与四段式秘籍')}
+    ${wsHeader(msg("COURSE COMPILER // 大模型全学科课程导入引擎", "COURSE IMPORT"), msg("支持物理/数学/AI/医学/历史/文学等任意课件、教材、讲义或试卷，实时编译 3D 星域与四段式秘籍", "Turn slides, textbooks, notes or exam papers into a sector map with study notes and questions."))}
     <div style="background:var(--surface-solid);border:1px solid var(--accent-border);padding:28px;" class="chamfer">
       <div style="margin-bottom:16px;">
-        <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;">自定义课程星域名称（可选）</label>
-        <input id="ws-course-name" type="text" placeholder="例如：大学物理力学 / 临床医学内科学 / 线性代数 / 中国近代史"
+        <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;">${msg("自定义课程星域名称（可选）", "Course name (optional)")}</label>
+        <input id="ws-course-name" type="text" placeholder="${msg("例如：大学物理力学 / 临床医学内科学 / 线性代数 / 中国近代史", "For example: Mechanics, Linear Algebra or Modern History")}"
           style="width:100%;padding:10px 14px;background:rgba(15,25,48,0.85);border:1px solid var(--accent-border);color:#fff;font-size:14px;" />
       </div>
       <label class="upload-box chamfer-sm" for="ws-file-input" style="display:block;">
         <div style="font-size:32px;color:var(--accent-bright);margin-bottom:8px;">↥</div>
-        <div style="font-family:var(--display);font-size:18px;font-weight:900;margin-bottom:6px;">点击选择一份或多份课程资料</div>
-        <div style="font-size:13px;color:var(--muted);">全面兼容 PDF / PPTX / DOCX / MD / TXT / PNG / JPG（含无答案习题卷与百页公式课件）</div>
+        <div style="font-family:var(--display);font-size:18px;font-weight:900;margin-bottom:6px;">${msg("点击选择一份或多份课程资料", "Select one or more course files")}</div>
+        <div style="font-size:13px;color:var(--muted);">${msg("全面兼容 PDF / PPTX / DOCX / MD / TXT / PNG / JPG（含无答案习题卷与百页公式课件）", "PDF, PPTX, DOCX, MD, TXT, PNG or JPG. Problem sets and slides with formulas are welcome.")}</div>
         <input id="ws-file-input" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md,.png,.jpg,.jpeg" style="display:none;" />
       </label>
       <div id="ws-ingest-panel" class="ingest-panel hidden" style="margin-top:18px;"></div>
@@ -1332,13 +1347,14 @@ function renderUploadWorkspace() {
       setTimeout(() => {
         setView('macro');
         stage3d.triggerAscendPulse();
-        showToast(`新课程《${created.course_title}》导入成功：${created.chapters.length} 大星域 / ${created.stats.total_nodes} 个节点！`);
+        showToast(msg(`新课程《${created.course_title}》导入成功：${created.chapters.length} 大星域 / ${created.stats.total_nodes} 个节点！`, `${created.course_title} is ready: ${created.chapters.length} sectors, ${created.stats.total_nodes} nodes.`));
       }, 420);
     } catch (err) {
       sfx.play('wrong');
-      showToast(`导入失败：${err.message}`);
+      showToast(msg(`导入失败：${err.message}`, `Import failed: ${err.message}`));
     } finally {
       appState.ingestingBusy = false;
+    updateLanguageButtons();
     }
   });
 }
@@ -1386,8 +1402,8 @@ function renderBattleHUD() {
   }
 
   const pChips = [`<span class="chip">ATK ${c.stats.atk}</span>`];
-  if (b.player_shield > 0) pChips.push(`<span class="chip gold">🛡 护盾 ${b.player_shield}</span>`);
-  if (b.resonance > 0) pChips.push(`<span class="chip violet">共鸣 ×${b.resonance}</span>`);
+  if (b.player_shield > 0) pChips.push(`<span class="chip gold">${msg(`🛡 护盾 ${b.player_shield}`, `🛡 Shield ${b.player_shield}`)}</span>`);
+  if (b.resonance > 0) pChips.push(`<span class="chip violet">${msg(`共鸣 ×${b.resonance}`, `Resonance ×${b.resonance}`)}</span>`);
   el.battlePlayerChips.innerHTML = pChips.join('');
 
   el.battleEnergyPips.innerHTML = Array.from({ length: b.max_energy || 4 }, (_, i) =>
@@ -1405,14 +1421,14 @@ function renderBattleHUD() {
   el.battleEnemyGhost.style.width = `${ePct}%`;
 
   const eChips = [];
-  if (b.enemy_shield > 0) eChips.push(`<span class="chip gold">🛡 敌盾 ${b.enemy_shield}</span>`);
-  if (b.enemy_phase >= 2) eChips.push(`<span class="chip crimson">⚡ PHASE 2 狂暴形态</span>`);
-  else eChips.push(`<span class="chip">${b.current_question?.archetype || '战术交锋'}</span>`);
+  if (b.enemy_shield > 0) eChips.push(`<span class="chip gold">${msg(`🛡 敌盾 ${b.enemy_shield}`, `🛡 Enemy shield ${b.enemy_shield}`)}</span>`);
+  if (b.enemy_phase >= 2) eChips.push(`<span class="chip crimson">${msg("⚡ PHASE 2 狂暴形态", "⚡ PHASE 2: Enraged")}</span>`);
+  else eChips.push(`<span class="chip">${b.current_question?.archetype || msg("战术交锋", "Skirmish")}</span>`);
   el.battleEnemyChips.innerHTML = eChips.join('');
 
   el.battleIntentLabel.textContent = `${b.enemy_intent.label} — ${b.enemy_intent.desc}`;
-  el.battleCombo.textContent = `COMBO x${b.combo}`;
-  el.battleTurnBadge.textContent = `TURN ${b.turn}`;
+  el.battleCombo.textContent = msg(`连击 ×${b.combo}`, `COMBO ×${b.combo}`);
+  el.battleTurnBadge.textContent = msg(`第 ${b.turn} 回合`, `TURN ${b.turn}`);
 }
 
 function renderBattleConsole() {
@@ -1429,30 +1445,30 @@ function renderBattleConsole() {
     el.battleConsole.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <span style="font-family:var(--mono);font-size:11px;color:var(--accent-bright);font-weight:900;">
-          PHASE 1 // 选择本回合战术指令（先定策略，再以知识破招）
+          ${msg("PHASE 1 // 选择本回合战术指令（先定策略，再以知识破招）", "PHASE 1 // Choose your action")}
         </span>
-        <span style="font-size:12.5px;color:var(--muted);">快捷键：[Q] 常规 | [W] 壁垒 | [E] 学派战技 | [R] 学士协战</span>
+        <span style="font-size:12.5px;color:var(--muted);">${msg("快捷键：[Q] 常规 | [W] 壁垒 | [E] 学派战技 | [R] 学士协战", "Keys: [Q] Attack | [W] Guard | [E] Ultimate | [R] Assist")}</span>
       </div>
       <div class="tactical-actions-grid">
         <button class="tact-btn chamfer-sm" data-act="standard">
           <div class="tact-head"><span>[Q] STANDARD</span><span>+1 EN</span></div>
-          <div class="tact-name">常规解析</div>
-          <div class="tact-desc">标准攻击输出，稳定积攒能量与连击层数。</div>
+          <div class="tact-name">${msg("常规解析", "Standard strike")}</div>
+          <div class="tact-desc">${msg("标准攻击输出，稳定积攒能量与连击层数。", "Strike to build energy and extend your combo.")}</div>
         </button>
         <button class="tact-btn chamfer-sm" data-act="defend">
           <div class="tact-head"><span>[W] AEGIS GUARD</span><span>+1 EN</span></div>
-          <div class="tact-name">逻辑壁垒</div>
-          <div class="tact-desc">答对立即获得 <strong>+4 护盾</strong> 与半额伤害，专克敌方蓄力重击！</div>
+          <div class="tact-name">${msg("逻辑壁垒", "Logic barrier")}</div>
+          <div class="tact-desc">${msg("答对立即获得 <strong>+4 护盾</strong> 与半额伤害，专克敌方蓄力重击！", "A correct answer grants <strong>4 shield</strong> and deals half damage. Use it against heavy strikes.")}</div>
         </button>
         <button class="tact-btn ult chamfer-sm" data-act="ultimate" ${canUlt ? '' : 'disabled'}>
-          <div class="tact-head"><span>[E] ULTIMATE</span><span style="color:#fde68a;">消耗 2 EN</span></div>
+          <div class="tact-head"><span>[E] ULTIMATE</span><span style="color:#fde68a;">${msg("消耗 2 EN", "2 EN")}</span></div>
           <div class="tact-name">${f.ultimate_name}</div>
-          <div class="tact-desc">${(f.ultimate_desc.split('：')[1] || f.ultimate_desc).replace(/[）)]+$/, '')}</div>
+          <div class="tact-desc">${f.ultimate_desc}</div>
         </button>
         <button class="tact-btn chamfer-sm" data-act="ally_assist" ${canAlly ? '' : 'disabled'}>
-          <div class="tact-head"><span>[R] ALLY ASSIST</span><span>${ally ? (b.ally_cooldown > 0 ? `冷却 ${b.ally_cooldown} 回合` : '消耗 1 EN') : '未编队'}</span></div>
-          <div class="tact-name">${ally ? `协战：${ally.talent_name}` : '学士协战（未装备）'}</div>
-          <div class="tact-desc">${ally ? ally.assist_desc : '前往「学士招募编队」招募并上阵支援学士即可解锁！'}</div>
+          <div class="tact-head"><span>[R] ALLY ASSIST</span><span>${ally ? (b.ally_cooldown > 0 ? msg(`冷却 ${b.ally_cooldown} 回合`, `Cooldown: ${b.ally_cooldown} turn(s)`) : msg("消耗 1 EN", "1 EN")) : msg("未编队", "No ally")}</span></div>
+          <div class="tact-name">${ally ? msg(`协战：${ally.talent_name}`, `Assist: ${ally.talent_name}`) : msg("学士协战（未装备）", "Ally assist (unequipped)")}</div>
+          <div class="tact-desc">${ally ? ally.assist_desc : msg("前往「学士招募编队」招募并上阵支援学士即可解锁！", "Recruit an ally and assign them to your support slot.")}</div>
         </button>
       </div>
     `;
@@ -1467,28 +1483,28 @@ function renderBattleConsole() {
     : b.current_question;
   const ev = appState.lastTurnEvents;
   const actionLabels = {
-    standard: '常规解析',
-    defend: '逻辑壁垒 (+4 护盾)',
-    ultimate: `学派战技 // ${f.ultimate_name}`,
-    ally_assist: `学士协战 // ${ally?.talent_name || ''}`,
+    standard: msg("常规解析", "Standard strike"),
+    defend: msg("逻辑壁垒 (+4 护盾)", "Logic barrier (+4 shield)"),
+    ultimate: msg(`学派战技 // ${f.ultimate_name}`, `Ultimate // ${f.ultimate_name}`),
+    ally_assist: msg(`学士协战 // ${ally?.talent_name || ''}`, `Ally assist // ${ally?.talent_name || ''}`),
   };
 
   el.battleConsole.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span class="chip gold">已选指令：${actionLabels[appState.selectedAction]}</span>
-        <span class="chip">${q.topic} // ${q.archetype}</span>
+        <span class="chip gold">${msg("已选指令：", "Action: ")}${actionLabels[appState.selectedAction]}</span>
+        <span class="chip">${escapeHtml(q.topic)} // ${escapeHtml(q.archetype)}</span>
       </div>
       <div style="display:flex;gap:8px;">
         ${appState.battleStep === 'solve_question' ? `
-          <button class="btn-cyber ghost chamfer-sm" id="btn-back-act" style="padding:4px 10px;font-size:12px;">重选指令</button>
+          <button class="btn-cyber ghost chamfer-sm" id="btn-back-act" style="padding:4px 10px;font-size:12px;">${msg("重选指令", "Change action")}</button>
           <button class="btn-cyber ghost chamfer-sm" id="btn-use-insight" style="padding:4px 10px;font-size:12px;">
-            ${c.faction_id === 'lumina' && b.energy >= 1 && !b.insight_armed ? '全知透视（排错+直觉）' : '秘籍提示 [H]'}
+            ${c.faction_id === 'lumina' && b.energy >= 2 && !b.insight_armed ? msg("全知透视（排错+直觉）", "Omni-Insight (eliminate one option)") : msg("秘籍提示 [H]", "Study hint [H]")}
           </button>
         ` : ''}
       </div>
     </div>
-    ${b.insight_hint ? `<div style="margin-top:8px;padding:7px 12px;background:var(--accent-dim);border-left:3px solid var(--accent);font-size:13px;color:var(--accent-bright);">✦ 战术洞察：${renderMath(b.insight_hint)}</div>` : ''}
+    ${b.insight_hint ? `<div style="margin-top:8px;padding:7px 12px;background:var(--accent-dim);border-left:3px solid var(--accent);font-size:13px;color:var(--accent-bright);">${msg("✦ 战术洞察：", "✦ Insight: ")}${renderMath(b.insight_hint)}</div>` : ''}
     <p class="quiz-stem">${renderMath(q.prompt)}</p>
     <div class="options-grid">
       ${q.options.map((opt, idx) => {
@@ -1509,17 +1525,17 @@ function renderBattleConsole() {
         <div>
           <strong style="color:${ev.correct ? 'var(--emerald)' : '#fda4af'};">
             ${b.status === 'victory'
-              ? `✦ 战斗胜利！${ev.rewards?.chapter_captured ? '成功占领本章节星域并解锁后续星域！' : ''}声望 +${ev.rewards?.credits || 0}`
+              ? msg(`✦ 战斗胜利！${ev.rewards?.chapter_captured ? '成功占领本章节星域并解锁后续星域！' : ''}算力 +${ev.rewards?.credits_gained || 0}，声望 +${ev.rewards?.reputation_gained || 0}`, `Victory! ${ev.rewards?.chapter_captured ? 'Sector captured. The next sector is open. ' : ''}+${ev.rewards?.credits_gained || 0} credits, +${ev.rewards?.reputation_gained || 0} reputation`)
               : b.status === 'defeat'
-              ? '⚠ 护盾击穿，暂退整备（答错题目已自动收进心魔裂隙）'
+              ? msg("⚠ 护盾击穿，暂退整备（答错题目已自动收进心魔裂隙）", "Defeated. Review missed questions in Weakness Rifts.")
               : ev.correct
-              ? `✓ 指令命中！造成 ${ev.damage_dealt} 伤${ev.shield_gained ? ` | 护盾 +${ev.shield_gained}` : ''}${ev.healed ? ` | 生命 +${ev.healed}` : ''}`
-              : `✗ 解析失误！承受 ${ev.player_damage_taken} 点反击伤害（已记入心魔裂隙）`}
+              ? msg(`✓ 指令命中！造成 ${ev.damage_dealt} 伤${ev.shield_gained ? ` | 护盾 +${ev.shield_gained}` : ''}${ev.healed ? ` | 生命 +${ev.healed}` : ''}`, `Hit! ${ev.damage_dealt} damage${ev.shield_gained ? ` | Shield +${ev.shield_gained}` : ''}${ev.healed ? ` | HP +${ev.healed}` : ''}`)
+              : msg(`✗ 解析失误！承受 ${ev.player_damage_taken} 点反击伤害（已记入心魔裂隙）`, `Counterattack: ${ev.player_damage_taken} damage taken. Question saved for review.`)}
           </strong>
           <div style="margin-top:3px;">${renderMath(ev.explanation)}</div>
         </div>
         <button class="btn-cyber gold chamfer-sm" id="btn-battle-continue" style="flex-shrink:0;">
-          ${b.status === 'victory' ? '凯旋返回沙盘 →' : b.status === 'defeat' ? '前往智库整备 →' : '进入下一回合 →'}
+          ${b.status === 'victory' ? msg("凯旋返回沙盘 →", "Return to the map →") : b.status === 'defeat' ? msg("前往智库整备 →", "Review mistakes →") : msg("进入下一回合 →", "Next turn →")}
         </button>
       </div>
     ` : ''}
@@ -1534,7 +1550,7 @@ function renderBattleConsole() {
 
   el.battleConsole.querySelector('#btn-use-insight')?.addEventListener('click', async () => {
     try {
-      const mode = c.faction_id === 'lumina' && b.energy >= 1 && !b.insight_armed ? 'omni_insight' : 'hint';
+      const mode = c.faction_id === 'lumina' && b.energy >= 2 && !b.insight_armed ? 'omni_insight' : 'hint';
       const res = await api(`/rpg/noesis/campaigns/${c.campaign_id}/battle/insight`, {
         method: 'POST',
         body: { mode },
@@ -1557,7 +1573,7 @@ function renderBattleConsole() {
     if (b.status === 'victory') {
       appState.campaign.active_battle = null;
       setView(appState.activeChapterId ? 'meso' : 'macro');
-      showToast('捷报：战略进度已同步至 3D 沙盘！');
+      showToast(msg("捷报：战略进度已同步至 3D 沙盘！", "Victory recorded on the sector map."));
     } else if (b.status === 'defeat') {
       appState.campaign.active_battle = null;
       openWorkspace('rifts');
@@ -1632,7 +1648,7 @@ function playMultiStageCombatFX(ev, themeColor, battle) {
       sfx.play('shield');
       playerSpine.play('defend');
       vfx2d.playShieldDome('player', { color: themeColor, broken: false });
-      spawnPopup(`+${ev.shield_gained} 护盾`, { side: 'player', cls: 'heal' });
+      spawnPopup(msg(`+${ev.shield_gained} 护盾`, `+${ev.shield_gained} shield`), { side: 'player', cls: 'heal' });
     }
     if (ev.healed > 0) {
       vfx2d.playHealPulse('player', '#34d399');
@@ -1677,7 +1693,7 @@ function playMultiStageCombatFX(ev, themeColor, battle) {
         vfx2d.playPhaseOverdrive('enemy');
         stage3d.triggerCombatImpact({ heavy: true, phaseShift: true });
         pulseAnim(el.battleView, 'rgb-shock', 360);
-        showToast('⚠ 首领进入第二阶段：护盾再生，意图全面狂暴化！');
+        showToast(msg("⚠ 首领进入第二阶段：护盾再生，意图全面狂暴化！", "Phase 2! The boss regained its shield and its attacks are stronger."));
       }, 440);
     }
   } else {
@@ -1713,7 +1729,7 @@ el.btnSrcBuiltin.addEventListener('click', () => {
   sfx.play('click');
   appState.ingestedCampaign = null;
   el.onboardIngestPanel.classList.add('hidden');
-  el.onboardUploadStatus.textContent = '已选择：内置 AIE1903 全课程（6 大星域 36 知识点）';
+  el.onboardUploadStatus.textContent = msg("已选择：内置 AIE1903 全课程（6 大星域 36 知识点）", "AIE1903 selected: 6 sectors and 36 topics");
 });
 
 el.onboardFileInput.addEventListener('change', async (e) => {
@@ -1729,13 +1745,14 @@ el.onboardFileInput.addEventListener('change', async (e) => {
       panelEl: el.onboardIngestPanel,
     });
     appState.ingestedCampaign = camp;
-    el.onboardUploadStatus.textContent = `✓ 已就绪：《${camp.course_title}》（${camp.chapters.length} 大星域 / ${camp.stats.total_nodes} 知识点）`;
+    el.onboardUploadStatus.textContent = readyLabel(camp);
     sfx.play('levelup');
   } catch (err) {
     sfx.play('wrong');
     el.onboardUploadStatus.textContent = `⚠ ${err.message}`;
   } finally {
     appState.ingestingBusy = false;
+    updateLanguageButtons();
     el.btnLaunchCampaign.disabled = false;
   }
 });
@@ -1744,10 +1761,11 @@ el.btnLaunchCampaign.addEventListener('click', async () => {
   if (appState.ingestingBusy) return;
   sfx.play('levelup');
   el.btnLaunchCampaign.disabled = true;
-  el.btnLaunchCampaign.textContent = '正在接入智域星图...';
+  el.btnLaunchCampaign.textContent = msg("正在接入智域星图...", "Opening the sector map…");
   try {
     let campaign = appState.ingestedCampaign;
     if (campaign) {
+      campaign = await withLanguage(campaign, getLocale());
       if (campaign.faction_id !== appState.selectedFaction) {
         const sw = await api(`/rpg/noesis/campaigns/${campaign.campaign_id}/switch-faction`, {
           method: 'POST',
@@ -1758,19 +1776,19 @@ el.btnLaunchCampaign.addEventListener('click', async () => {
     } else {
       campaign = await api('/rpg/noesis/campaigns', {
         method: 'POST',
-        body: { faction_id: appState.selectedFaction, course_source: 'builtin' },
+        body: { faction_id: appState.selectedFaction, course_source: 'builtin', lang: getLocale() },
       });
     }
     appState.activeChapterId = null;
     syncCampaign(campaign);
     setView('macro');
     stage3d.triggerAscendPulse();
-    showToast(`欢迎接入【${campaign.faction.name}】！点击任意发光星域可查看详情或下潜`);
+    showToast(msg(`欢迎接入【${campaign.faction.name}】！点击任意发光星域可查看详情或下潜`, `Welcome to the ${campaign.faction.name}! Select a glowing sector to explore.`));
   } catch (err) {
     showToast(err.message);
   } finally {
     el.btnLaunchCampaign.disabled = false;
-    el.btnLaunchCampaign.textContent = '接入智域战略总图 →';
+    el.btnLaunchCampaign.textContent = msg("接入智域战略总图 →", "Open sector map →");
   }
 });
 
@@ -1809,11 +1827,14 @@ el.mapDock.querySelectorAll('.dock-tab').forEach((btn) => {
 el.btnTopRifts.addEventListener('click', () => { sfx.play('click'); openWorkspace('rifts'); });
 el.btnTopSfx.addEventListener('click', () => {
   sfx.enabled = !sfx.enabled;
-  el.btnTopSfx.textContent = sfx.enabled ? 'SFX ON' : 'SFX OFF';
+  el.btnTopSfx.textContent = soundLabel();
   if (sfx.enabled) sfx.play('click');
 });
 el.btnTopHome.addEventListener('click', () => {
   sfx.play('click');
+  const url = new URL(location.href);
+  url.searchParams.delete('campaign');
+  history.replaceState(history.state, '', url);
   renderOnboarding();
   setView('onboarding');
 });
@@ -1829,7 +1850,7 @@ el.btnBattleRetreat.addEventListener('click', async () => {
 
 // Keyboard shortcuts in Battle
 window.addEventListener('keydown', (e) => {
-  if (appState.view !== 'battle' || !appState.campaign?.active_battle) return;
+  if (changingLanguage || appState.view !== 'battle' || !appState.campaign?.active_battle) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') { el.btnBattleRetreat.click(); return; }
 
@@ -1852,25 +1873,168 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ===================== BOOTSTRAP ===================== */
+// Only the interface strings registered in the HTML are translated here.
+const staticCopy = [...document.querySelectorAll('[data-en], [data-en-alt], [data-en-title]')].map(node => ({
+  node, zh: node.textContent, alt: node.getAttribute('alt'), title: node.getAttribute('title'),
+}));
+const languageButtons = [...document.querySelectorAll('[data-language]')];
+let changingLanguage = false;
+let languageTimer;
+window.addEventListener('learning2game:locale', () => {
+  if (!appState.catalog || changingLanguage) return;
+  clearTimeout(languageTimer);
+  function whenReady() {
+    if (appState.ingestingBusy || pendingRequests) languageTimer = setTimeout(whenReady, 200);
+    else changeLanguage(getLocale());
+  }
+  whenReady();
+});
+
+function updateLanguageButtons() {
+  for (const button of languageButtons) {
+    button.disabled = !appState.catalog || changingLanguage || pendingRequests > 0 || appState.ingestingBusy;
+    button.textContent = msg('English', '中文');
+    button.lang = msg('en', 'zh-CN');
+    button.setAttribute('aria-label', msg('切换至英文', 'Switch to Chinese'));
+  }
+}
+
+function soundLabel() {
+  return sfx.enabled ? msg('音效开', 'SFX ON') : msg('音效关', 'SFX OFF');
+}
+function renderStaticCopy() {
+  el.btnTopSfx.textContent = soundLabel();
+  for (const {node, zh, alt, title} of staticCopy) {
+    if (node.hasAttribute('data-en')) node.textContent = msg(zh, node.dataset.en);
+    if (alt !== null) node.alt = msg(alt, node.dataset.enAlt);
+    if (title !== null) node.title = msg(title, node.dataset.enTitle);
+  }
+  updateLanguageButtons();
+}
+
+function readyLabel(camp) {
+  return msg(`✓ 已就绪：《${camp.course_title}》（${camp.chapters.length} 大星域 / ${camp.stats.total_nodes} 知识点）`, `✓ ${camp.course_title} is ready: ${camp.chapters.length} sectors, ${camp.stats.total_nodes} topics`);
+}
+
+function withLanguage(campaign, lang) {
+  if (!campaign || campaign.lang === lang) return campaign;
+  return api(`/rpg/noesis/campaigns/${encodeURIComponent(campaign.campaign_id)}/language`, {
+    method: 'POST', body: { lang },
+  });
+}
+
+async function changeLanguage(lang) {
+  if (changingLanguage) return;
+  clearTimeout(languageTimer);
+  changingLanguage = true;
+  document.body.inert = true;
+  try {
+    const catalog = await api(`/rpg/noesis/catalog?lang=${lang}`);
+    const campaign = await withLanguage(appState.view === 'onboarding' ? appState.ingestedCampaign : appState.campaign, lang);
+    setLocale(lang);
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', lang);
+      history.replaceState(history.state, '', url);
+    }
+    appState.catalog = catalog;
+    renderStaticCopy();
+    if (appState.view === 'onboarding') {
+      appState.ingestedCampaign = campaign;
+      if (campaign) {
+        el.onboardUploadStatus.textContent = readyLabel(campaign);
+      } else if (el.onboardUploadStatus.textContent) {
+        el.onboardUploadStatus.textContent = '';
+      }
+      el.onboardIngestPanel.classList.add('hidden');
+      renderOnboarding();
+      return;
+    }
+    if (appState.rosterTrial) {
+      appState.rosterTrial.ally = campaign.allies.find(a => a.id === appState.rosterTrial.ally.id);
+    }
+    const drill = appState.codexDrill;
+    if (drill?.result && campaign.last_answer) {
+      const node = campaign.chapters.flatMap(ch => ch.nodes).find(n => n.id === drill.nodeId);
+      const q = node?.questions[drill.qIndex % node.questions.length];
+      if (q?.id === campaign.last_answer.question_id) drill.result.explanation = campaign.last_answer.explanation;
+    }
+    const wasBattle = appState.view === 'battle';
+    if (wasBattle && !campaign.active_battle && campaign.settled_battle) campaign.active_battle = campaign.settled_battle;
+    syncCampaign(campaign);
+    if (wasBattle) {
+      if (!campaign.active_battle) {
+        setView(appState.activeChapterId ? 'meso' : 'macro');
+        return;
+      }
+      const previous = appState.resolvedQuestion;
+      if (appState.battleStep === 'turn_resolved' && previous) {
+        const current = findNode(previous.node_id)?.node.questions.find(q => q.id === previous.id);
+        if (current) appState.resolvedQuestion = current;
+        if (campaign.last_answer?.question_id === previous.id) {
+          appState.lastTurnEvents.explanation = campaign.last_answer.explanation;
+        }
+      }
+      renderBattleHUD();
+      renderBattleConsole();
+    } else if (appState.view === 'fullscreen') {
+      const draftTitle = document.querySelector('#ws-course-name')?.value;
+      renderWorkspace();
+      if (draftTitle) document.querySelector('#ws-course-name').value = draftTitle;
+    }
+    if (campaign.content_lang && campaign.course_source === 'uploaded' && campaign.content_lang !== lang) {
+      showToast(msg('这份课程的笔记和题目为英文。重新导入资料可生成中文版。',
+        'This course has Chinese notes and questions. Import the files in English to create an English edition.'));
+    } else {
+      el.toast.classList.remove('show');
+    }
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    changingLanguage = false;
+    document.body.inert = false;
+    updateLanguageButtons();
+  }
+}
+
+for (const button of languageButtons) {
+  button.addEventListener('click', () => changeLanguage(getLocale() === 'en' ? 'zh' : 'en'));
+}
+
 async function boot() {
   try {
-    appState.catalog = await api('/rpg/noesis/catalog');
+    const params = new URLSearchParams(location.search);
+    const lang = params.get('lang');
+    if (lang === 'en' || lang === 'zh') setLocale(lang);
+    renderStaticCopy();
+
+    let saved = null;
+    let resumeError;
+    if (params.has('campaign')) {
+      try {
+        const id = encodeURIComponent(params.get('campaign'));
+        saved = await api(`/rpg/noesis/campaigns/${id}?lang=${getLocale()}`);
+        if (!['en', 'zh'].includes(lang) && !hasLocalePreference()) setLocale(saved.lang || 'zh');
+        saved = await withLanguage(saved, getLocale());
+      } catch (error) {
+        saved = null;
+        resumeError = error;
+      }
+    }
+    appState.catalog = await api(`/rpg/noesis/catalog?lang=${getLocale()}`);
+    renderStaticCopy();
     renderOnboarding();
     applyFactionTheme(appState.selectedFaction);
-
-    const urlId = new URLSearchParams(window.location.search).get('campaign');
-    if (urlId) {
-      try {
-        const saved = await api(`/rpg/noesis/campaigns/${encodeURIComponent(urlId)}`);
-        syncCampaign(saved);
-        setView(saved.active_battle ? 'battle' : 'macro');
-        if (saved.active_battle) { renderBattleHUD(); renderBattleConsole(); }
-        return;
-      } catch {}
+    if (saved) {
+      syncCampaign(saved);
+      setView(saved.active_battle ? 'battle' : 'macro');
+      if (saved.active_battle) { renderBattleHUD(); renderBattleConsole(); }
+      return;
     }
+    if (resumeError) showToast(resumeError.message);
     setView('onboarding');
   } catch (err) {
-    showToast(`初始化失败：${err.message}`);
+    showToast(msg(`初始化失败：${err.message}`, `Could not open the game: ${err.message}`));
   }
 }
 

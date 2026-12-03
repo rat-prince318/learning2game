@@ -17,13 +17,41 @@ THEMES = {
     "fantasy": ("雾林失落的图鉴", "forest", "巡林抄录师", "旅行图鉴",
                 ["林口驿站", "溪边营地", "回声树屋", "林间档案室"]),
 }
+THEMES_EN = {
+    "laboratory": ("The Lab Handover", "lab", "Duty researcher", "lab log",
+                   ["Intake desk", "Observation room", "Review bench", "Handover office"]),
+    "campus": ("An Hour Until Opening", "campus", "Student curator", "exhibit guide",
+               ["Exhibit store", "Guide desk", "Interactive gallery", "Control room"]),
+    "fantasy": ("The Lost Field Guide", "forest", "Forest scribe", "field guide",
+                ["Forest outpost", "Creek camp", "Echo treehouse", "Forest archive"]),
+}
+GOALS_EN = {"preview": "Learn the new terms", "review": "Review the main ideas",
+            "classroom": "Explain your reasoning to a classmate", "recognize": "Match terms to their meanings",
+            "distinguish": "Tell similar concepts apart"}
+
+
+def theme_copy(plan):
+    return (THEMES_EN if plan.question_language == "en" else THEMES)[plan.theme]
+
+
 GOALS = {"preview": "预习资料中首次出现的术语", "review": "回顾资料里的关键判断",
          "classroom": "向同伴说明判断的依据", "recognize": "辨认概念与描述的对应关系",
          "distinguish": "区分相近概念的用途"}
 
 
 def local_plan(preferences, selected):
-    title, _, _, book, stops = THEMES[preferences.theme]
+    title, _, _, book, stops = theme_copy(preferences)
+    if preferences.question_language == "en":
+        missions = {
+            "laboratory": ["Label incoming samples", "Trace the observations", "Resolve a disputed entry", "Prepare the handover"],
+            "campus": ["Label the exhibits", "Edit the guide cards", "Check the demonstrations", "Deliver the exhibit guide"],
+            "fantasy": ["Sort the loose pages", "Recover the scout’s notes", "Check the forest records", "Return the field guide"],
+        }[preferences.theme]
+        sections = groups(selected, preferences.scene_count)
+        outlines = [OutlineDraft(name=stop, objective=f"{mission} and record your findings in the {book}.")
+                    for stop, mission, _ in zip(stops, missions, sections)]
+        return PlanDraft(title=title, scenes=outlines, rationale=f"Complete one page of the {book} at each stop.",
+                         learning_objectives=[f"{GOALS_EN[preferences.goal]} using the material for {s.name}." for s in outlines])
     outlines = []
     objectives = []
     missions = {
@@ -119,7 +147,7 @@ def _question(item, pool, plan, book, repeat):
 
 
 def local_game(pool, plan, previous):
-    title, _, npc, book, _ = THEMES[plan.theme]
+    title, _, npc, book, _ = theme_copy(plan)
     by_id = {k.knowledge_id: k for k in pool}
     seen = ({q.knowledge_id: q.prompt for s in previous.scenes for q in s.challenges}
             if previous else {})
@@ -131,6 +159,9 @@ def local_game(pool, plan, previous):
             if seen.get(kid) == q.prompt:
                 q = _question(by_id[kid], pool, plan, book, True)
             questions.append(q)
+        if plan.question_language == "en":
+            scenes.append(english_scene(plan, outline, idx, questions))
+            continue
         intro = ("从记录里找出关键动作，再查看各张标签。" if plan.learner_level == "beginner"
                  else "请独立复核有争议的记录，签入核对结果。")
         scenes.append(SceneDraft(
@@ -139,6 +170,16 @@ def local_game(pool, plan, previous):
             quest_title=f"找回{book}第 {idx} 页", item_name=f"{outline.name}签章",
             questions=questions))
     return GameDraft(scenes=scenes)
+
+
+def english_scene(plan, outline, index, questions):
+    _, _, npc, book, _ = theme_copy(plan)
+    intro = ("Look for the action in each entry, then check the labels." if plan.learner_level == "beginner"
+             else "These entries need a second opinion. Which labels would you give them?")
+    return SceneDraft(description=f"A new set of records has arrived at {outline.name}.",
+                      npc_name=npc, dialogue=[intro, outline.objective],
+                      quest_title=f"Recover page {index} of the {book}", item_name=f"{outline.name} seal",
+                      questions=questions)
 
 
 def assemble_game(draft, plan, pool, previous, *, lessons=None):
@@ -202,7 +243,9 @@ def assemble_game(draft, plan, pool, previous, *, lessons=None):
     if previous:
         seen = {key(q.prompt) for s in previous.scenes for q in s.challenges}
         if any(key(q["prompt"]) in seen for s in scenes for q in s["challenges"]):
-            warnings.append("部分题目沿用已有情境，可再次核对原资料线索。")
+            warnings.append("Some encounters revisit earlier examples. Check your reasoning against the course material."
+                            if plan.question_language == "en" else "部分题目沿用已有情境，可再次核对原资料线索。")
     return RPGGameInternal(title=plan.title, question_language=plan.question_language,
-                           rules="接受所在场景的任务，按序完成挑战。每题可尝试两次并查看一次提示，完成任务获得经验与物品。",
+                           rules=("Take the quest at each stop and complete its challenges. Each question allows two attempts and one hint. Complete the quest to earn XP and an item."
+                                  if plan.question_language == "en" else "接受所在场景的任务，按序完成挑战。每题可尝试两次并查看一次提示，完成任务获得经验与物品。"),
                            theme=plan.theme, start_scene_id="s1", scenes=scenes, warnings=warnings)

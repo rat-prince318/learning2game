@@ -12,10 +12,11 @@ import {
   parsePages,
   duration,
   displayText,
+  sourceCitation,
   newId,
   h,
 } from './utils.js';
-import { renderKnowledge, renderPlan, renderReport } from './views.js';
+import { planInCurrentLanguage, renderKnowledge, renderPlan, renderReport } from './views.js';
 
 const $ = (id) => document.getElementById(id);
 const renderChrome = bindStudioChrome();
@@ -453,7 +454,7 @@ async function analyze() {
 async function generate() {
   if (!state.pending) {
     if (!plan || !$('confirm-plan').checked) throw new Error(ui('请先确认本轮练习范围。'));
-    const draft = { ...plan, difficulty: $('plan-difficulty').value, knowledge_ids: selectedIds() };
+    const draft = { ...planInCurrentLanguage(plan), difficulty: $('plan-difficulty').value, knowledge_ids: selectedIds() };
     newJob('game', await api.generate(state.planId, draft));
   }
   await resolvePending();
@@ -526,9 +527,11 @@ async function loadFeedback() {
       if (epoch === feedbackEpoch) traces(j);
     });
     if (epoch !== feedbackEpoch) return;
-    $('report-advice').innerHTML = studyMarkup(
-      job.result.feedback || ui('可按报告里的出处回到资料复习。'),
-    );
+    let feedback = job.result.feedback || ui('可按报告里的出处回到资料复习。');
+    for (const { source_ref } of report.concepts) {
+      if (source_ref) feedback = feedback.replaceAll(source_ref, () => sourceCitation(source_ref));
+    }
+    $('report-advice').innerHTML = studyMarkup(feedback);
   } catch (e) {
     if (epoch !== feedbackEpoch) return;
     $('report-advice').textContent = displayText(e.message);

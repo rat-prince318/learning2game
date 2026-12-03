@@ -9,7 +9,7 @@ test('a bilingual lesson keeps the chosen file, mathematics, draft, and active m
   await language.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('h1').first()).toContainText(/court|basketball|shoot|hoop/i);
-  await expect(page.locator('a[href="/rpg/"]')).toHaveText('Play expedition RPG');
+  await expect(page.locator('a[href="/rpg/"]')).toHaveText('Lantern Road RPG');
   const data = String.raw`Mean: The average is given by \(\bar{x}=\frac{1}{n}\sum_{i=1}^n x_i\).
 Square: The transformation \(g(x)=x^2\) squares its input.
 Root: The expression \(\sqrt{x}\) gives the positive square root.`;
@@ -101,4 +101,30 @@ test('an uploaded expedition publishes course math, settles a turn and shares it
   await studio.locator('#confirm-dialog-action').click();
   expect((await removal).status()).toBe(204);
   await studio.close();
+});
+
+test('confirming a language-switched draft authors the new court in that language', async ({ page }) => {
+  await page.goto('/');
+  const source = [
+    'Mechanics Quiz',
+    '1. A cart has mass 7 kg and travels at 6 m/s. What is its kinetic energy?',
+    '2. An object of mass 8 kg accelerates at 3 m/s². Find the net force.',
+    '3. A particle of mass 4 kg moves at 8 m/s. Determine its momentum.',
+  ].join('\n');
+  await page.locator('#material-file').setInputFiles({
+    name: 'mechanics-quiz.txt', mimeType: 'text/plain', buffer: Buffer.from(source),
+  });
+  await page.locator('#pair-count').selectOption('2');
+  await page.locator('#analyze-button').click();
+  await page.locator('#confirm-plan').check();
+  const selection = () => page.locator('#plan-choices input:checked').evaluateAll(nodes => nodes.map(n => n.value));
+  const original = await selection();
+  await page.locator('#studio-language').click();
+  expect(await selection()).toEqual(original);
+  const submit = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === '/games');
+  await page.locator('#generate-button').click();
+  expect((await submit).postDataJSON().plan.question_language).toBe('en');
+  await page.locator('#start-button').click();
+  await expect(page.locator('#court-ball-text')).toHaveText(/[a-z]{3,}/i);
+  await expect(page.locator('#court-ball-text')).not.toHaveText(/[\u3400-\u9fff]/);
 });

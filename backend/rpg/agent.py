@@ -55,7 +55,8 @@ class RPGAgent:
                 raise RPGContentError("请将题量调至至少与选中知识点数相同，或缩小选中范围。")
             pool = [k for k in pool if k.knowledge_id in selected]
         meaningful = min(len(pool), count) >= minimum
-        warnings = [] if meaningful else ["普通 RPG 需要至少三个有明确出处的知识点，并选择至少三道题。"]
+        english = preferences.question_language == "en"
+        warnings = [] if meaningful else ["Choose at least three challenges and three concepts with sources." if english else "普通 RPG 需要至少三个有明确出处的知识点，并选择至少三道题。"]
         if self.client:
             with trace_tool("recommend_game_type"):
                 draft = await self._ask("recommend_game_type", {
@@ -74,9 +75,16 @@ class RPGAgent:
                 reason = f"讲义给出了「{item.term[:40]}」等条目的定义，配对便于逐一回忆术语与说明。"
             else:
                 reason = "请先补充带有定义与出处的概念，再从术语配对开始练习。"
+            if english:
+                if prefer_rpg:
+                    reason = "Use the course evidence to make decisions in a series of encounters."
+                elif item:
+                    reason = "Practice recalling the terms and definitions from your course material."
+                else:
+                    reason = "Add concepts with definitions and sources to start matching practice."
             return GameRecommendation(recommended_type="rpg_quest" if prefer_rpg else "matching",
                                       rationale=reason, supported_types=supported,
-                                      warnings=["本地规则推荐。", *warnings], mode="offline")
+                                      warnings=["Local recommendation." if english else "本地规则推荐。", *warnings], mode="offline")
 
     async def plan(self, knowledge, preferences, previous_report):
         selected, warnings = select(knowledge, preferences, previous_report)
@@ -100,7 +108,7 @@ class RPGAgent:
                     authoring.make_plan(preferences, selected, draft), warnings)
         with trace_tool("rule_design_rpg_plan"):
             return offline.assemble_plan(preferences, selected, offline.local_plan(preferences, selected),
-                                         ["本地规则生成。", *warnings])
+                                         [("Generated locally." if preferences.question_language == "en" else "本地规则生成。"), *warnings])
 
     async def generate(self, knowledge, plan, previous):
         pool = reference_pool(eligible(knowledge), plan)

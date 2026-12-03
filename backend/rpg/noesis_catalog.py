@@ -5,6 +5,16 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
+from .noesis_i18n import (
+    ARCHETYPES_EN,
+    DEFAULT_COURSE_TITLE_EN,
+    localize_ally,
+    localize_boss,
+    localize_chapter,
+    localize_faction,
+    normalize_lang,
+)
+
 DEFAULT_COURSE_TITLE = "AIE1903 人工智能导论与大模型工程"
 
 ARCHETYPES: list[str] = [
@@ -286,7 +296,7 @@ ALLIES: dict[str, dict[str, Any]] = {
                     "增大 temperature 采样温度可以保证 100% 消除幻觉",
                 ],
                 "correct": 1,
-                "hint": "当模型『靠猜』而不是『看图说话』时，背后发生了什么？",
+                "hint": "模型为什么会描述图中从未出现的物体？",
                 "explanation": "语言模型的强共现先验、视觉特征压缩失真及训练数据偏差，都会导致 VLM 说出图中并不存在的物体或属性。",
             },
         ],
@@ -467,7 +477,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "intuition": "BPE（Byte Pair Encoding）就像玩『高频拼图』：先从单个字符或字节出发，反复找出语料里最常肩并肩出现的相邻一对，把它们粘成一块新积木，直到积木盒达到预定容量。",
                     "core": "BPE 训练时统计语料中所有相邻符号对的共现频次，贪心地将频次最高的符号对 \\((a,b)\\) 合并为新符号 \\(ab\\) 加入词表，循环迭代直至词表达到目标规模 \\(|V|\\)。Byte-level BPE（如 GPT 系列）以 256 个基础字节为起点，彻底保证任意 Unicode 文本皆可无损编码。",
                     "example": "若语料中 \"low\", \"lower\", \"newest\" 高频出现，BPE 会先合并高频对 (\"e\",\"s\")→\"es\"、(\"es\",\"t\")→\"est\"、(\"l\",\"o\")→\"lo\"、(\"lo\",\"w\")→\"low\"，从而用常见词根组合表达新词。",
-                    "pitfall": "不要把 BPE 训练阶段与推理编码阶段混淆：推理时不是重新统计测试句子的词频，而是严格按照训练学得的『合并优先级表（Merge Rules）』依次执行合并。",
+                    "pitfall": "训练时统计相邻符号对的频次，按轮次记录合并规则。推理时直接查这张规则表，按既定顺序合并新句子中的符号。",
                     "source": "AIE1903 L1 课件 — BPE 与 Byte-level 分词",
                 },
                 [
@@ -546,7 +556,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                 "l1-n4", "L1-04", "ch-1", "余弦度规靶场", "Cosine Similarity 余弦相似度",
                 "公式与定理型", "drill", ["l1-n2"], _MESO_POS[3],
                 {
-                    "intuition": "判断两支手电筒是不是朝同一个方向照，不需要管哪支电池更亮（长度），只需量它们光束之间的夹角。余弦相似度就是量两个向量的『方向夹角』。",
+                    "intuition": "两支手电筒的亮度可以不同。要比较它们照射的方向，可以测量两束光之间的夹角。余弦相似度用同样的方法比较两个非零向量。",
                     "core": "两向量 \\(a, b \\in \\mathbb{R}^d\\) 的余弦相似度定义为 \\(\\cos(\\theta) = \\frac{a \\cdot b}{\\|a\\|_2 \\|b\\|_2} \\in [-1, 1]\\)。当向量已做 L2 单位归一化（\\(\\|a\\|_2=\\|b\\|_2=1\\)）时，余弦相似度严格等价于点积 \\(a \\cdot b\\)。",
                     "example": "若 \\(a=(1,1)\\) 与 \\(b=(10,10)\\)，尽管欧氏距离很大，但两者方向完全一致，余弦相似度为 \\(\\cos 0^\\circ = 1\\)；而 \\((1,0)\\) 与 \\((0,1)\\) 正交，余弦相似度为 0。",
                     "pitfall": "在工程实践中，如果向量库开启的是内积（IP）检索却忘记对向量做 L2 归一化，模长更大的向量会占便宜，导致结果不再等价于余弦相似度。",
@@ -631,7 +641,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "intuition": "上下文窗口就像大模型的『书桌桌面大小』：一次能摊开看多少页笔记（输入提示 + 历史对话 + 生成回复）全受限于它；桌面翻倍，全员互看带来的计算量却是平方级暴涨。",
                     "core": "上下文窗口（Context Window）指模型单次前向推理可同时处理的最大 Token 总数 \\(L\\)（含 System Prompt、用户输入、检索文档与模型输出）。标准全注意力的时间与空间复杂度均为 \\(O(L^2)\\)，且超长上下文中易出现『中间遗忘（Lost in the Middle）』效应。",
                     "example": "当窗口从 4K 增至 32K（长度 ×8）时，标准注意力矩阵 \\(L \\times L\\) 的元素数量激增至 64 倍；因此工程上常结合 FlashAttention、滑动窗口与 RAG 共同控制成本与精度。",
-                    "pitfall": "很多同学误以为『窗口有 128K 就不再需要 RAG，把整本书塞进去效果一定最好』。实际上超长输入不仅推理昂贵、首字延迟高，还常因注意力稀释与中间遗忘导致关键细节漏答。",
+                    "pitfall": "128K 上下文能容纳很长的文本。把整本书放进提示会增加推理成本和首字延迟，模型也可能漏掉位于中间的细节。可以先用检索缩小阅读范围。",
                     "source": "AIE1903 L1 课件 — 上下文窗口、二次复杂度与工程取舍",
                 },
                 [
@@ -690,7 +700,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "intuition": "训练神经网络就像射箭调准星：前向传播是『射一箭看偏了多远（算 Loss）』，反向传播则是沿着链式法则『层层追责』，告诉每个权重往哪边微调才能让下次射得更准。",
                     "core": "多层感知机（MLP）由交替的线性仿射变换 \\(z = Wx + b\\) 与非线性激活 \\(a = \\sigma(z)\\) 堆叠而成。反向传播（Backpropagation）利用微积分链式法则 \\(\\frac{\\partial \\mathcal{L}}{\\partial W^{(l)}} = \\frac{\\partial \\mathcal{L}}{\\partial z^{(l)}} (a^{(l-1)})^\\top\\) 从输出层反向高效复用中间梯度，再由 SGD/AdamW 更新权重。",
                     "example": "在分类任务中，先用交叉熵计算预测概率与真实标签的误差，再反向求出每层权重矩阵梯度，沿负梯度方向更新 \\(W \\leftarrow W - \\eta \\nabla_W \\mathcal{L}\\)。",
-                    "pitfall": "反向传播只是『高效算梯度』的算法，本身并不是『更新参数』的优化器；真正决定怎么迈步的是 SGD、Adam、AdamW 等优化算法与学习率调度器。",
+                    "pitfall": "训练分两步进行。反向传播算出各参数的梯度，SGD、Adam、AdamW 等优化器再结合学习率更新参数。",
                     "source": "AIE1903 L2 课件 — 前向传播、损失函数与反向传播",
                 },
                 [
@@ -813,7 +823,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "intuition": "如果让一个新人从零重写整份工程方案，越改越容易出错；不如让他站在原方案基础上只写『修订补丁』。残差连接让每层网络只学习『变化量 F(x)』，原输入 x 直接坐直达电梯送到输出。",
                     "core": "残差块定义为 \\(y = F(x; W) + x\\)。反向传播时梯度满足 \\(\\frac{\\partial \\mathcal{L}}{\\partial x} = \\frac{\\partial \\mathcal{L}}{\\partial y}\\left(1 + \\frac{\\partial F}{\\partial x}\\right)\\)，其中恒等项『+1』构建了跨层梯度高速通道，彻底破解了百层以上深度网络（ResNet 及所有 Transformer 块）的退化难题。",
                     "example": "在每个 Transformer 块中，多头注意力子层与 FFN 子层外部都包裹着残差连接：\\(x' = x + \\text{Attn}(\\text{LN}(x))\\)，保证信息流跨数十层依然清晰。",
-                    "pitfall": "深层普通网络训练误差反而高于浅层网络，这种『退化现象（Degradation）』主因并非过拟合，而是深层难以有效优化出恒等映射；残差结构把恒等映射变成默认零残差起点。",
+                    "pitfall": "普通网络加深后，训练误差也可能上升。一个原因是新增层很难学到恒等映射。残差结构提供一条直连通路，只要残差接近零，就能保留原来的输入。",
                     "source": "AIE1903 L2 课件 — ResNet 与残差梯度流",
                 },
                 [
@@ -843,7 +853,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                         ],
                         "correct": 1,
                         "hint": "过拟合的特征是『训练误差极低、测试误差高』；这里连训练误差都更高！",
-                        "explanation": "训练误差本身变高意味着不是过拟合而是优化退化；残差连接让网络轻松以 \\(F(x)\\to 0\\) 逼近恒等映射，解决退化。",
+                        "explanation": "训练误差随深度上升，说明深层网络出现了优化退化。残差连接使网络可以通过 \\(F(x)\\to 0\\) 逼近恒等映射，缓解这一问题。",
                     },
                 ],
             ),
@@ -995,7 +1005,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                     "intuition": "如果两个向量的维度非常高，它们的点积容易变得非常大或非常小，塞进 softmax 后就像把开关推到极端（一个 0.9999、其余全 0），梯度直接冻死。除以 \\(\\sqrt{d_k}\\) 就是先给温度降降温，让注意力分布柔和可学。",
                     "core": "缩放点积注意力核心公式为 \\(\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V\\)。假设 \\(q, k\\) 各分量独立均值为 0、方差为 1，则点积 \\(q\\cdot k\\) 方差为 \\(d_k\\)；除以 \\(\\sqrt{d_k}\\) 将方差拉回 1，避免 softmax 进入饱和区导致梯度消失。",
                     "example": "当单头维度 \\(d_k = 64\\) 时，缩放因子为 \\(\\sqrt{64} = 8\\)；矩阵 \\(QK^\\top\\) 形状为 \\(L \\times L\\)，按行做 softmax 后每行权重和严格等于 1，再右乘 \\(V \\in \\mathbb{R}^{L \\times d_v}\\) 得到 \\(L \\times d_v\\) 输出。",
-                    "pitfall": "注意 softmax 是沿『Key 维度（每一行）』进行的，确保每个 Query 分配给所有 Key 的权重之和为 1，而不是对整个 \\(L\\times L\\) 矩阵做全局 softmax！",
+                    "pitfall": "对 \\(L\\times L\\) 注意力矩阵逐行做 softmax。每行对应一个 Query，归一化后它分配给各个 Key 的权重之和等于 1。",
                     "source": "AIE1903 L3 课件 — 缩放点积注意力推导",
                 },
                 [
@@ -1156,7 +1166,7 @@ BUILTIN_CHAPTERS: list[dict[str, Any]] = [
                 "l3-n6", "L3-06", "ch-3", "缓存加速要塞", "KV Cache 推理加速与显存权衡",
                 "因果与鉴别型", "fortress", ["l3-n4", "l3-n5"], _MESO_POS[5],
                 {
-                    "intuition": "自回归生成就像逐字接龙：每多写一个新字，前面写过的 1000 个字的 Key 和 Value 其实纹丝不动。与其每次推倒重算，不如把它们的 K 和 V 存进显存便签本（KV Cache），新字来了直接查表拼接即可。",
+                    "intuition": "自回归生成每次追加一个 Token。在因果注意力中，前面 1000 个 Token 的 Key 和 Value 已经确定。KV Cache 把它们留在显存里，下一步只需算出新 Token 的 Key 和 Value 并接在末尾。",
                     "core": "LLM 推理分为两个阶段：① **Prefill（预填充）**：一次性并行计算整个输入 Prompt 的 K/V 并写入缓存（计算密集型，决定首字延迟 TTFT）；② **Decode（解码）**：每步仅对最新 1 个 token 计算 \\(q_t, k_t, v_t\\) 并与缓存拼接完成注意力（访存带宽密集型）。KV Cache 将单步生成复杂度由 \\(O(L^2)\\) 降至 \\(O(L)\\)，但显存随层数、批大小、序列长度线性增长。",
                     "example": "为了压缩超长上下文下庞大的 KV Cache 显存占用，LLaMA-3、Qwen2 等模型引入了 GQA（Grouped-Query Attention，多个 Query 头共享一组 K/V 头）与 PagedAttention（分页显存管理）。",
                     "pitfall": "KV Cache 只缓存 **Key 和 Value**，绝不需要缓存历史的 Query！因为生成第 \\(t\\) 个 token 时，只需要当前最新位置 \\(q_t\\) 去查询所有历史 \\(K_{1..t}, V_{1..t}\\)。",
@@ -1342,7 +1352,7 @@ BUILTIN_CHAPTERS.extend([
                 {
                     "intuition": "经过数亿对图文对齐后，图像和文本仿佛被投射到同一个地球仪表面：『一只戴墨镜的猫』的照片与这句描述文字的经纬度紧紧挨在一起，甚至可以像词向量一样做跨模态加减算术。",
                     "core": "跨模态联合嵌入空间（Joint Embedding Space）将不同模态的数据映射到共享单位超球面 \\(\\mathbb{S}^{d-1}\\)，使语义一致的图文余弦相似度接近高值。研究同时发现实际存在『模态鸿沟（Modality Gap）』现象：图像簇和文本簇在超球面上仍分布在略微分离的两个锥形子区域内。",
-                    "example": "CLIP 空间不仅支撑以文搜图、以图搜文，还成为 Stable Diffusion 等文生图模型的文本条件编码器，以及 LLaVA 等多模态大模型的视觉底座。",
+                    "example": "CLIP 的两个编码器可以分别复用。图文检索使用它们对齐后的向量，部分 Stable Diffusion 模型用 CLIP 文本编码器提取条件，LLaVA 则用 CLIP 视觉编码器提取图像特征。",
                     "pitfall": "即使同一语义的图文对已经对齐得很好，受『模态鸿沟』影响，图像与对应文本的余弦相似度通常在 0.25~0.35 左右而非 0.99；因此跨模态检索应关注相对排序（Ranking），而非死板设一个 0.9 的绝对阈值！",
                     "source": "AIE1903 L4 课件 — 联合表征空间与 Modality Gap 现象",
                 },
@@ -1554,7 +1564,7 @@ BUILTIN_CHAPTERS.extend([
                             "作用在全部视觉像素 RGB 整数值上",
                         ],
                         "correct": 1,
-                        "hint": "模型在对话微调中应该学的是『如何回答』，而不是『背诵用户问题』。",
+                        "hint": "先找出哪些 Token 属于助手的回答。训练损失通常就计算在这些位置上。",
                         "explanation": "指令微调仅对 Assistant 回复段计算自回归交叉熵损失，避免浪费容量去拟合固定提示和输入条件。",
                     },
                 ],
@@ -1686,7 +1696,7 @@ BUILTIN_CHAPTERS.extend([
                 "l5-n6", "L5-06", "ch-5", "多模校验要塞", "VLM 多模态评测基准与失效诊断",
                 "文本与阐释型", "fortress", ["l5-n4", "l5-n5"], _MESO_POS[5],
                 {
-                    "intuition": "判断一个多模态大模型是不是真『看懂了图』，不能只看它写看图作文多华丽——必须做『遮图盲测』！如果把图片盖住它照样能蒙对 80%，说明考题漏水或者模型根本没用眼睛。",
+                    "intuition": "可以让模型在有图和遮图两种条件下做同一套题。若遮住图片还能答对 80%，就值得检查题干是否泄露了线索，或模型是否在训练时见过这些样例。",
                     "core": "多模态基准应按能力维度分层诊断：① 综合感知与认知（MMBench、MMMU）；② 文档与图表细粒度解析（DocVQA、ChartQA、OCRBench）；③ 幻觉探测（POPE、HallusionBench）；④ 数学视觉推理（MathVista）。严谨评测必须检验**视觉必要性（Visual Dependency）**——对比有图与纯文本盲测得分差，排查数据污染与纯语言捷径。",
                     "example": "在 MMStar 等去偏评测中，研究者筛选掉『不看图也能靠纯 LLM 答对』的题目，真实暴露模型在视觉感知和跨模态推理上的硬实力。",
                     "pitfall": "在业务选型时切忌只盯单一综合榜单总分：一个在通用百科 MMMU 排名第一的模型，可能在中文密集 PDF 表格或工业质检微小瑕疵定位上表现平平，必须针对场景构建分维度错误归因集。",
@@ -1748,7 +1758,7 @@ BUILTIN_CHAPTERS.extend([
                     "intuition": "直接让模型心算三步应用题，它只有一个 Token 的算力就要吐出最终数字，极易算错。思维链（Chain-of-Thought）就像递给它一张草稿纸，让它一步步把中间推演写出来，每写出一步就为下一步提供新上下文算力。",
                     "core": "上下文学习（In-Context Learning）不更新模型权重，仅靠提示词引导行为：Zero-Shot 直接下达清晰指令与输出格式；Few-Shot 提供 \\(k\\) 个高质量输入-输出示范对齐风格；CoT（Chain-of-Thought）显式引导分步推导，配合 Self-Consistency（多次采样多数投票）进一步降低复杂推理方差。",
                     "example": "相比直接问『答案是多少？』，要求模型『先列出已知条件，再分步推导公式，最后以 JSON 输出结论』，在数学、逻辑与代码调试任务中准确率常大幅跃升。",
-                    "pitfall": "CoT 并非在所有场景都越长越好：对于简单事实提取或分类任务，过长废话不仅浪费输出 Token 与延迟，有时甚至引发『过度思考（Overthinking）』把原本对的答案绕错。",
+                    "pitfall": "简单的事实提取或分类常常只需要很短的推理。额外步骤会消耗输出 Token、拉长延迟，也可能引入新的错误。",
                     "source": "AIE1903 L6 课件 — Prompt Engineering、ICL 与 CoT 原理",
                 },
                 [
@@ -1909,7 +1919,7 @@ BUILTIN_CHAPTERS.extend([
                 "l6-n5", "L6-05", "ch-6", "溯源核验靶场", "Grounded Citation 可溯源引用与忠实度校验",
                 "文本与阐释型", "drill", ["l6-n3", "l6-n4"], _MESO_POS[4],
                 {
-                    "intuition": "开卷考试交卷时，老师不仅看你答得像不像，还要看你能不能标出『这句话来自课本第几页』。RAG 系统的可溯源引用（Grounded Citation）要求每条关键论断都绑定出处编号，没查到证据时老实拒答。",
+                    "intuition": "把 RAG 回答想象成一份开卷试卷。老师可以沿着每条关键论断后的页码检查原文。遇到材料没有回答的问题，可以直接写明依据不足。",
                     "core": "RAG 质量评估黄金三角（RAG Triad / RAGAS）：① **Context Relevance**（召回文档与问题是否相关）；② **Faithfulness / Groundedness**（生成回答是否忠实于召回证据、无越界编造）；③ **Answer Relevance**（回答是否真正解决用户提问）。通过强制 `[doc_id]` 行内引用、证据充分性判定与『证据不足即拒答』约束，可建立可审计的知识问答闭环。",
                     "example": "在企业法务与医疗知识库中，回答的每条结论后自动附带 `[来源: 制度手册v3 p.14]` 可点击锚点，若召回得分低于阈值则返回『当前知识库未收录该条款』。",
                     "pitfall": "即使检索完全正确，LLM 仍可能擅自调用过时的预训练『参数记忆』覆盖最新召回文档（Knowledge Conflict）！需在系统提示中显式规定『仅依据给定参考资料作答，若与常识冲突以参考资料为准』，并做忠实度自动核验。",
@@ -1953,7 +1963,7 @@ BUILTIN_CHAPTERS.extend([
                     "intuition": "纯对话 LLM 就像关在屋里只能靠嘴说的顾问；给它配上搜索引擎、代码沙盒、数据库 API 和记忆模块后，它就进化成『思考→调工具→看结果→再行动』的自主智能体（Agent），能真正把复杂任务做完。",
                     "core": "LLM Agent 通常遵循 **ReAct（Reasoning + Acting）** 闭环：`Thought`（分析任务拆解计划）→ `Action / Tool Call`（输出符合 JSON Schema 的结构化函数名与参数）→ `Observation`（宿主执行工具返回真实结果）→ 迭代直至完成。关键工程护栏包括：**结构化参数校验、最大步数防死循环、权限最小化与高危写操作人工确认（Human-in-the-Loop）**。",
                     "example": "当用户问『对比我仓库最近 3 次提交的测试覆盖率并生成图表』，Agent 会依次调用 `git_log` → `run_pytest_cov` → `python_plot`，每一步根据真实 Observation 纠错调整，而非凭空瞎编数字。",
-                    "pitfall": "工具调用不是由 LLM 内部直接执行代码的！LLM 仅仅生成『结构化调用请求（工具名 + JSON 参数）』，真正校验权限并执行的是外部宿主机/沙盒运行器，再把返回结果作为下一轮 Observation 喂回 LLM。",
+                    "pitfall": "工具调用分三步。模型生成包含工具名和 JSON 参数的请求，宿主程序校验权限并执行工具，随后把结果作为下一轮的 Observation 交给模型。",
                     "source": "AIE1903 L6 课件 — ReAct、Function Calling 与 Agent 安全护栏",
                 },
                 [
@@ -1992,16 +2002,22 @@ BUILTIN_CHAPTERS.extend([
 ])
 
 
-def get_builtin_chapters() -> list[dict[str, Any]]:
+def get_builtin_chapters(lang: str = "zh") -> list[dict[str, Any]]:
     """Return a fresh deep copy of the 6-chapter, 36-node built-in AIE1903 campaign."""
+    if normalize_lang(lang) == "en":
+        return [localize_chapter(ch, "en") for ch in BUILTIN_CHAPTERS]
     return deepcopy(BUILTIN_CHAPTERS)
 
 
-def get_catalog_payload() -> dict[str, Any]:
+def get_catalog_payload(lang: str = "zh") -> dict[str, Any]:
     """Public static catalog payload served by GET /rpg/noesis/catalog."""
+    eff = normalize_lang(lang)
+    is_en = eff == "en"
+    course_title = DEFAULT_COURSE_TITLE_EN if is_en else DEFAULT_COURSE_TITLE
+    chapters_src = get_builtin_chapters(eff)
     chapters_summary = []
     total_nodes = 0
-    for ch in BUILTIN_CHAPTERS:
+    for ch in chapters_src:
         nodes = ch["nodes"]
         total_nodes += len(nodes)
         chapters_summary.append({
@@ -2012,22 +2028,22 @@ def get_catalog_payload() -> dict[str, Any]:
             "subtitle": ch["subtitle"],
             "discipline": ch["discipline"],
             "boss_id": ch["boss_id"],
-            "boss": deepcopy(BOSSES[ch["boss_id"]]),
+            "boss": localize_boss(BOSSES[ch["boss_id"]], eff),
             "boss_hp": ch["boss_hp"],
             "pos3d": list(ch["pos3d"]),
             "prereq_chapters": list(ch["prereq_chapters"]),
             "node_count": len(nodes),
         })
     return {
-        "title": "NOESIS MATRIX // 智域矩阵",
-        "default_course_title": DEFAULT_COURSE_TITLE,
-        "factions": [deepcopy(FACTIONS[k]) for k in ("lumina", "axiom", "arbiter")],
-        "allies": [deepcopy(ALLIES[k]) for k in ("sora", "orion", "vera", "cmd_lumina", "cmd_axiom", "cmd_arbiter")],
-        "bosses": [deepcopy(BOSSES[k]) for k in ("cipher", "arbiter_boss", "architect")],
-        "archetypes": list(ARCHETYPES),
+        "title": "NOESIS MATRIX" if is_en else "NOESIS MATRIX // 智域矩阵",
+        "default_course_title": course_title,
+        "factions": [localize_faction(FACTIONS[k], eff) for k in ("lumina", "axiom", "arbiter")],
+        "allies": [localize_ally(ALLIES[k], eff) for k in ("sora", "orion", "vera", "cmd_lumina", "cmd_axiom", "cmd_arbiter")],
+        "bosses": [localize_boss(BOSSES[k], eff) for k in ("cipher", "arbiter_boss", "architect")],
+        "archetypes": list(ARCHETYPES_EN if is_en else ARCHETYPES),
         "builtin_course": {
-            "course_title": DEFAULT_COURSE_TITLE,
-            "chapter_count": len(BUILTIN_CHAPTERS),
+            "course_title": course_title,
+            "chapter_count": len(chapters_src),
             "node_count": total_nodes,
             "chapters": chapters_summary,
         },

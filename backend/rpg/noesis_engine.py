@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -11,12 +12,25 @@ from sqlite3 import Connection
 from typing import Any
 from uuid import uuid4
 
+from pydantic import ValidationError
+
+from ..models import KnowledgeItem
+from ..question_language import LanguageError, accepts, localized_items
 from .noesis_catalog import (
     ALLIES,
     BOSSES,
     DEFAULT_COURSE_TITLE,
     FACTIONS,
     get_builtin_chapters,
+)
+from .noesis_i18n import (
+    DEFAULT_COURSE_TITLE_EN,
+    is_formula_or_mechanism,
+    localize_ally,
+    localize_archetype,
+    localize_boss,
+    localize_faction,
+    normalize_lang,
 )
 
 
@@ -29,6 +43,18 @@ class NoesisError(Exception):
         self.detail = detail
 
 
+def _eff_lang(state: dict[str, Any] | None, lang: str | None = None) -> str:
+    if lang is not None:
+        return normalize_lang(lang)
+    if state is not None:
+        return normalize_lang(state.get("lang") or state.get("content_lang"))
+    return "zh"
+
+
+def _t(lang: str, zh: str, en: str) -> str:
+    return en if normalize_lang(lang) == "en" else zh
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -37,38 +63,48 @@ def _chapter_map(state: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {ch["id"]: ch for ch in state["chapters"]}
 
 
-def _find_chapter_and_node(state: dict[str, Any], chapter_id: str, node_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def _find_chapter_and_node(
+    state: dict[str, Any], chapter_id: str, node_id: str, lang: str | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    eff = _eff_lang(state, lang)
     chapters = _chapter_map(state)
     ch = chapters.get(chapter_id)
     if ch is None:
-        raise NoesisError(404, f"找不到章节：{chapter_id}")
+        raise NoesisError(404, _t(eff, f"找不到章节：{chapter_id}", f"Chapter not found: {chapter_id}"))
     for nd in ch["nodes"]:
         if nd["id"] == node_id:
             return ch, nd
-    raise NoesisError(404, f"章节 {chapter_id} 中找不到知识节点：{node_id}")
+    raise NoesisError(
+        404,
+        _t(eff, f"章节 {chapter_id} 中找不到知识节点：{node_id}", f"Node {node_id} not found in chapter {chapter_id}"),
+    )
 
 
-def _find_node_anywhere(state: dict[str, Any], node_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def _find_node_anywhere(
+    state: dict[str, Any], node_id: str, lang: str | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    eff = _eff_lang(state, lang)
     for ch in state["chapters"]:
         for nd in ch["nodes"]:
             if nd["id"] == node_id:
                 return ch, nd
-    raise NoesisError(404, f"找不到知识节点：{node_id}")
+    raise NoesisError(404, _t(eff, f"找不到知识节点：{node_id}", f"Node not found: {node_id}"))
 
 
-def _find_question(node: dict[str, Any], question_id: str | None = None) -> dict[str, Any]:
+def _find_question(node: dict[str, Any], question_id: str | None = None, lang: str = "zh") -> dict[str, Any]:
     questions = node.get("questions") or []
     if not questions:
-        raise NoesisError(409, f"节点 {node['id']} 暂无可用题目。")
+        raise NoesisError(409, _t(lang, f"节点 {node['id']} 暂无可用题目。", f"Node {node['id']} has no available questions."))
     if question_id:
         for q in questions:
             if q["id"] == question_id:
                 return q
-        raise NoesisError(404, f"找不到题目：{question_id}")
+        raise NoesisError(404, _t(lang, f"找不到题目：{question_id}", f"Question not found: {question_id}"))
     return questions[0]
 
 
 def _public_question(q: dict[str, Any], *, node: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Project the active language edition without exposing the solution."""
     out = {
         "id": q["id"],
         "difficulty": q.get("difficulty", "medium"),
@@ -77,10 +113,7 @@ def _public_question(q: dict[str, Any], *, node: dict[str, Any] | None = None) -
         "hint": q.get("hint", ""),
     }
     if node is not None:
-        out["node_id"] = node["id"]
-        out["chapter_id"] = node["chapter_id"]
-        out["topic"] = node["topic"]
-        out["archetype"] = node["archetype"]
+        out.update(node_id=node["id"], chapter_id=node["chapter_id"], topic=node["topic"], archetype=node["archetype"])
     return out
 
 
@@ -89,34 +122,36 @@ def _public_question(q: dict[str, Any], *, node: dict[str, Any] | None = None) -
 # =============================================================================
 
 _FORMULA_RE = re.compile(
-    r"(=|\\\(|\$|∑|∫|softmax|loss|公式|定理|方程|函数|概率|方差|均值|余弦|矩阵|向量|比例|导数|梯度)",
+    r"(=|\\\(|\$|∑|∫|softmax|loss|公式|定理|方程|函数|概率|方差|均值|余弦|矩阵|向量|比例|导数|梯度|\b(?:formula|theorem|equation|derivative|gradient|variance|matrix|matrices|probability)\b)",
     re.IGNORECASE,
 )
 _MECHANISM_RE = re.compile(
-    r"(流程|步骤|架构|机制|管道|编码|解码|传播|算法|结构|切分|索引|检索|微调|循环|传递|代谢|合成|分裂)",
+    r"(流程|步骤|架构|机制|管道|编码|解码|传播|算法|结构|切分|索引|检索|微调|循环|传递|代谢|合成|分裂|\b(?:mechanism|pipeline|algorithm|workflow|retrieval|encoding|decoding|process)\b)",
     re.IGNORECASE,
 )
 _CAUSAL_RE = re.compile(
-    r"(导致|原因|误差|过拟合|幻觉|瓶颈|区别|失效|问题|退化|障碍|风险|影响|局限|病变|冲突)",
+    r"(导致|原因|误差|过拟合|幻觉|瓶颈|区别|失效|问题|退化|障碍|风险|影响|局限|病变|冲突|\b(?:cause|causal|risk|diagnosis|failure|hallucination|overfitting)\b)",
     re.IGNORECASE,
 )
 _TEXT_RE = re.compile(
-    r"(语境|提示|阐释|修辞|引用|文本|表达|论述|总结|语义|翻译|文献|风格)",
+    r"(语境|提示|阐释|修辞|引用|文本|表达|论述|总结|语义|翻译|文献|风格|\b(?:textual|rhetoric|interpretation|translation|citation|genre)\b)",
     re.IGNORECASE,
 )
 
 
-def infer_archetype(term: str, definition: str, knowledge_type: str | None = None) -> str:
+def infer_archetype(term: str, definition: str, knowledge_type: str | None = None, lang: str = "zh") -> str:
     combined = f"{term} {definition} {knowledge_type or ''}"
     if _FORMULA_RE.search(combined):
-        return "公式与定理型"
-    if _MECHANISM_RE.search(combined):
-        return "机制与流程型"
-    if _CAUSAL_RE.search(combined):
-        return "因果与鉴别型"
-    if _TEXT_RE.search(combined):
-        return "文本与阐释型"
-    return "概念与辨析型"
+        raw = "公式与定理型"
+    elif _MECHANISM_RE.search(combined):
+        raw = "机制与流程型"
+    elif _CAUSAL_RE.search(combined):
+        raw = "因果与鉴别型"
+    elif _TEXT_RE.search(combined):
+        raw = "文本与阐释型"
+    else:
+        raw = "概念与辨析型"
+    return localize_archetype(raw, lang)
 
 
 def _layout_meso_nodes(count: int) -> list[list[float]]:
@@ -169,7 +204,14 @@ def _assign_roles(count: int) -> list[str]:
     return ["beacon", "beacon", "mine"] + ["drill"] * (count - 4) + ["fortress"]
 
 
-def _facility_suffix(role: str) -> str:
+def _facility_suffix(role: str, lang: str = "zh") -> str:
+    if normalize_lang(lang) == "en":
+        return {
+            "beacon": " Beacon",
+            "mine": " Mine",
+            "drill": " Range",
+            "fortress": " Fortress",
+        }.get(role, " Node")
     return {
         "beacon": "先导信标",
         "mine": "算力矿场",
@@ -185,17 +227,26 @@ def _truncate(text: str, limit: int = 120) -> str:
     return clean[: limit - 1].rstrip() + "…"
 
 
-def _dedupe_options(correct_text: str, distractors: list[str], seed: int) -> tuple[list[str], int]:
+def _dedupe_options(correct_text: str, distractors: list[str], seed: int, lang: str = "zh") -> tuple[list[str], int]:
     """Build 4 strictly distinct options and place correct_text deterministically."""
     clean_correct = _truncate(correct_text, 140)
     seen = {clean_correct.casefold()}
     chosen_distractors: list[str] = []
-    fallbacks = [
-        "仅用于静态数据归档，不参与核心机制与推理流程",
-        "在任何场景下均完全替代上游表征与下游验证步骤",
-        "通过随机丢弃全部核心结构来换取零计算开销",
-        "与本课程所述原理相反，属于常见概念混淆表述",
-    ]
+    fallbacks = (
+        [
+            "Used only for static archival storage without participating in the core mechanism",
+            "Replaces every upstream representation and downstream verification step unconditionally",
+            "Randomly discards structural constraints to force zero computational overhead",
+            "Reverses the core causal relationship stated in the course material",
+        ]
+        if normalize_lang(lang) == "en"
+        else [
+            "仅用于静态数据归档，不参与核心机制与推理流程",
+            "在任何场景下均完全替代上游表征与下游验证步骤",
+            "通过随机丢弃全部核心结构来换取零计算开销",
+            "与本课程所述原理相反，属于常见概念混淆表述",
+        ]
+    )
     for cand in distractors + fallbacks:
         c = _truncate(cand, 140)
         if c and c.casefold() not in seen:
@@ -214,48 +265,80 @@ def _compile_node_questions(
     item: dict[str, Any],
     siblings: list[dict[str, Any]],
     index_seed: int,
+    lang: str = "zh",
 ) -> list[dict[str, Any]]:
+    eff = normalize_lang(lang)
+    is_en = eff == "en"
     term = str(item["term"]).strip()
     definition = str(item["definition"]).strip()
-    source_ref = str(item.get("source_ref") or "课程资料").strip()
+    source_ref = str(item.get("source_ref") or ("Course Material" if is_en else "课程资料")).strip()
     questions: list[dict[str, Any]] = []
 
-    # Question 1: reuse verified exam_question if present!
+    # Question 1: reuse verified exam_question in requested language if present!
     exam_q = item.get("exam_question")
-    if isinstance(exam_q, dict) and isinstance(exam_q.get("zh"), dict):
-        zh = exam_q["zh"]
-        raw_opts = [str(o).strip() for o in (zh.get("options") or []) if str(o).strip()]
+    lang_key = "en" if is_en else "zh"
+    if isinstance(exam_q, dict) and isinstance(exam_q.get(lang_key), dict):
+        wq = exam_q[lang_key]
+        raw_opts = [str(o).strip() for o in (wq.get("options") or []) if str(o).strip()]
         c_idx = int(exam_q.get("correct_index", 0))
         if len(raw_opts) >= 3 and 0 <= c_idx < len(raw_opts):
             if len(raw_opts) == 3:
-                # Pad deterministically to 4 options while preserving correct_index
-                pad_cand = "以上三项均与课程原始表述完全无关"
+                pad_cand = (
+                    "None of the three statements above aligns with the course material"
+                    if is_en
+                    else "以上三项均与课程原始表述完全无关"
+                )
                 if pad_cand.casefold() in {o.casefold() for o in raw_opts}:
-                    pad_cand = f"上述说法均未体现「{term}」的核心要点"
+                    pad_cand = (
+                        f"None of the options captures the core mechanism of {term}"
+                        if is_en
+                        else f"上述说法均未体现「{term}」的核心要点"
+                    )
                 raw_opts.append(pad_cand)
             questions.append({
                 "id": f"{node_id}-q1",
                 "difficulty": "medium",
-                "prompt": str(zh.get("prompt") or f"关于「{term}」，以下哪项表述最准确？").strip(),
+                "prompt": str(
+                    wq.get("prompt")
+                    or (f"Which statement most accurately characterizes '{term}'?" if is_en else f"关于「{term}」，以下哪项表述最准确？")
+                ).strip(),
                 "options": raw_opts[:4],
                 "correct": c_idx,
-                "hint": str(zh.get("hint") or f"回顾「{term}」在原文中的核心界定。").strip(),
-                "explanation": str(zh.get("explanation") or f"依据 {source_ref}，{term}：{definition}").strip(),
+                "hint": str(
+                    wq.get("hint")
+                    or (f"Review how {term} is defined in the source passage." if is_en else f"回顾「{term}」在原文中的核心界定。")
+                ).strip(),
+                "explanation": str(
+                    wq.get("explanation")
+                    or (f"According to {source_ref}, {term}: {definition}" if is_en else f"依据 {source_ref}，{term}：{definition}")
+                ).strip(),
             })
 
     sibling_defs = [str(s["definition"]).strip() for s in siblings if str(s["term"]).strip() != term]
     sibling_terms = [str(s["term"]).strip() for s in siblings if str(s["term"]).strip() != term]
 
     if not questions:
-        opts1, corr1 = _dedupe_options(definition, sibling_defs, index_seed)
+        opts1, corr1 = _dedupe_options(definition, sibling_defs, index_seed, eff)
         questions.append({
             "id": f"{node_id}-q1",
             "difficulty": "easy",
-            "prompt": f"根据课程资料，对核心概念「{term}」最准确的表述是哪一项？",
+            "prompt": (
+                f"According to the course material, which statement most accurately defines '{term}'?"
+                if is_en
+                else f"根据课程资料，对核心概念「{term}」最准确的表述是哪一项？"
+            ),
             "options": opts1,
             "correct": corr1,
-            "hint": f"先定位「{term}」最本质的功能或定义关键词，排除属于其他概念的描述。",
-            "explanation": f"原文（{source_ref}）指出，{term}：{definition}",
+            "hint": (
+                f"Focus on the defining function or condition of '{term}' and rule out sibling concepts."
+                if is_en
+                else f"先定位「{term}」最本质的功能或定义关键词，排除属于其他概念的描述。"
+            ),
+            "explanation": (
+                f"Source ({source_ref}) states for {term}: {definition}"
+                if is_en
+                else f"原文（{source_ref}）指出，{term}：{definition}"
+            ),
         })
 
     # Question 2: reverse recognition / application distinction question
@@ -264,22 +347,53 @@ def _compile_node_questions(
             term,
             sibling_terms,
             index_seed + 1,
+            eff,
         )
-        prompt2 = f"某知识点在课程资料中被描述为：「{_truncate(definition, 120)}」。这一描述对应哪一个核心概念？"
-        hint2 = f"抓住描述中的关键机制词，与同章节其他概念（如 {sibling_terms[0]}）加以区分。"
+        prompt2 = (
+            f"A concept in the course notes is described as: \"{_truncate(definition, 120)}\". Which core concept does this describe?"
+            if is_en
+            else f"某知识点在课程资料中被描述为：「{_truncate(definition, 120)}」。这一描述对应哪一个核心概念？"
+        )
+        hint2 = (
+            f"Identify the key mechanism words and contrast them against {sibling_terms[0]}."
+            if is_en
+            else f"抓住描述中的关键机制词，与同章节其他概念（如 {sibling_terms[0]}）加以区分。"
+        )
     else:
-        example_text = str(item.get("example") or f"在实际课程应用中准确运用「{term}」解决对应问题").strip()
+        example_text = str(
+            item.get("example")
+            or (f"Apply '{term}' within its valid assumptions to analyze the problem" if is_en else f"在实际课程应用中准确运用「{term}」解决对应问题")
+        ).strip()
         opts2, corr2 = _dedupe_options(
-            f"围绕「{term}」的界定：{ _truncate(example_text, 90) }",
-            [
-                f"完全忽略「{term}」的前提条件，直接套用无关结论",
-                f"认为「{term}」仅在理论中存在、与课程其余概念毫无关联",
-                f"将「{term}」简化为无条件成立的绝对恒等式",
-            ],
+            f"Grounded application of {term}: {_truncate(example_text, 90)}"
+            if is_en
+            else f"围绕「{term}」的界定：{_truncate(example_text, 90)}",
+            (
+                [
+                    f"Ignore every precondition of {term} and apply unrelated formulas blindly",
+                    f"Assume {term} has zero connection to any other concept in the course",
+                    f"Treat {term} as an unconditional identity regardless of domain bounds",
+                ]
+                if is_en
+                else [
+                    f"完全忽略「{term}」的前提条件，直接套用无关结论",
+                    f"认为「{term}」仅在理论中存在、与课程其余概念毫无关联",
+                    f"将「{term}」简化为无条件成立的绝对恒等式",
+                ]
+            ),
             index_seed + 1,
+            eff,
         )
-        prompt2 = f"在理解与应用「{term}」时，以下哪项判断最符合课程资料（{source_ref}）的要求？"
-        hint2 = f"结合「{term}」的核心定义与典型应用语境进行辨析。"
+        prompt2 = (
+            f"When applying '{term}', which judgment best aligns with the course material ({source_ref})?"
+            if is_en
+            else f"在理解与应用「{term}」时，以下哪项判断最符合课程资料（{source_ref}）的要求？"
+        )
+        hint2 = (
+            f"Check both the core definition and application boundary of '{term}'."
+            if is_en
+            else f"结合「{term}」的核心定义与典型应用语境进行辨析。"
+        )
 
     questions.append({
         "id": f"{node_id}-q2",
@@ -288,7 +402,11 @@ def _compile_node_questions(
         "options": opts2,
         "correct": corr2,
         "hint": hint2,
-        "explanation": f"该描述精准对应「{term}」（出处：{source_ref}）：{_truncate(definition, 140)}",
+        "explanation": (
+            f"This corresponds directly to '{term}' ({source_ref}): {_truncate(definition, 140)}"
+            if is_en
+            else f"该描述精准对应「{term}」（出处：{source_ref}）：{_truncate(definition, 140)}"
+        ),
     })
     return questions
 
@@ -298,12 +416,16 @@ def build_campaign_from_materials(
     material_ids: list[str],
     faction_id: str,
     course_title: str | None = None,
+    *,
+    lang: str = "zh",
 ) -> dict[str, Any]:
     """Compile extracted KnowledgeItems from uploaded SQLite materials into a full Noesis campaign."""
+    eff = normalize_lang(lang)
+    is_en = eff == "en"
     if not material_ids:
-        raise NoesisError(422, "请至少选择一份已上传的课程资料（material_ids）。")
+        raise NoesisError(422, _t(eff, "请至少选择一份已上传的课程资料（material_ids）。", "Select at least one uploaded course material (material_ids)."))
     if faction_id not in FACTIONS:
-        raise NoesisError(422, f"未知阵营：{faction_id}")
+        raise NoesisError(422, _t(eff, f"未知阵营：{faction_id}", f"Unknown faction: {faction_id}"))
 
     unique_ids = list(dict.fromkeys(material_ids))
     placeholders = ",".join("?" for _ in unique_ids)
@@ -314,20 +436,30 @@ def build_campaign_from_materials(
     by_id = {row["id"]: row for row in rows}
     missing = [mid for mid in unique_ids if mid not in by_id]
     if missing:
-        raise NoesisError(404, f"找不到指定资料：{', '.join(missing)}")
+        raise NoesisError(404, _t(eff, f"找不到指定资料：{', '.join(missing)}", f"Materials not found: {', '.join(missing)}"))
 
     material_buckets: list[tuple[str, list[dict[str, Any]]]] = []
     seen_keys: set[str] = set()
     for mid in unique_ids:
         row = by_id[mid]
         if not row["result_json"]:
-            raise NoesisError(409, f"资料 {row['original_name']} 尚未完成知识点提取，请稍后再试。")
+            raise NoesisError(409, _t(eff, f"资料 {row['original_name']} 尚未完成知识点提取，请稍后再试。", f"Material {row['original_name']} is still being analyzed. Try again shortly."))
         parsed = json.loads(row["result_json"])
         raw_items = parsed.get("knowledge") or []
+        # The general upload service may already have a reviewed bilingual exam sheet.
+        # Reuse that wording; translate only missing teaching text, preserving the original citation.
+        valid_items = [it for it in raw_items if isinstance(it, dict) and it.get("term") and it.get("definition")]
+        if any(not accepts(it.get(key), eff) for it in valid_items for key in ("term", "definition", "example")):
+            try:
+                translated = asyncio.run(localized_items([KnowledgeItem.model_validate(it) for it in valid_items], eff))
+            except (LanguageError, ValidationError):
+                raise NoesisError(422, _t(eff,
+                    "这份旧资料缺少完整译文。请在游戏的课程导入面板上传源文件，选择中文重新生成。",
+                    "This saved material has no verified English edition. Import the source file in the game and choose English.",
+                )) from None
+            valid_items = [entry.model_dump() for entry in translated]
         bucket: list[dict[str, Any]] = []
-        for it in raw_items:
-            if not isinstance(it, dict) or not it.get("term") or not it.get("definition"):
-                continue
+        for it in valid_items:
             dedupe_key = str(it["term"]).strip().casefold()
             if dedupe_key in seen_keys:
                 continue
@@ -340,7 +472,7 @@ def build_campaign_from_materials(
 
     all_items = [it for _, b in material_buckets for it in b]
     if not all_items:
-        raise NoesisError(422, "所选资料中没有可用的结构化知识点。")
+        raise NoesisError(422, _t(eff, "所选资料中没有可用的结构化知识点。", "The selected materials contain no usable structured concepts."))
 
     # Cluster into up to 8 chapters (4-10 nodes per chapter when possible; 1-2 chapters for small files)
     raw_clusters: list[tuple[str, list[dict[str, Any]]]] = []
@@ -353,7 +485,7 @@ def build_campaign_from_materials(
             chunk_size = min(10, chunk_size)
             for part_idx, start in enumerate(range(0, len(items), chunk_size), start=1):
                 sub = items[start : start + chunk_size]
-                label = f"{stem} 区块 {part_idx}" if len(items) > chunk_size else stem
+                label = (f"{stem} Part {part_idx}" if is_en else f"{stem} 区块 {part_idx}") if len(items) > chunk_size else stem
                 raw_clusters.append((label, sub))
 
     # Merge tiny trailing chunk (<3 items) into previous if >1 cluster and prev <=7
@@ -391,7 +523,7 @@ def build_campaign_from_materials(
             role = roles[idx]
             term = str(item["term"]).strip()
             definition = str(item["definition"]).strip()
-            archetype = infer_archetype(term, definition, item.get("knowledge_type"))
+            archetype = infer_archetype(term, definition, item.get("knowledge_type"), eff)
             siblings = [s for s in items if s is not item]
             if len(siblings) < 3:
                 siblings = siblings + [s for s in all_items if s is not item and s not in siblings]
@@ -411,29 +543,37 @@ def build_campaign_from_materials(
                 prereq = [node_ids[max(0, idx - 2)], node_ids[idx - 1]] if idx >= 2 else [node_ids[idx - 1]]
             prereq = list(dict.fromkeys(prereq))
 
-            peer_term = str(siblings[0]["term"]).strip() if siblings else "相近术语"
-            source_label = f"{item['_material_name']} — {item.get('source_ref') or '正文'}"
+            peer_term = str(siblings[0]["term"]).strip() if siblings else ("a related term" if is_en else "相近术语")
+            source_label = f"{item['_material_name']} — {item.get('source_ref') or ('Main text' if is_en else '正文')}"
             if item.get("page"):
                 source_label += f" (p.{item['page']})"
 
             evidence = str(item.get("evidence") or "").strip()
-            core_text = definition if not evidence or evidence in definition else f"{definition}（原文要点：{evidence}）"
+            if not accepts(evidence, eff):
+                evidence = ""  # Source-language evidence remains available in the original material.
+            core_text = definition if not evidence or evidence in definition else (f"{definition} (Source evidence: {evidence})" if is_en else f"{definition}（原文要点：{evidence}）")
             example_text = str(item.get("example") or "").strip() or (
+                f"While reviewing {ch_title}, use the scenario in {source_label} to check that you can explain it precisely with {term}."
+                if is_en else
                 f"在复习「{ch_title}」时，可结合 {source_label} 中的场景检验能否用「{term}」准确解释现象并完成辨析。"
             )
             intuition_text = (
+                f"Beginner anchor: think of {term} as the hub this section uses to solve its core problem: {_truncate(definition, 95)}"
+                if is_en else
                 f"零基础抓手：可以把「{term}」理解为本节处理对应问题的核心枢纽——{_truncate(definition, 95)}"
             )
             pitfall_text = (
+                f"Exam trap: do not confuse {term} with {peer_term}; check the defining condition and valid scope before answering."
+                if is_en else
                 f"考场易混点：切勿将「{term}」与同课程中的「{peer_term}」混为一谈，答题时务必先核对其适用边界与核心定义。"
             )
 
-            questions = _compile_node_questions(nid, item, siblings, ch_idx * 17 + idx)
+            questions = _compile_node_questions(nid, item, siblings, ch_idx * 17 + idx, eff)
             nodes.append({
                 "id": nid,
                 "code": f"S{ch_idx}-{idx + 1:02d}",
                 "chapter_id": ch_id,
-                "name": f"{_truncate(term, 14)}{_facility_suffix(role)}",
+                "name": f"{_truncate(term, 22 if is_en else 14)}{_facility_suffix(role, eff)}",
                 "topic": term,
                 "archetype": archetype,
                 "role": role,
@@ -449,14 +589,14 @@ def build_campaign_from_materials(
                 "questions": questions,
             })
 
-        topics_preview = "、".join(n["topic"] for n in nodes[:4])
+        topics_preview = (", " if is_en else "、").join(n["topic"] for n in nodes[:4])
         chapters.append({
             "id": ch_id,
             "index": ch_idx,
             "code": f"SECTOR {ch_idx:02d}",
-            "name": f"第 {ch_idx} 星域：{ch_title}",
-            "subtitle": f"核心考点：{topics_preview}",
-            "discipline": "上传课程编译星域",
+            "name": f"Sector {ch_idx}: {ch_title}" if is_en else f"第 {ch_idx} 星域：{ch_title}",
+            "subtitle": f"Key concepts: {topics_preview}" if is_en else f"核心考点：{topics_preview}",
+            "discipline": "Compiled Course Sector" if is_en else "上传课程编译星域",
             "boss_id": boss_cycle[(ch_idx - 1) % len(boss_cycle)],
             "boss_hp": min(22, 10 + (ch_idx - 1) * 2),
             "pos3d": pos3d,
@@ -467,7 +607,10 @@ def build_campaign_from_materials(
     resolved_title = (course_title or "").strip()
     if not resolved_title:
         first_name = re.sub(r"\.[^.]+$", "", material_buckets[0][0]).strip()
-        resolved_title = f"{first_name} 智域战役" if len(material_buckets) == 1 else f"{first_name} 等 {len(material_buckets)} 份资料联合星图"
+        if is_en:
+            resolved_title = f"{first_name} Campaign" if len(material_buckets) == 1 else f"{first_name} + {len(material_buckets) - 1} more sources"
+        else:
+            resolved_title = f"{first_name} 智域战役" if len(material_buckets) == 1 else f"{first_name} 等 {len(material_buckets)} 份资料联合星图"
 
     return create_campaign(
         faction_id=faction_id,
@@ -475,6 +618,7 @@ def build_campaign_from_materials(
         course_title=resolved_title,
         course_source="uploaded",
         material_ids=unique_ids,
+        content_lang=eff,
     )
 
 
@@ -511,17 +655,18 @@ def create_campaign(
     *,
     course_source: str = "builtin",
     material_ids: list[str] | None = None,
+    content_lang: str = "zh",
 ) -> dict[str, Any]:
     """Create initial campaign state with genuine faction-specific starting advantages & rules."""
+    lang = normalize_lang(content_lang)
     if faction_id not in FACTIONS:
-        raise NoesisError(422, f"无效阵营 ID：{faction_id}，可选 lumina / axiom / arbiter。")
+        raise NoesisError(422, _t(lang, f"无效阵营 ID：{faction_id}。", f"Unknown faction: {faction_id}."))
 
-    resolved_chapters = deepcopy(chapters) if chapters is not None else get_builtin_chapters()
+    resolved_chapters = deepcopy(chapters) if chapters is not None else get_builtin_chapters(lang)
     if not resolved_chapters:
-        raise NoesisError(422, "战役至少需要包含 1 个章节。")
+        raise NoesisError(422, _t(lang, "战役至少需要包含 1 个章节。", "A campaign needs at least one chapter."))
 
-    resolved_title = (course_title or "").strip() or DEFAULT_COURSE_TITLE
-    faction = FACTIONS[faction_id]
+    resolved_title = (course_title or "").strip() or _t(lang, DEFAULT_COURSE_TITLE, DEFAULT_COURSE_TITLE_EN)
 
     node_progress: dict[str, dict[str, Any]] = {}
     chapter_status: dict[str, str] = {}
@@ -555,7 +700,7 @@ def create_campaign(
             node_progress[first_nd["id"]]["cleared"] = True
             highlighted_nodes = [
                 nd["id"] for nd in first_ch["nodes"]
-                if nd["archetype"] in ("公式与定理型", "机制与流程型")
+                if is_formula_or_mechanism(nd["archetype"])
             ][:2]
     else:
         # Arbiter review flow: Ch 1 & Ch 2 unlocked, 120 credits, 2 pre-seeded Weakness Rifts from Ch 1
@@ -571,6 +716,8 @@ def create_campaign(
         "faction_id": faction_id,
         "course_title": resolved_title,
         "course_source": course_source,
+        "content_lang": lang,
+        "lang": lang,
         "material_ids": list(material_ids or []),
         "chapters": resolved_chapters,
         "chapter_status": chapter_status,
@@ -597,6 +744,35 @@ def create_campaign(
         },
         "created_at": _now_iso(),
     }
+
+
+def switch_language(state: dict[str, Any], lang: str) -> None:
+    """Change display text without recreating progress, rerolling questions or advancing a turn."""
+    lang = normalize_lang(lang)
+    previous = normalize_lang(state.get("content_lang"))
+    if lang != previous and state.get("course_source", "builtin") == "builtin":
+        state["chapters"] = get_builtin_chapters(lang)
+        if state["course_title"] in (DEFAULT_COURSE_TITLE, DEFAULT_COURSE_TITLE_EN):
+            state["course_title"] = _t(lang, DEFAULT_COURSE_TITLE, DEFAULT_COURSE_TITLE_EN)
+        state["content_lang"] = lang
+    state["lang"] = lang
+    # Older uploaded saves can keep the source language while localizing every game control.
+    for rift in state["weakness_rifts"]:
+        _, node = _find_chapter_and_node(state, rift["chapter_id"], rift["node_id"])
+        rift["topic"] = node["topic"]
+    for battle in (state.get("active_battle"), state.get("settled_battle")):
+        if not battle:
+            continue
+        ch, target = _find_chapter_and_node(state, battle["chapter_id"], battle["node_id"])
+        battle["enemy"] = _enemy_profile(ch, target, battle["mode"], battle["is_boss"], lang)
+        # Reuse the saved intent: a phase change can schedule an attack outside the usual cycle.
+        battle["enemy_intent"] = _localize_intent(battle["enemy_intent"], lang)
+        if battle.get("insight_hint"):
+            _, node = _find_node_anywhere(state, battle["current_question_node_id"])
+            question = _find_question(node, battle["current_question_id"], lang)
+            battle["insight_hint"] = _insight_text(question, node, lang)
+        if battle.get("passive_note"):
+            battle["passive_note"] = _t(lang, "先知护盾已激活（+3 护盾）", "Foresight Shield grants 3 shield.")
 
 
 def compute_stats(state: dict[str, Any]) -> dict[str, Any]:
@@ -684,7 +860,7 @@ def _is_node_unlocked(state: dict[str, Any], chapter: dict[str, Any], node: dict
 
 def _ensure_node_unlocked(state: dict[str, Any], chapter: dict[str, Any], node: dict[str, Any]) -> None:
     if not _is_node_unlocked(state, chapter, node):
-        raise NoesisError(409, f"节点「{node['name']}」尚未解锁，请先研读或通关前置节点。")
+        raise NoesisError(409, _t(_eff_lang(state), f"节点「{node['name']}」尚未解锁，请先研读或通关前置节点。", f"Study or clear the prerequisites to unlock {node['name']}."))
 
 
 # =============================================================================
@@ -693,6 +869,7 @@ def _ensure_node_unlocked(state: dict[str, Any], chapter: dict[str, Any], node: 
 
 def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
     """Return 3 contextual quests tailored to the player's active faction."""
+    lang = _eff_lang(state)
     faction_id = state["faction_id"]
     progress = state["node_progress"]
     active_chapters = [
@@ -714,33 +891,33 @@ def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
         return [
             {
                 "id": "q-lumina-prestudy",
-                "tag": "预习先导",
-                "title": f"点亮 {focus_ch['code']} 预习信标",
-                "desc": f"在「{focus_ch['name']}」完成 {beacon_target} 座先导信标的四段式精读，解锁中枢路线。",
+                "tag": _t(lang, "预习先导", "Preview"),
+                "title": _t(lang, f"点亮 {focus_ch['code']} 预习信标", f"Light the beacons in {focus_ch['code']}"),
+                "desc": _t(lang, f"在「{focus_ch['name']}」完成 {beacon_target} 座先导信标的四段式精读，解锁中枢路线。", f"Study all {beacon_target} beacons in {focus_ch['name']} to open the route to the hub."),
                 "current": min(beacons_done, beacon_target),
                 "target": beacon_target,
                 "completed": beacons_done >= beacon_target,
-                "reward": "+25 算力 / 座",
+                "reward": _t(lang, "+25 算力 / 座", "25 credits per beacon"),
             },
             {
                 "id": "q-lumina-overview",
-                "tag": "知识全图",
-                "title": f"建立 {focus_ch['code']} 直觉框架",
-                "desc": f"完成当前星域至少 {min(4, len(focus_ch['nodes']))} 个节点的四段精读，触发先知护盾优势。",
+                "tag": _t(lang, "知识全图", "Field Study"),
+                "title": _t(lang, f"建立 {focus_ch['code']} 直觉框架", f"Survey {focus_ch['code']}"),
+                "desc": _t(lang, f"完成当前星域至少 {min(4, len(focus_ch['nodes']))} 个节点的四段精读，触发先知护盾优势。", f"Read the field manual at {min(4, len(focus_ch['nodes']))} nodes in this sector."),
                 "current": min(comprehended_in_ch, min(4, len(focus_ch["nodes"]))),
                 "target": min(4, len(focus_ch["nodes"])),
                 "completed": comprehended_in_ch >= min(4, len(focus_ch["nodes"])),
-                "reward": "首战 +3 先知护盾",
+                "reward": _t(lang, "首战 +3 先知护盾", "3 shield on first contact"),
             },
             {
                 "id": "q-lumina-fortress",
-                "tag": "星域攻略",
-                "title": f"攻克 {focus_ch['code']} 章节要塞",
-                "desc": "善用『全知透视』排除错项并击败章节 Boss，开启下一星域航道。",
+                "tag": _t(lang, "星域攻略", "Sector Assault"),
+                "title": _t(lang, f"攻克 {focus_ch['code']} 章节要塞", f"Capture the fortress in {focus_ch['code']}"),
+                "desc": _t(lang, "善用『全知透视』排除错项并击败章节 Boss，开启下一星域航道。", "Use Omni-Insight to eliminate an option. Defeat the boss to open the next sector."),
                 "current": min(captured_count, focus_ch["index"]),
                 "target": focus_ch["index"],
                 "completed": state["chapter_status"].get(focus_ch["id"]) == "captured",
-                "reward": "+90 算力 & Max HP +1",
+                "reward": _t(lang, "+90 算力 & Max HP +1", "90 credits and +1 max HP"),
             },
         ]
 
@@ -748,33 +925,33 @@ def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
         return [
             {
                 "id": "q-axiom-mastery",
-                "tag": "体系精研",
-                "title": "推演精炼至 Lv.2",
-                "desc": "通过演武训练将至少 3 个核心知识点提升至 Lv.2，叠加矩阵攻击力。",
+                "tag": _t(lang, "体系精研", "Training"),
+                "title": _t(lang, "推演精炼至 Lv.2", "Train three nodes to Level 2"),
+                "desc": _t(lang, "通过演武训练将至少 3 个核心知识点提升至 Lv.2，叠加矩阵攻击力。", "Train at three nodes until each reaches Level 2."),
                 "current": min(trained_lv2, 3),
                 "target": 3,
                 "completed": trained_lv2 >= 3,
-                "reward": "ATK 成长 +1",
+                "reward": _t(lang, "ATK 成长 +1", "Attack growth +1"),
             },
             {
                 "id": "q-axiom-ally",
-                "tag": "阵列扩编",
-                "title": "开采矿场并招募战术盟友",
-                "desc": "在算力矿场采集资源，通过 2 题招募试炼将至少 1 位盟友编入小队。",
+                "tag": _t(lang, "阵列扩编", "Recruitment"),
+                "title": _t(lang, "开采矿场并招募战术盟友", "Recruit a squadmate"),
+                "desc": _t(lang, "在算力矿场采集资源，通过 2 题招募试炼将至少 1 位盟友编入小队。", "Collect credits at a mine and answer both trial questions to recruit an ally."),
                 "current": min(len(state["unlocked_allies"]), 1),
                 "target": 1,
                 "completed": len(state["unlocked_allies"]) >= 1,
-                "reward": "解锁盟友协战技",
+                "reward": _t(lang, "解锁盟友协战技", "Unlock ally assist"),
             },
             {
                 "id": "q-axiom-overdrive",
-                "tag": "定理破盾",
-                "title": f"击破 {focus_ch['code']} 要塞防线",
-                "desc": "积蓄能量释放『定理超载』粉碎 Boss 护盾，占领当前星域。",
+                "tag": _t(lang, "定理破盾", "Shield Break"),
+                "title": _t(lang, f"击破 {focus_ch['code']} 要塞防线", f"Break through {focus_ch['code']}"),
+                "desc": _t(lang, "积蓄能量释放『定理超载』粉碎 Boss 护盾，占领当前星域。", "Build energy, then use Theorem Overdrive to break the boss’s shield and capture the sector."),
                 "current": min(captured_count, focus_ch["index"]),
                 "target": focus_ch["index"],
                 "completed": state["chapter_status"].get(focus_ch["id"]) == "captured",
-                "reward": "+90 算力 & 解锁新星域",
+                "reward": _t(lang, "+90 算力 & 解锁新星域", "90 credits and access to a new sector"),
             },
         ]
 
@@ -783,33 +960,33 @@ def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {
             "id": "q-arbiter-rifts",
-            "tag": "斩魔冲刺",
-            "title": "净化全部薄弱心魔裂隙",
-            "desc": "清除错题心魔可获双倍声望（逆熵审理），彻底堵住考前失分点。",
+            "tag": _t(lang, "斩魔冲刺", "Rift Hunt"),
+            "title": _t(lang, "净化全部薄弱心魔裂隙", "Close every weakness rift"),
+            "desc": _t(lang, "清除错题心魔可获双倍声望（逆熵审理），彻底堵住考前失分点。", "Revisit missed questions in the rifts. Each cleared rift earns double reputation."),
             "current": rifts_cleared,
             "target": min(rift_target, rifts_cleared + max(0, rifts_count)),
             "completed": rifts_count == 0 and rifts_cleared >= 2,
-            "reward": "双倍声望 +50 / 裂隙",
+            "reward": _t(lang, "双倍声望 +50 / 裂隙", "50 reputation per rift"),
         },
         {
             "id": "q-arbiter-lv3",
-            "tag": "考场满级",
-            "title": "将核心考点推至 Lv.3 满级",
-            "desc": "将至少 2 个高价值节点精修至 Lv.3 封顶，冲击考前满分掌控率。",
+            "tag": _t(lang, "考场满级", "Mastery"),
+            "title": _t(lang, "将核心考点推至 Lv.3 满级", "Master two nodes"),
+            "desc": _t(lang, "将至少 2 个高价值节点精修至 Lv.3 封顶，冲击考前满分掌控率。", "Train at least two nodes to Level 3."),
             "current": min(trained_lv3, 2),
             "target": 2,
             "completed": trained_lv3 >= 2,
-            "reward": "高连击暴击收割",
+            "reward": _t(lang, "高连击暴击收割", "Combo critical strikes"),
         },
         {
             "id": "q-arbiter-sweep",
-            "tag": "要塞肃清",
-            "title": f"速攻 {focus_ch['code']} 要塞或击退反扑",
-            "desc": "以连击 2+ 必暴击与『逆熵处决』穿透击杀 Boss，稳固已占领星域。",
+            "tag": _t(lang, "要塞肃清", "Fortress Sweep"),
+            "title": _t(lang, f"速攻 {focus_ch['code']} 要塞或击退反扑", f"Take the fortress in {focus_ch['code']} or repel an invasion"),
+            "desc": _t(lang, "以连击 2+ 必暴击与『逆熵处决』穿透击杀 Boss，稳固已占领星域。", "Build a combo of two for a critical hit. Use Entropy Execution to break through the boss’s defenses."),
             "current": captured_count,
             "target": max(1, min(2, len(state["chapters"]))),
             "completed": captured_count >= max(1, min(2, len(state["chapters"]))),
-            "reward": "+90 算力 & +60 声望",
+            "reward": _t(lang, "+90 算力 & +60 声望", "90 credits and 60 reputation"),
         },
     ]
 
@@ -858,9 +1035,10 @@ def train_node(
 
     # Mode A: Answer-based drill training
     if choice_index is not None:
-        q = _find_question(nd, question_id)
+        q = _find_question(nd, question_id, _eff_lang(state))
         if not (0 <= choice_index < len(q["options"])):
-            raise NoesisError(422, "选项索引超出范围（0..3）。")
+            raise NoesisError(422, _t(_eff_lang(state), "选项索引超出范围（0..3）。", "Choose an option from 0 to 3."))
+        state["last_answer"] = {"node_id": nd["id"], "question_id": q["id"]}
         prog["attempts"] += 1
         state["stats_log"]["total_answers"] += 1
         correct = choice_index == q["correct"]
@@ -911,12 +1089,12 @@ def train_node(
             "new_mastery": 3,
             "at_cap": True,
             "credits_spent": 0,
-            "message": "该节点已达 Lv.3 精通上限（防数值崩坏封顶）。",
+            "message": _t(_eff_lang(state), "该节点已达 Lv.3 精通上限（防数值崩坏封顶）。", "This node has reached Level 3, the highest mastery level."),
         }
 
     cost = 0 if (old_mastery == 0 and prog["comprehended"]) else 20
     if state["credits"] < cost:
-        raise NoesisError(400, f"算力点不足，直接演练需要 {cost} 算力（当前 {state['credits']}），可先答对题目或开采算力矿场。")
+        raise NoesisError(400, _t(_eff_lang(state), f"算力点不足，直接演练需要 {cost} 算力（当前 {state['credits']}），可先答对题目或开采算力矿场。", f"Training costs {cost} credits. You have {state['credits']}. Earn credits by answering questions or visiting a mine."))
     state["credits"] -= cost
     prog["comprehended"] = True
     prog["mastery"] = min(3, old_mastery + 1)
@@ -943,7 +1121,7 @@ def mine_node(
     ch, nd = _find_chapter_and_node(state, chapter_id, node_id)
     _ensure_node_unlocked(state, ch, nd)
     if nd["role"] != "mine":
-        raise NoesisError(400, f"节点「{nd['name']}」不是算力矿场（当前类型：{nd['role']}）。")
+        raise NoesisError(400, _t(_eff_lang(state), "请前往算力矿场开采资源。", f"Choose a mine to collect credits. The selected node is a {nd['role']}."))
 
     prog = state["node_progress"][node_id]
     mastery = int(prog["mastery"])
@@ -952,9 +1130,10 @@ def mine_node(
     correct_index: int | None = None
 
     if choice_index is not None:
-        q = _find_question(nd, question_id)
+        q = _find_question(nd, question_id, _eff_lang(state))
         if not (0 <= choice_index < len(q["options"])):
-            raise NoesisError(422, "选项索引超出范围（0..3）。")
+            raise NoesisError(422, _t(_eff_lang(state), "选项索引超出范围（0..3）。", "Choose an option from 0 to 3."))
+        state["last_answer"] = {"node_id": nd["id"], "question_id": q["id"]}
         prog["attempts"] += 1
         state["stats_log"]["total_answers"] += 1
         correct = choice_index == q["correct"]
@@ -1008,15 +1187,16 @@ def clear_rift(
     if target_idx is None and rift_id is None and node_id is None and rifts:
         target_idx = 0
     if target_idx is None:
-        raise NoesisError(404, "找不到指定的薄弱心魔裂隙。")
+        raise NoesisError(404, _t(_eff_lang(state), "找不到指定的薄弱心魔裂隙。", "That weakness rift could not be found."))
 
     rift = rifts[target_idx]
     ch, nd = _find_chapter_and_node(state, rift["chapter_id"], rift["node_id"])
-    q = _find_question(nd, question_id or rift["question_id"])
+    q = _find_question(nd, question_id or rift["question_id"], _eff_lang(state))
 
     if choice_index is not None:
         if not (0 <= choice_index < len(q["options"])):
-            raise NoesisError(422, "选项索引超出范围（0..3）。")
+            raise NoesisError(422, _t(_eff_lang(state), "选项索引超出范围（0..3）。", "Choose an option from 0 to 3."))
+        state["last_answer"] = {"node_id": nd["id"], "question_id": q["id"]}
         state["node_progress"][nd["id"]]["attempts"] += 1
         state["stats_log"]["total_answers"] += 1
         if choice_index != q["correct"]:
@@ -1061,23 +1241,23 @@ def clear_rift(
 
 
 def recruit_ally(state: dict[str, Any], ally_id: str, answers: list[int] | None = None) -> dict[str, Any]:
-    ally = ALLIES.get(ally_id)
+    ally = localize_ally(ALLIES[ally_id], _eff_lang(state)) if ally_id in ALLIES else None
     if ally is None:
-        raise NoesisError(404, f"找不到可招募盟友：{ally_id}")
+        raise NoesisError(404, _t(_eff_lang(state), f"找不到可招募盟友：{ally_id}", f"Recruitable ally not found: {ally_id}"))
     if ally["faction_origin"] == state["faction_id"]:
-        raise NoesisError(400, f"「{ally['name']}」已是你当前阵营的指挥官，请选择中立或跨阵营客座盟友。")
+        raise NoesisError(400, _t(_eff_lang(state), f"「{ally['name']}」已是你当前阵营的指挥官，请选择中立或跨阵营客座盟友。", f"{ally['name']} already leads your faction. Choose a neutral ally or a commander from another faction."))
     if ally_id in state["unlocked_allies"]:
-        raise NoesisError(409, f"盟友「{ally['name']}」已在你的编队名单中。")
+        raise NoesisError(409, _t(_eff_lang(state), f"盟友「{ally['name']}」已在你的编队名单中。", f"{ally['name']} is already on your roster."))
 
     cost = int(ally["cost"])
     if state["credits"] < cost:
-        raise NoesisError(400, f"招募「{ally['name']}」需要 {cost} 算力（当前仅 {state['credits']}）。")
+        raise NoesisError(400, _t(_eff_lang(state), f"招募「{ally['name']}」需要 {cost} 算力（当前仅 {state['credits']}）。", f"Recruiting {ally['name']} costs {cost} credits. You have {state['credits']}."))
 
     trial_results: list[dict[str, Any]] = []
     if answers is not None:
         trial_qs = ally["trial_questions"]
         if len(answers) != len(trial_qs):
-            raise NoesisError(422, f"招募试炼需要提交 {len(trial_qs)} 道题的答案。")
+            raise NoesisError(422, _t(_eff_lang(state), f"招募试炼需要提交 {len(trial_qs)} 道题的答案。", f"Answer all {len(trial_qs)} recruitment questions."))
         all_passed = True
         for q, ans in zip(trial_qs, answers):
             state["stats_log"]["total_answers"] += 1
@@ -1099,7 +1279,7 @@ def recruit_ally(state: dict[str, Any], ally_id: str, answers: list[int] | None 
                 "ally_id": ally_id,
                 "credits_spent": 0,
                 "trial_results": trial_results,
-                "message": "招募试炼未全部通过，未扣除算力，请复盘解析后再次挑战！",
+                "message": _t(_eff_lang(state), "招募试炼未全部通过，未扣除算力，请复盘解析后再次挑战！", "Read the explanations and try the trial again. You keep all your credits."),
             }
 
     state["credits"] -= cost
@@ -1122,11 +1302,11 @@ def recruit_ally(state: dict[str, Any], ally_id: str, answers: list[int] | None 
 def equip_squad(state: dict[str, Any], ally_id: str | None) -> dict[str, Any]:
     if ally_id is not None:
         if ally_id not in ALLIES:
-            raise NoesisError(404, f"找不到盟友：{ally_id}")
+            raise NoesisError(404, _t(_eff_lang(state), f"找不到盟友：{ally_id}", f"Ally not found: {ally_id}"))
         if ally_id not in state["unlocked_allies"]:
-            raise NoesisError(400, f"尚未招募「{ALLIES[ally_id]['name']}」，无法编入出战小队。")
+            raise NoesisError(400, _t(_eff_lang(state), f"尚未招募「{ALLIES[ally_id]['name']}」，无法编入出战小队。", f"Recruit {localize_ally(ALLIES[ally_id], 'en')['name']} before adding them to your squad."))
         if ALLIES[ally_id]["faction_origin"] == state["faction_id"]:
-            raise NoesisError(400, "无法将当前阵营指挥官设为客座副官。")
+            raise NoesisError(400, _t(_eff_lang(state), "无法将当前阵营指挥官设为客座副官。", "Choose an ally from outside your faction to serve as a guest commander."))
     state["equipped_ally"] = ally_id
     return {
         "equipped_ally": ally_id,
@@ -1136,9 +1316,9 @@ def equip_squad(state: dict[str, Any], ally_id: str | None) -> dict[str, Any]:
 
 def switch_faction(state: dict[str, Any], faction_id: str) -> dict[str, Any]:
     if faction_id not in FACTIONS:
-        raise NoesisError(422, f"无效阵营 ID：{faction_id}")
+        raise NoesisError(422, _t(_eff_lang(state), f"无效阵营 ID：{faction_id}", f"Unknown faction: {faction_id}"))
     if state.get("active_battle") is not None:
-        raise NoesisError(409, "战斗进行中无法切换阵营，请先完成或撤退当前战斗。")
+        raise NoesisError(409, _t(_eff_lang(state), "战斗进行中无法切换阵营，请先完成或撤退当前战斗。", "Finish the battle or retreat before switching factions."))
 
     prev_faction = state["faction_id"]
     state["faction_id"] = faction_id
@@ -1168,7 +1348,7 @@ def switch_faction(state: dict[str, Any], faction_id: str) -> dict[str, Any]:
     return {
         "previous_faction": prev_faction,
         "faction_id": faction_id,
-        "faction": deepcopy(FACTIONS[faction_id]),
+        "faction": localize_faction(FACTIONS[faction_id], _eff_lang(state)),
     }
 
 
@@ -1176,81 +1356,42 @@ def switch_faction(state: dict[str, Any], faction_id: str) -> dict[str, Any]:
 # TACTICAL TURN-BASED BATTLE ENGINE
 # =============================================================================
 
-def _make_enemy_intent(turn: int, phase: int, is_boss: bool) -> dict[str, Any]:
-    """Deterministic tactical enemy intent telegraphing for transparent player counterplay."""
-    if is_boss:
-        if phase >= 2:
-            cycle = [
-                {
-                    "type": "heavy_strike",
-                    "label": "熵增重击 OVERLOAD",
-                    "dmg": 5,
-                    "desc": "二阶段暴走重击，造成 5 点高额伤害（推荐举盾防御抵消！）",
-                },
-                {
-                    "type": "disrupt",
-                    "label": "频谱干扰 DISRUPT",
-                    "dmg": 2,
-                    "desc": "造成 2 点干扰伤害并抽离 1 点战术能量",
-                },
-                {
-                    "type": "fortify",
-                    "label": "矩阵硬化 FORTIFY",
-                    "dmg": 0,
-                    "desc": "敌方为自身重构 3 点逻辑护盾",
-                },
-            ]
-            return cycle[(turn - 1) % len(cycle)]
-        cycle_p1 = [
-            {
-                "type": "normal_attack",
-                "label": "逻辑脉冲 PULSE",
-                "dmg": 2,
-                "desc": "发射标准逻辑脉冲，造成 2 点伤害",
-            },
-            {
-                "type": "heavy_strike",
-                "label": "重型斩击 HEAVY STRIKE",
-                "dmg": 4,
-                "desc": "蓄力重击，造成 4 点伤害（使用防御可获 4 护盾全额吸收！）",
-            },
-            {
-                "type": "fortify",
-                "label": "护盾重构 FORTIFY",
-                "dmg": 0,
-                "desc": "敌方加固防线，获得 3 点逻辑护盾",
-            },
-            {
-                "type": "disrupt",
-                "label": "熵能扰动 DISRUPT",
-                "dmg": 2,
-                "desc": "造成 2 点伤害并抽取 1 点战术能量",
-            },
-        ]
-        return cycle_p1[(turn - 1) % len(cycle_p1)]
+# The key identifies an attack across languages, including old saves made before key existed.
+_INTENTS = {
+    "overload": ("heavy_strike", 5, "熵增重击 OVERLOAD", "二阶段重击造成 5 点伤害。举盾可减伤。", "Overload", "A phase-two hit for 5 damage. Defend to absorb part of the impact."),
+    "spectrum": ("disrupt", 2, "频谱干扰 DISRUPT", "造成 2 点伤害并抽取 1 点能量。", "Spectrum Disruption", "Deals 2 damage and drains 1 energy."),
+    "matrix": ("fortify", 0, "矩阵硬化 FORTIFY", "敌方获得 3 点护盾。", "Matrix Fortification", "The enemy gains 3 shield."),
+    "pulse": ("normal_attack", 2, "逻辑脉冲 PULSE", "逻辑脉冲造成 2 点伤害。", "Logic Pulse", "A pulse deals 2 damage."),
+    "slash": ("heavy_strike", 4, "重型斩击 HEAVY STRIKE", "重击造成 4 点伤害。答对防御题可获得 4 点护盾。", "Heavy Strike", "A charged strike deals 4 damage. Defend with a correct answer to gain 4 shield."),
+    "fortify": ("fortify", 0, "护盾重构 FORTIFY", "敌方获得 3 点护盾。", "Rebuild Shield", "The enemy gains 3 shield."),
+    "disrupt": ("disrupt", 2, "熵能扰动 DISRUPT", "造成 2 点伤害并抽取 1 点能量。", "Energy Disruption", "Deals 2 damage and drains 1 energy."),
+    "beam": ("normal_attack", 2, "巡逻射线 BEAM", "哨兵射线造成 2 点伤害。", "Patrol Beam", "The sentinel fires a beam for 2 damage."),
+    "shield": ("fortify", 0, "屏障充能 SHIELD", "敌方获得 3 点护盾。", "Charge Barrier", "The enemy gains 3 shield."),
+    "burst": ("heavy_strike", 4, "聚焦重击 BURST", "聚焦攻击造成 4 点伤害。", "Focused Burst", "A focused attack deals 4 damage."),
+}
 
-    # Non-boss sentinel encounter
-    cycle_normal = [
-        {
-            "type": "normal_attack",
-            "label": "巡逻射线 BEAM",
-            "dmg": 2,
-            "desc": "标准哨兵射线，造成 2 点伤害",
-        },
-        {
-            "type": "fortify",
-            "label": "屏障充能 SHIELD",
-            "dmg": 0,
-            "desc": "敌方获得 3 点逻辑护盾",
-        },
-        {
-            "type": "heavy_strike",
-            "label": "聚焦重击 BURST",
-            "dmg": 4,
-            "desc": "高能聚焦攻击，造成 4 点伤害",
-        },
-    ]
-    return cycle_normal[(turn - 1) % len(cycle_normal)]
+
+def _intent(key: str, lang: str) -> dict[str, Any]:
+    action, damage, zh_label, zh_desc, en_label, en_desc = _INTENTS[key]
+    return {"key": key, "type": action, "dmg": damage,
+            "label": _t(lang, zh_label, en_label), "desc": _t(lang, zh_desc, en_desc)}
+
+
+def _localize_intent(intent: dict[str, Any], lang: str) -> dict[str, Any]:
+    key = intent.get("key")
+    if key not in _INTENTS:
+        key = next((key for key, entry in _INTENTS.items() if intent.get("label") in (entry[2], entry[4])), None)
+    return _intent(key, lang) if key else intent
+
+
+def _make_enemy_intent(turn: int, phase: int, is_boss: bool, lang: str = "zh") -> dict[str, Any]:
+    if not is_boss:
+        cycle = ("beam", "shield", "burst")
+    elif phase >= 2:
+        cycle = ("overload", "spectrum", "matrix")
+    else:
+        cycle = ("pulse", "slash", "fortify", "disrupt")
+    return _intent(cycle[(turn - 1) % len(cycle)], lang)
 
 
 def _build_question_pool(chapter: dict[str, Any], node: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
@@ -1292,6 +1433,24 @@ def _pick_wrong_index(question: dict[str, Any], already_eliminated: list[int]) -
     return None
 
 
+def _enemy_profile(ch: dict, node: dict, mode: str, is_boss: bool, lang: str) -> dict:
+    boss = localize_boss(BOSSES[ch["boss_id"]], lang)
+    enemy = {key: boss[key] for key in ("id", "name", "title", "portrait", "theme", "quote")}
+    if mode == "invasion":
+        enemy["name"] += _t(lang, " [逆袭体]", " [Invader]")
+    elif not is_boss:
+        enemy["name"] = _t(lang, f"{node['name']}守卫", f"{node['name']} Guard") + f" [{boss['id'].upper()}]"
+    return enemy
+
+
+def _insight_text(question: dict, node: dict, lang: str) -> str:
+    hint = question.get("hint") or ""
+    intuition = node["manual"].get("intuition") or ""
+    if not hint or not intuition:
+        return hint or intuition
+    return _t(lang, f"{hint}（直觉提示：{intuition}）", f"{hint} Study note: {intuition}")
+
+
 def start_battle(
     state: dict[str, Any],
     chapter_id: str,
@@ -1300,32 +1459,29 @@ def start_battle(
 ) -> dict[str, Any]:
     ch, nd = _find_chapter_and_node(state, chapter_id, node_id)
     if mode not in ("standard", "boss", "invasion"):
-        raise NoesisError(422, f"无效战斗模式：{mode}")
+        raise NoesisError(422, _t(_eff_lang(state), f"无效战斗模式：{mode}", f"Unknown battle mode: {mode}"))
     if mode == "invasion":
         if chapter_id not in state["rival_invasions"]:
-            raise NoesisError(409, f"章节 {chapter_id} 当前没有敌军反扑警报。")
+            raise NoesisError(409, _t(_eff_lang(state), f"章节 {chapter_id} 当前没有敌军反扑警报。", f"Sector {chapter_id} has no active invasion."))
     else:
         _ensure_node_unlocked(state, ch, nd)
 
     stats = compute_stats(state)
     is_boss = nd["role"] == "fortress" or mode in ("boss", "invasion")
-    boss_profile = deepcopy(BOSSES[ch["boss_id"]])
-
+    enemy = _enemy_profile(ch, nd, mode, is_boss, _eff_lang(state))
     if is_boss:
         enemy_max_hp = int(ch["boss_hp"])
         enemy_shield = 3 if ch["index"] >= 4 else 2
-        enemy_name = boss_profile["name"] if mode != "invasion" else f"{boss_profile['name']} [逆袭体]"
     else:
         enemy_max_hp = max(6, int(ch["boss_hp"]) - 4)
         enemy_shield = 1 if nd["role"] == "drill" else 0
-        enemy_name = f"{nd['name']}守卫 [{boss_profile['id'].upper()}]"
 
     # Lumina passive: 先知护盾（新知识点首战自带 3 点护盾）
     prog = state["node_progress"][node_id]
     initial_shield = 3 if (state["faction_id"] == "lumina" and prog["mastery"] == 0) else 0
 
     q_node, q = _pick_next_question(ch, nd, [])
-    intent = _make_enemy_intent(1, 1, is_boss)
+    intent = _make_enemy_intent(1, 1, is_boss, _eff_lang(state))
 
     battle: dict[str, Any] = {
         "battle_id": uuid4().hex[:12],
@@ -1334,14 +1490,7 @@ def start_battle(
         "chapter_id": chapter_id,
         "node_id": node_id,
         "is_boss": is_boss,
-        "enemy": {
-            "id": boss_profile["id"],
-            "name": enemy_name,
-            "title": boss_profile["title"],
-            "portrait": boss_profile["portrait"],
-            "theme": boss_profile["theme"],
-            "quote": boss_profile["quote"],
-        },
+        "enemy": enemy,
         "enemy_hp": enemy_max_hp,
         "enemy_max_hp": enemy_max_hp,
         "enemy_shield": enemy_shield,
@@ -1364,8 +1513,9 @@ def start_battle(
         "insight_used_this_turn": False,
         "insight_armed": False,
         "free_hint_used": False,
-        "passive_note": "先知护盾已激活（+3 护盾）" if initial_shield > 0 else None,
+        "passive_note": _t(_eff_lang(state), "先知护盾已激活（+3 护盾）", "Foresight Shield grants 3 shield.") if initial_shield > 0 else None,
     }
+    state["settled_battle"] = None
     state["active_battle"] = battle
     return sanitize_battle(state, battle)
 
@@ -1380,29 +1530,29 @@ def use_battle_insight(state: dict[str, Any], mode: str = "hint") -> dict[str, A
     """
     battle = state.get("active_battle")
     if not battle or battle["status"] != "ongoing":
-        raise NoesisError(409, "当前没有进行中的战斗。")
+        raise NoesisError(409, _t(_eff_lang(state), "当前没有进行中的战斗。", "There is no battle in progress."))
     if mode not in ("hint", "omni_insight"):
-        raise NoesisError(422, "mode 必须为 hint 或 omni_insight。")
+        raise NoesisError(422, _t(_eff_lang(state), "mode 必须为 hint 或 omni_insight。", "Use hint or omni_insight as the insight mode."))
 
     faction_id = state["faction_id"]
     q_ch, q_nd = _find_node_anywhere(state, battle["current_question_node_id"])
     _ = q_ch
-    q = _find_question(q_nd, battle["current_question_id"])
+    q = _find_question(q_nd, battle["current_question_id"], _eff_lang(state))
 
     cutin = None
     energy_spent = 0
 
     if mode == "omni_insight":
         if faction_id != "lumina":
-            raise NoesisError(400, "只有启明先驱（lumina）可发动『全知透视』预瞄终结技。")
+            raise NoesisError(400, _t(_eff_lang(state), "只有启明先驱（lumina）可发动『全知透视』预瞄终结技。", "Omni-Insight is available to the Lumina Vanguard."))
         if battle["insight_armed"]:
-            raise NoesisError(409, "本回合已激活『全知透视』，请直接作答。")
+            raise NoesisError(409, _t(_eff_lang(state), "本回合已激活『全知透视』，请直接作答。", "Omni-Insight is already active. Choose your answer."))
         if battle["energy"] < 2:
-            raise NoesisError(400, f"全知透视需要 2 点能量（当前仅 {battle['energy']}）。")
+            raise NoesisError(400, _t(_eff_lang(state), f"全知透视需要 2 点能量（当前仅 {battle['energy']}）。", f"Omni-Insight costs 2 energy. You have {battle['energy']}."))
         battle["energy"] -= 2
         energy_spent = 2
         battle["insight_armed"] = True
-        faction = FACTIONS["lumina"]
+        faction = localize_faction(FACTIONS["lumina"], _eff_lang(state))
         cutin = {
             "portrait": faction["portrait"],
             "en": faction["ultimate_en"],
@@ -1411,11 +1561,11 @@ def use_battle_insight(state: dict[str, Any], mode: str = "hint") -> dict[str, A
         }
     else:
         if battle["insight_used_this_turn"]:
-            raise NoesisError(409, "本回合已使用过洞察扫描，请直接选择答案。")
+            raise NoesisError(409, _t(_eff_lang(state), "本回合已使用过洞察扫描，请直接选择答案。", "You have already scanned this turn. Choose your answer."))
         is_free = faction_id == "lumina" and not battle["free_hint_used"]
         cost = 0 if is_free else 1
         if battle["energy"] < cost:
-            raise NoesisError(400, f"洞察扫描需要 {cost} 点能量（当前仅 {battle['energy']}）。")
+            raise NoesisError(400, _t(_eff_lang(state), f"洞察扫描需要 {cost} 点能量（当前仅 {battle['energy']}）。", f"The scan costs {cost} energy. You have {battle['energy']}."))
         battle["energy"] -= cost
         energy_spent = cost
         if is_free:
@@ -1425,9 +1575,7 @@ def use_battle_insight(state: dict[str, Any], mode: str = "hint") -> dict[str, A
     if wrong_idx is not None:
         battle["eliminated_indices"].append(wrong_idx)
     battle["insight_used_this_turn"] = True
-    hint_text = q.get("hint") or ""
-    intuition = q_nd["manual"].get("intuition") or ""
-    battle["insight_hint"] = f"{hint_text}（直觉提示：{intuition}）" if hint_text else intuition
+    battle["insight_hint"] = _insight_text(q, q_nd, _eff_lang(state))
 
     return {
         "mode": mode,
@@ -1449,19 +1597,19 @@ def resolve_battle_turn(
     """Execute one tactical battle turn and return rich multi-stage `turn_events` & updated battle."""
     battle = state.get("active_battle")
     if not battle or battle["status"] != "ongoing":
-        raise NoesisError(409, "当前没有进行中的战斗。")
+        raise NoesisError(409, _t(_eff_lang(state), "当前没有进行中的战斗。", "There is no battle in progress."))
     if action not in ("standard", "defend", "ultimate", "ally_assist"):
-        raise NoesisError(422, f"无效战术动作：{action}，可选 standard / defend / ultimate / ally_assist。")
+        raise NoesisError(422, _t(_eff_lang(state), f"无效战术动作：{action}，可选 standard / defend / ultimate / ally_assist。", f"Unknown action: {action}. Choose standard, defend, ultimate or ally_assist."))
 
     ch, target_nd = _find_chapter_and_node(state, battle["chapter_id"], battle["node_id"])
     _, q_nd = _find_node_anywhere(state, battle["current_question_node_id"])
-    q = _find_question(q_nd, battle["current_question_id"])
+    q = _find_question(q_nd, battle["current_question_id"], _eff_lang(state))
 
     if not (0 <= choice_index < len(q["options"])):
-        raise NoesisError(422, "选项索引超出范围（0..3）。")
+        raise NoesisError(422, _t(_eff_lang(state), "选项索引超出范围（0..3）。", "Choose an option from 0 to 3."))
 
     faction_id = state["faction_id"]
-    faction = FACTIONS[faction_id]
+    faction = localize_faction(FACTIONS[faction_id], _eff_lang(state))
     stats = compute_stats(state)
     pre_armed_lumina = bool(battle.get("insight_armed")) and faction_id == "lumina"
 
@@ -1471,14 +1619,14 @@ def resolve_battle_turn(
     # Validate resources BEFORE applying turn
     if effective_action == "ultimate" and not pre_armed_lumina:
         if battle["energy"] < 2:
-            raise NoesisError(400, f"阵营终结技需要 2 点能量（当前仅 {battle['energy']}）。")
+            raise NoesisError(400, _t(_eff_lang(state), f"阵营终结技需要 2 点能量（当前仅 {battle['energy']}）。", f"Your ultimate costs 2 energy. You have {battle['energy']}."))
     if effective_action == "ally_assist":
         if not state.get("equipped_ally"):
-            raise NoesisError(400, "尚未编入出战盟友，无法发动盟友协战。")
+            raise NoesisError(400, _t(_eff_lang(state), "尚未编入出战盟友，无法发动盟友协战。", "Equip an ally to use an assist."))
         if battle["ally_cooldown"] > 0:
-            raise NoesisError(409, f"盟友协战冷却中（还需 {battle['ally_cooldown']} 回合）。")
+            raise NoesisError(409, _t(_eff_lang(state), f"盟友协战冷却中（还需 {battle['ally_cooldown']} 回合）。", f"Ally assist is on cooldown for {battle['ally_cooldown']} more turns."))
         if battle["energy"] < 1:
-            raise NoesisError(400, f"盟友协战需要 1 点能量（当前仅 {battle['energy']}）。")
+            raise NoesisError(400, _t(_eff_lang(state), f"盟友协战需要 1 点能量（当前仅 {battle['energy']}）。", f"Ally assist costs 1 energy. You have {battle['energy']}."))
 
     # Spend active skill energy
     if effective_action == "ultimate" and not pre_armed_lumina:
@@ -1488,6 +1636,7 @@ def resolve_battle_turn(
         battle["ally_cooldown"] = 2
 
     is_correct = choice_index == int(q["correct"])
+    state["last_answer"] = {"node_id": q_nd["id"], "question_id": q["id"]}
     state["node_progress"][q_nd["id"]]["attempts"] += 1
     state["stats_log"]["total_answers"] += 1
 
@@ -1511,7 +1660,7 @@ def resolve_battle_turn(
         base_dmg = int(stats["atk"])
         passive_bonus = 0
         if faction_id == "axiom":
-            if q_nd["archetype"] in ("公式与定理型", "机制与流程型"):
+            if is_formula_or_mechanism(q_nd["archetype"]):
                 passive_bonus += 1
             battle["resonance"] += 1
             if battle["resonance"] >= 2:
@@ -1552,7 +1701,7 @@ def resolve_battle_turn(
                 total_dmg = int(stats["atk"]) + battle["combo"] * 2 + int(battle["player_shield"])
                 piercing = True
         elif effective_action == "ally_assist":
-            ally = ALLIES[state["equipped_ally"]]
+            ally = localize_ally(ALLIES[state["equipped_ally"]], _eff_lang(state))
             cutin = {
                 "portrait": ally["portrait"],
                 "en": ally["talent_en"],
@@ -1656,7 +1805,7 @@ def resolve_battle_turn(
             "stage": "phase_shift",
             "new_phase": 2,
             "boss_shield_gained": 3,
-            "banner": f"{battle['enemy']['name']} 进入二阶段暴走！展开 3 点逻辑壁垒！",
+            "banner": _t(_eff_lang(state), f"{battle['enemy']['name']} 进入二阶段暴走！展开 3 点逻辑壁垒！", f"{battle['enemy']['name']} enters phase two and gains 3 shield!"),
         })
 
     # Enemy intent execution (if enemy still alive)
@@ -1757,6 +1906,7 @@ def resolve_battle_turn(
             "node_id": target_nd["id"],
             "rewards": victory_rewards,
         }
+        state["settled_battle"] = battle
         state["active_battle"] = None
 
     elif battle["player_hp"] <= 0:
@@ -1773,6 +1923,7 @@ def resolve_battle_turn(
             "chapter_id": ch["id"],
             "node_id": target_nd["id"],
         }
+        state["settled_battle"] = battle
         state["active_battle"] = None
 
     else:
@@ -1787,9 +1938,9 @@ def resolve_battle_turn(
 
         # Next enemy intent (if phase just shifted to 2, enrage immediately with heavy_strike!)
         if phase_changed:
-            battle["enemy_intent"] = _make_enemy_intent(1, 2, battle["is_boss"])
+            battle["enemy_intent"] = _make_enemy_intent(1, 2, battle["is_boss"], _eff_lang(state))
         else:
-            battle["enemy_intent"] = _make_enemy_intent(battle["turn"], battle["enemy_phase"], battle["is_boss"])
+            battle["enemy_intent"] = _make_enemy_intent(battle["turn"], battle["enemy_phase"], battle["is_boss"], _eff_lang(state))
 
         next_nd, next_q = _pick_next_question(ch, target_nd, battle["asked_question_ids"])
         battle["current_question_id"] = next_q["id"]
@@ -1801,7 +1952,7 @@ def resolve_battle_turn(
             w_idx = _pick_wrong_index(next_q, [])
             if w_idx is not None:
                 battle["eliminated_indices"].append(w_idx)
-            battle["insight_hint"] = f"{next_q.get('hint', '')}（直觉：{next_nd['manual']['intuition']}）"
+            battle["insight_hint"] = _insight_text(next_q, next_nd, _eff_lang(state))
 
         final_snapshot = sanitize_battle(state, battle)
 
@@ -1835,7 +1986,7 @@ def resolve_battle_turn(
 def retreat_battle(state: dict[str, Any]) -> dict[str, Any]:
     battle = state.get("active_battle")
     if not battle:
-        raise NoesisError(409, "当前没有进行中的战斗可撤退。")
+        raise NoesisError(409, _t(_eff_lang(state), "当前没有进行中的战斗可撤退。", "There is no active battle to retreat from."))
     battle_id = battle["battle_id"]
     state["active_battle"] = None
     state["last_battle_summary"] = {
@@ -1850,7 +2001,7 @@ def retreat_battle(state: dict[str, Any]) -> dict[str, Any]:
 def sanitize_battle(state: dict[str, Any], battle: dict[str, Any]) -> dict[str, Any]:
     """Return frontend-safe battle view (without leaking current question's correct index)."""
     _, q_nd = _find_node_anywhere(state, battle["current_question_node_id"])
-    q = _find_question(q_nd, battle["current_question_id"])
+    q = _find_question(q_nd, battle["current_question_id"], _eff_lang(state))
     return {
         "battle_id": battle["battle_id"],
         "status": battle["status"],
@@ -1889,7 +2040,7 @@ def sanitize_battle(state: dict[str, Any], battle: dict[str, Any]) -> dict[str, 
 def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, Any]:
     """Build complete, frontend-ready JSON snapshot of the Noesis Matrix campaign."""
     stats = compute_stats(state)
-    faction = deepcopy(FACTIONS[state["faction_id"]])
+    faction = localize_faction(FACTIONS[state["faction_id"]], _eff_lang(state))
     progress = state["node_progress"]
     rifts_by_node: dict[str, list[str]] = {}
     for r in state["weakness_rifts"]:
@@ -1944,7 +2095,7 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
             "subtitle": ch["subtitle"],
             "discipline": ch["discipline"],
             "boss_id": ch["boss_id"],
-            "boss": deepcopy(BOSSES[ch["boss_id"]]),
+            "boss": localize_boss(BOSSES[ch["boss_id"]], _eff_lang(state)),
             "boss_hp": ch["boss_hp"],
             "pos3d": list(ch["pos3d"]),
             "prereq_chapters": list(ch["prereq_chapters"]),
@@ -1980,7 +2131,7 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
     roster_view: list[dict[str, Any]] = []
     unlocked_set = set(state["unlocked_allies"])
     for aid in ("sora", "orion", "vera", "cmd_lumina", "cmd_axiom", "cmd_arbiter"):
-        a = ALLIES[aid]
+        a = localize_ally(ALLIES[aid], _eff_lang(state))
         is_own_cmd = a["faction_origin"] == state["faction_id"]
         roster_view.append({
             "id": a["id"],
@@ -2010,8 +2161,16 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
         else None
     )
 
+    last_answer = None
+    if answer := state.get("last_answer"):
+        _, answered_node = _find_node_anywhere(state, answer["node_id"])
+        answered_question = _find_question(answered_node, answer["question_id"])
+        last_answer = {"question_id": answered_question["id"], "explanation": answered_question["explanation"]}
+
     return {
         "campaign_id": campaign_id,
+        "lang": _eff_lang(state),
+        "content_lang": normalize_lang(state.get("content_lang")),
         "faction_id": state["faction_id"],
         "faction": faction,
         "course_title": state["course_title"],
@@ -2029,6 +2188,7 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
         "rival_invasions": list(state["rival_invasions"]),
         "quests": compute_quests(state),
         "active_battle": active_battle_view,
+        "last_answer": last_answer,
         "last_battle_summary": deepcopy(state.get("last_battle_summary")),
         "stats_log": deepcopy(state["stats_log"]),
     }

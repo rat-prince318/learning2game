@@ -65,7 +65,8 @@ def _recommend(job, material_id, knowledge, prefs, available):
         else:
             recommendation = GameRecommendation(
                 recommended_type="matching", supported_types=available,
-                rationale="当前服务支持配对练习，可用讲义中的术语和释义建立对应关系。",
+                rationale=("Use matching practice to connect terms with their definitions." if prefs.question_language == "en"
+                           else "当前服务支持配对练习，可用讲义中的术语和释义建立对应关系。"),
                 warnings=[])
         if set(recommendation.supported_types) != set(available):
             raise OutputError("推荐结果与当前可用玩法不一致，请重试。")

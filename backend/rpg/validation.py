@@ -100,14 +100,15 @@ def select(knowledge, preferences: RPGPreferences, previous_report=None):
         raise RPGContentError("普通冒险需要三个有出处的知识点。请扩展范围、补充资料，或尝试配对练习。"
                               if minimum == 3 else "本轮复习范围缺少带证据的知识点，请重新选择资料。")
     warnings = []
+    en = preferences.question_language == "en"
     if len(selected) < preferences.challenge_count:
-        warnings.append(f"本轮按可用范围生成 {len(selected)} 道挑战。")
+        warnings.append(f"This round covers {len(selected)} available challenges." if en else f"本轮按可用范围生成 {len(selected)} 道挑战。")
     if preferences.scene_count > len(selected):
-        warnings.append(f"场景数已随题量调整为 {len(selected)}。")
+        warnings.append(f"This round has {len(selected)} stops to match the available challenges." if en else f"场景数已随题量调整为 {len(selected)}。")
     if not any(k.example or k.exam_question or (k.source_type in {"image", "mixed", "diagram", "visual"}) for k in selected):
-        warnings.append("资料主要提供定义，本轮以辨认和比较资料中的描述为主。")
+        warnings.append("This material mainly contains definitions. Compare the descriptions in each encounter." if en else "资料主要提供定义，本轮以辨认和比较资料中的描述为主。")
     if len(pool) < len(knowledge):
-        warnings.append("部分条目缺少清楚、可区分的来源，本轮已采用其余条目。")
+        warnings.append("Only entries with distinct source evidence were selected." if en else "部分条目缺少清楚、可区分的来源，本轮已采用其余条目。")
     return selected, warnings
 
 

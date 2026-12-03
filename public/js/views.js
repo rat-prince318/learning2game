@@ -1,5 +1,5 @@
 import { studyMarkup } from './study.js';
-import { msg } from './locale.js';
+import { getLocale, msg } from './locale.js';
 import { ui } from './studio-copy.js';
 import { displayText, h, escapeHtml, percent, sourceMarkup } from './utils.js';
 const $ = (id) => document.getElementById(id);
@@ -27,7 +27,20 @@ export function renderKnowledge(data) {
     )
     .join('');
 }
-export function renderPlan(plan, options, selected) {
+// The confirmed draft owns the teaching language. A switch before generation
+// keeps the selected concepts and updates the language sent to the author.
+export function planInCurrentLanguage(plan) {
+  const language = getLocale();
+  if (plan.question_language === language) return plan;
+  return {
+    ...plan,
+    question_language: language,
+    title: msg('课程投篮挑战', 'Course shooting challenge'),
+    rationale: msg('用选择的知识点制作本轮投篮题。', 'Build this round from your selected course concepts.'),
+  };
+}
+export function renderPlan(saved, options, selected) {
+  const plan = planInCurrentLanguage(saved);
   $('ready-panel').hidden = true;
   $('plan-panel').hidden = false;
   $('plan-title').innerHTML = studyMarkup(plan.title || ui('推荐练习方案'));

@@ -8,6 +8,7 @@ import pytest
 from matching_agent.llm import ModelMessage, ToolCall
 
 from backend import question_language
+from backend.course_metadata import is_course_metadata
 from backend.agent_adapter import AgentAdapter
 from backend.models import ExamQuestion, ExamWording, KnowledgeItem, UserPreferences
 from backend.rpg.battle_content import active_exam
@@ -57,6 +58,11 @@ def test_exam_language_in_matching_camp_tower_and_grounded_grading(exercises, la
     prefs = RPGPreferences(scene_count=1, challenge_count=3, question_language=lang)
     plan = service.plan_rpg(exercises, prefs)
     game = service.generate_rpg(exercises, plan)
+    scene = game.scenes[0]
+    for line in (plan.title, plan.rationale, *plan.learning_objectives, *plan.warnings,
+                 scene.name, scene.description, scene.npc.name, *scene.npc.dialogue, scene.quest.title,
+                 scene.quest.objective, scene.quest.reward.item.name, game.rules):
+        assert question_language.accepts(line, lang), line
     table = {item.knowledge_id: getattr(item.exam_question, lang) for item in exercises}
     questions = game.scenes[0].challenges
     for q in questions:
@@ -134,3 +140,9 @@ def test_offline_without_translation_pack_keeps_no_foreign_question(monkeypatch,
         asyncio.run(question_language.localized_items([item], "zh"))
     assert not question_language.accepts("The average speed of the moving cart.", "zh")
     assert question_language.accepts(item.definition, "en")
+
+
+def test_slide_recap_labels_are_filtered_without_dropping_subjects():
+    for label in ("Recap:", "Live demo", "上节课回顾", "课堂回顾"):
+        assert is_course_metadata(label)
+    assert not is_course_metadata("Recapitulation theory")

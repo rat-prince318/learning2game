@@ -52,6 +52,18 @@ def plan_schema(scene_count):
 
 def make_plan(preferences, selected, recipe):
     draft = offline.local_plan(preferences, selected)
+    if preferences.question_language == "en":
+        arcs = {"missing_pages": "The Missing Pages", "handover": "The Last Handover", "opening": "Opening Day"}
+        beats = {"recover": "Return the missing records to the desk.", "compare": "Check the disputed entries against their sources.",
+                 "route": "Deliver each work order to the right keeper.", "restore": "Find the labels for the missing page.",
+                 "deliver": "Send the verified records to the next stop."}
+        lenses = {"recall": "Match each entry to its label.", "compare": "Compare the competing labels and explain your choice.",
+                  "trace": "Trace the clues back to the source."}
+        draft.title = f"{draft.title}: {arcs[recipe.arc]}"
+        draft.rationale = f"{lenses[recipe.lens]} {offline.GOALS_EN[preferences.goal]}."
+        for i, outline in enumerate(draft.scenes, 1):
+            outline.objective = beats[getattr(recipe, f"scene_{i}")]
+        return draft
     draft.title = f"{offline.THEMES[preferences.theme][0]}：{ARCS[recipe.arc]}"
     draft.rationale = f"玩家将{LENSES[recipe.lens]}，在各站完成登记与交接。本轮练习针对{offline.GOALS[preferences.goal]}。"
     for i, outline in enumerate(draft.scenes, 1):
@@ -195,6 +207,9 @@ def make_game(recipe, pool, plan, previous):
             if companion:
                 companions[kid] = companion
             questions.append(q)
+        if plan.question_language == "en":
+            scenes.append(offline.english_scene(plan, outline, i, questions))
+            continue
         intro = ("我先把待核对的记录交给你。你可以逐条查看线索，需要时领取提示。"
                  if plan.learner_level == "beginner" else "交接台已经备好，请独立复核这一批记录。")
         scenes.append(prompts.SceneDraft(description=f"{title}的第 {i} 批记录抵达{outline.name}。{outline.objective}",
@@ -225,9 +240,11 @@ def make_game(recipe, pool, plan, previous):
                 challenge.explanation = note
     if any(q.knowledge_id in seen and _decision_text(q.prompt) == _decision_text(seen[q.knowledge_id].prompt)
            for scene in game.scenes for q in scene.challenges):
-        warning = "部分知识点沿用上轮的判断线索，可以再次对照原资料复核。"
+        warning = ("Some concepts reuse earlier clues. Check them against the original material."
+                   if plan.question_language == "en" else "部分知识点沿用上轮的判断线索，可以再次对照原资料复核。")
         if warning not in game.warnings:
             game.warnings.append(warning)
     if plan.difficulty == "hard" and len(companions) < plan.challenge_count:
-        game.warnings.append("部分记录适合单条线索判断，相应题目采用一张工单。")
+        game.warnings.append("Some questions use one record because a single clue is sufficient."
+                             if plan.question_language == "en" else "部分记录适合单条线索判断，相应题目采用一张工单。")
     return game

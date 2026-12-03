@@ -38,6 +38,7 @@ function syncPreferences() {
 }
 function sync() {
   const active = Boolean(document.fullscreenElement);
+  document.querySelector('#game-chrome').setAttribute('aria-label', msg('游戏操作', 'Game controls'));
   menu.textContent = menuOpen() ? msg('收起菜单', 'Close menu') : msg('菜单', 'Menu');
   menu.setAttribute('aria-expanded', String(menuOpen()));
   full.textContent = active ? msg('退出全屏', 'Exit fullscreen') : msg('全屏', 'Fullscreen');

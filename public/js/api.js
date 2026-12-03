@@ -1,5 +1,5 @@
 import { msg } from './locale.js';
-import { ui } from './studio-copy.js';
+import { serviceMessage, ui } from './studio-copy.js';
 export const JOB_LABELS = {
   queued: '任务排队中',
   uploading: '正在上传',
@@ -51,7 +51,7 @@ export class ApiClient {
       if (!response.ok)
         throw new ApiError(
           'HTTP_ERROR',
-          ui(data?.error?.message) ||
+          serviceMessage(data?.error?.message) ||
             msg(
               `请求返回 ${response.status}。请检查输入后重试。`,
               `Request failed (${response.status}). Check your input and try again.`,
@@ -76,7 +76,7 @@ export class ApiClient {
       const job = await this.request('/jobs/' + id(jobId));
       onProgress(job);
       if (job.status === 'failed')
-        throw new ApiError('JOB_FAILED', ui(job.error) || ui('处理失败，请重试。'));
+        throw new ApiError('JOB_FAILED', serviceMessage(job.error) || ui('处理失败，请重试。'));
       if (['completed', 'awaiting_confirmation'].includes(job.status)) return job;
       if (!(job.status in JOB_LABELS))
         throw new ApiError('BAD_RESPONSE', ui('服务返回了未知的处理状态。'));

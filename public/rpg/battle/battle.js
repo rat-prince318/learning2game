@@ -107,6 +107,9 @@ export function mountBattle(container, { sessionId, controller: suppliedControll
   }
 
   function render() {
+    if (standalone) {
+      container.ownerDocument.title = msg('烟柳渡首领战 | Learning2Game', 'Willow Ferry Boss Battle | Learning2Game');
+    }
     root.dataset.battlePhase = view?.phase || (controller ? 'loading' : 'ready');
     root.dataset.battleRevision = view?.revision ?? '';
     find('.bf-location').innerHTML = heading(view);

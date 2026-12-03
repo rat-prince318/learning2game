@@ -11,6 +11,7 @@ const applyLanguage = () => {
   if (globalThis.document) document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
 };
 export const getLocale = () => locale;
+export const hasLocalePreference = () => ['zh', 'en'].includes(stored());
 export const msg = (zh, en) => (locale === 'en' ? en : zh);
 export function setLocale(value) {
   if (value !== 'zh' && value !== 'en') return;

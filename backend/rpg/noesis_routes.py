@@ -21,7 +21,12 @@ class _NoesisBody(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class LanguageRequest(_NoesisBody):
+    lang: Literal["zh", "en"]
+
+
 class CreateCampaignRequest(_NoesisBody):
+    lang: Literal["zh", "en"] = "zh"
     faction_id: Literal["lumina", "axiom", "arbiter"] = "lumina"
     course_source: Literal["builtin", "uploaded"] = "builtin"
     material_ids: list[str] | None = None
@@ -75,13 +80,13 @@ class SwitchFactionRequest(_NoesisBody):
     faction_id: Literal["lumina", "axiom", "arbiter"]
 
 
-def _load_campaign(conn: Connection, campaign_id: str) -> dict:
+def _load_campaign(conn: Connection, campaign_id: str, lang: str = "zh") -> dict:
     row = conn.execute(
         "SELECT id, faction_id, course_title, state_json FROM noesis_campaigns WHERE id=?",
         (campaign_id,),
     ).fetchone()
     if row is None:
-        raise HTTPException(404, f"找不到智域矩阵战役：{campaign_id}")
+        raise HTTPException(404, f"Campaign not found: {campaign_id}" if lang == "en" else f"找不到智域矩阵战役：{campaign_id}")
     return json.loads(row["state_json"])
 
 
@@ -106,9 +111,9 @@ def _translate_error(exc: noesis_engine.NoesisError) -> HTTPException:
 
 
 @router.get("/catalog")
-def get_catalog():
+def get_catalog(lang: Literal["zh", "en"] = "zh"):
     """Return static Noesis Matrix catalog: 3 factions, 6 allies, 3 bosses, and 6-chapter built-in overview."""
-    return noesis_catalog.get_catalog_payload()
+    return noesis_catalog.get_catalog_payload(lang)
 
 
 @router.post("/ingest", status_code=202)
@@ -117,21 +122,22 @@ async def ingest_course_files(
     files: list[UploadFile] = File(...),
     faction_id: Literal["lumina", "axiom", "arbiter"] = Form("lumina"),
     course_title: str | None = Form(None),
+    lang: Literal["zh", "en"] = Form("zh"),
 ):
     """Upload arbitrary course documents (PDF/PPTX/DOCX/TXT/MD/PNG/JPG) and launch LLM ingestion with live progress."""
     if not files or len(files) > 10:
-        raise HTTPException(422, "请上传 1 至 10 份课程资料文件。")
+        raise HTTPException(422, "Upload between 1 and 10 course files." if lang == "en" else "请上传 1 至 10 份课程资料文件。")
     payload: list[tuple[str, bytes]] = []
     for up in files:
         name = PureWindowsPath(up.filename or "course.txt").name
         suffix = Path(name).suffix.lower()
         if suffix not in noesis_ingest.SUPPORTED_SUFFIXES:
-            raise HTTPException(415, f"文件《{name}》格式不支持（支持 PDF、PPTX、DOCX、TXT、MD、PNG、JPG）。")
+            raise HTTPException(415, f"Unsupported file type for {name}. Use PDF, PPTX, DOCX, TXT, MD, PNG or JPG." if lang == "en" else f"文件《{name}》格式不支持（支持 PDF、PPTX、DOCX、TXT、MD、PNG、JPG）。")
         raw = await up.read()
         if not raw:
-            raise HTTPException(422, f"文件《{name}》为空。")
+            raise HTTPException(422, f"{name} is empty." if lang == "en" else f"文件《{name}》为空。")
         if len(raw) > noesis_ingest.MAX_UPLOAD_FILE_BYTES:
-            raise HTTPException(413, f"文件《{name}》超过单文件 96MB 上限。")
+            raise HTTPException(413, f"{name} exceeds the 96 MB limit per file." if lang == "en" else f"文件《{name}》超过单文件 96MB 上限。")
         payload.append((name, raw))
 
     job_id = noesis_ingest.start_ingest_job(
@@ -139,40 +145,44 @@ async def ingest_course_files(
         files_payload=payload,
         faction_id=faction_id,
         course_title=course_title,
+        lang=lang,
     )
     return noesis_ingest.get_ingest_job(job_id)
 
 
 @router.get("/ingest/{job_id}")
-def poll_ingest_job(job_id: str):
+def poll_ingest_job(job_id: str, lang: Literal["zh", "en"] | None = None):
     """Poll real-time 0..100% progress, stage detail, and completed campaign payload."""
-    job = noesis_ingest.get_ingest_job(job_id)
+    job = noesis_ingest.get_ingest_job(job_id, lang=lang)
     if job is None:
-        raise HTTPException(404, f"找不到导入任务：{job_id}")
+        raise HTTPException(404, f"Import job not found: {job_id}" if lang == "en" else f"找不到导入任务：{job_id}")
     return job
 
 
 @router.post("/campaigns", status_code=201)
 def create_campaign(body: CreateCampaignRequest, request: Request):
     """Create a new Noesis Matrix campaign from the built-in 36-node AIE1903 course or uploaded materials."""
-    with connection(request.app, write=True) as conn:
-        try:
-            if body.course_source == "uploaded":
+    try:
+        if body.course_source == "uploaded":
+            with connection(request.app) as conn:
                 state = noesis_engine.build_campaign_from_materials(
                     conn,
                     material_ids=body.material_ids or [],
+                    lang=body.lang,
                     faction_id=body.faction_id,
                     course_title=body.course_title,
                 )
-            else:
-                state = noesis_engine.create_campaign(
-                    faction_id=body.faction_id,
-                    course_title=body.course_title,
-                    course_source="builtin",
-                )
-        except noesis_engine.NoesisError as exc:
-            raise _translate_error(exc) from None
+        else:
+            state = noesis_engine.create_campaign(
+                faction_id=body.faction_id,
+                course_title=body.course_title,
+                course_source="builtin",
+                content_lang=body.lang,
+            )
+    except noesis_engine.NoesisError as exc:
+        raise _translate_error(exc) from None
 
+    with connection(request.app, write=True) as conn:
         campaign_id = f"nm-{uuid4().hex[:12]}"
         conn.execute(
             """INSERT INTO noesis_campaigns(id, faction_id, course_title, state_json)
@@ -183,11 +193,24 @@ def create_campaign(body: CreateCampaignRequest, request: Request):
 
 
 @router.get("/campaigns/{campaign_id}")
-def get_campaign(campaign_id: str, request: Request):
+def get_campaign(campaign_id: str, request: Request, lang: Literal["zh", "en"] = "zh"):
     """Read current full campaign snapshot."""
     with connection(request.app) as conn:
-        state = _load_campaign(conn, campaign_id)
+        state = _load_campaign(conn, campaign_id, lang)
         return noesis_engine.build_campaign_view(campaign_id, state)
+
+
+@router.post("/campaigns/{campaign_id}/language")
+def set_campaign_language(campaign_id: str, body: LanguageRequest, request: Request):
+    """Switch the campaign language in place, including an ongoing battle."""
+    with connection(request.app, write=True) as conn:
+        state = _load_campaign(conn, campaign_id, body.lang)
+        noesis_engine.switch_language(state, body.lang)
+        _save_campaign(conn, campaign_id, state)
+        view = noesis_engine.build_campaign_view(campaign_id, state)
+        settled = state.get("settled_battle")
+        view["settled_battle"] = noesis_engine.sanitize_battle(state, settled) if settled else None
+        return view
 
 
 @router.post("/campaigns/{campaign_id}/comprehend")

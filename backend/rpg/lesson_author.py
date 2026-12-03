@@ -14,7 +14,7 @@ from ..question_language import accepts
 from .formula_check import verify_rendering
 from .models import Explanation, LessonExercise, RPGGenerationResult, TermText
 from .lesson_text import IMAGE, checked_text, math_ok, reusable_exam
-from .offline import THEMES, assemble_game
+from .offline import assemble_game, theme_copy
 from .prompts import GameDraft, QuestionDraft, SceneDraft
 from .validation import RPGContentError, check_game, eligible, key
 
@@ -357,7 +357,7 @@ async def generate(client, knowledge, plan, previous):
 
 
 def _publication(units, pool, plan, previous):
-    _, _, npc, book, _ = THEMES[plan.theme]
+    _, _, npc, book, _ = theme_copy(plan)
     scenes = []
     for outline in plan.scene_outlines:
         questions = []
