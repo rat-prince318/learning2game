@@ -133,6 +133,15 @@ const english = new Map(
     取消: 'Cancel',
     确认: 'Confirm',
     '进入远征 RPG': 'Play expedition RPG',
+    '智域矩阵 RPG': 'Noesis Matrix RPG',
+    '灯路远征 RPG': 'Lantern Road RPG',
+    '灯路远征(旧版)': 'Lantern Road RPG',
+    球场菜单: 'Court menu',
+    投篮操作: 'Shooting controls',
+    '当前球场使用旧版篮板。请更新服务并重新打开球场，既有成绩保存在学习报告中。':
+      'This court uses an older set of backboards. Update the service and reopen the court. Saved results are available in the learning report.',
+    '这组题目的篮板数据有误。请重新生成球场。':
+      'The backboards for this lesson are incomplete. Generate the court again.',
     入门: 'Beginner',
     有基础: 'Some experience',
     辨析概念: 'Distinguish concepts',
@@ -314,6 +323,25 @@ const servicePhrases = {
   '请从上传这份资料的浏览器删除记录。': 'Delete this record from the browser used for the upload.',
   '资料处理正在进行，请在任务结束后删除。':
     'Wait for processing to finish before deleting the material.',
+  '当前服务提供配对练习。请启用支持 RPG 的服务配置。':
+    'This server is running matching practice only. Enable a live RPG model service.',
+  '请选择含学科内容的正文、例题或讲义页。':
+    'Choose pages containing course concepts, worked examples, or lecture prose.',
+  '请为这份资料选择互异且有出处的知识点。':
+    'Choose distinct, source-backed concepts from this material.',
+  '一场远征最多八卷。请缩小知识范围，或调高每卷题量。':
+    'An expedition holds up to eight volumes. Narrow your scope or increase concepts per volume.',
+  '常规 RPG 需要至少三个有出处的知识点。请扩大范围、补充资料或选择配对练习。':
+    'Standard RPG quests need at least three sourced concepts. Expand your scope or add material.',
+  '课程资料已移除或还在解析中。':
+    'The course material was removed or is still being analyzed.',
+  '找不到这次远征。': 'This expedition save could not be found.',
+  '卡片校验需要更清楚的证据，请调整知识点或改用另一段资料。':
+    'Card validation needs clearer source evidence. Adjust the selected concepts or try another passage.',
+  '生成的卡片混入了其他语言的说明，请重新生成。':
+    'Generated cards mixed languages. Please generate the round again.',
+  '模型未完成必需的工具调用。':
+    'The model did not complete the required tool call. Please retry.',
 };
 for (const [zh, en] of Object.entries(servicePhrases)) english.set(zh, en);
 for (const n of [2, 4, 6, 8, 12]) english.set(n + ' 对', n + ' pairs');
