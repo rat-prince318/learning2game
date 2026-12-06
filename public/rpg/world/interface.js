@@ -49,7 +49,7 @@ export function header(page, view, sound) {
 }
 export function title(hasSave) {
   return `<section class="lr-title"><div class="lr-sparks" aria-hidden="true"></div><div class="lr-titlecopy"><div class="lr-kicker">${msg('灰冠战役', 'The Ashcrown Campaign')}</div>
- <h1>${msg('灯路远征', 'The Lantern<br>Road')}</h1><p>${msg('一艘灵船逆流靠岸。船舱里，失踪的斥候敲响了只有你听得懂的暗号。', 'A ghost ship draws alongside the pier. From below deck, a missing scout taps a code only you would know.')}</p>
+ <h1>${msg('灯路远征', 'The Lantern<br>Road')}</h1><p>${msg('你来烟柳渡接妹妹赤翎。她的马还拴在岸边，军船却已经离了埠头。船底传来三长一短的敲击声，那是你们俩的暗号。', 'You came to Willow Ferry to meet your sister Kestrel. Her horse is still tied to the bank, while the warship has already pushed off. Three long knocks and one short sound through the hull. That’s her signal.')}</p>
  <div class="lr-actions">${hasSave ? button('resume', msg('继续旅程', 'Continue journey') + '　→', 'lr-gold') : ''}${button('setup', msg('启程', 'New journey') + '　→', hasSave ? 'lr-glass' : 'lr-gold')}${button('title-atlas', msg('翻开地图', 'Open the atlas'), 'lr-glass')}</div></div>
  <a class="lr-studio" href="/">← ${msg('课程工坊', 'Learning studio')}</a></section>`;
 }
@@ -395,27 +395,27 @@ export function epilogue(v, report) {
   const homeLetter = full
     ? seals === 8
       ? msg(
-          '晚饭时，八位守站人各自点亮一盏灯。河面上能数出八道倒影。有人把你的空信袋挂在门边，等明天的新信。',
-          'At supper eight keepers light their own lamps. Eight reflections lie across the river. Your empty satchel hangs by the door, ready for tomorrow’s mail.',
+          '傍晚开饭时，八处驿站各自点亮了灯。河面上拉出八条晃悠悠的亮影。你那只空信袋挂在门钩上，等着明天头班的新信。',
+          'At supper, all eight posts light their own lamps and lay eight wavering reflections across the water. Your empty satchel hangs on the door peg, ready for tomorrow’s mail.',
         )
       : msg(
-          '邮船赶上了早潮。那些来不及亲手修整的站点，已由返程的守灯人接班。',
-          'The mail boat catches the morning tide. Returning keepers take the remaining signal repairs on their own watches.',
+          '邮船刚好赶上早潮。路上来不及亲手修完的几座驿站，返程的守灯人已经顺道接过去了。',
+          'The mail boat catches the morning tide. Whatever signal repairs you had to leave behind, the returning keepers picked up on their own rounds.',
         )
     : msg(
-        '你把本站的平安信交给下一班邮船。船离了岸，留给你的回执上盖着这一程最后一枚邮戳。',
-        'You pass the letters to the next mail boat. As it casts off, the stationmaster stamps the receipt that closes this stretch of your journey.',
+        '你把这一站的平安信交给下一班邮船。船刚撑离石阶，站长啪地一声在你回执上盖下了最后一枚邮戳。',
+        'You hand the station’s mail pouch to the next boat. As it pushes off the steps, the stationmaster stamps the receipt that closes out this leg.',
       );
   const short = !v.eight_chapters && !full;
   const retreated = v.phase === 'retreated';
-  const heading = retreated ? msg('队伍回到了营地', 'Back at camp')
+  const heading = retreated ? msg('队伍退回营地', 'Back at camp')
     : short ? msg('这段驿路走完了', 'The end of this route')
     : v.campaign_story ? msg('日轨天台，战毕', 'Victory at the Sun Orrery') : msg('八灯归航', 'Eight lights home');
-  const copy = retreated ? msg('这一趟的战斗记录保存在手记里。', 'Your field journal holds the record of this trip.')
-    : short ? msg('这份旧存档共有 ' + v.chapter_count + ' 关。你可以带着同一份资料从烟柳渡出发，走完八章主线。', 'This earlier save contains ' + v.chapter_count + ' stages. Take the same course back to Willow Ferry to begin the eight-chapter campaign.')
+  const copy = retreated ? msg('这趟交手的经过都记在手记里了。', 'Your field journal holds the record of this trip.')
+    : short ? msg('这份旧存档共有 ' + v.chapter_count + ' 关。带着同一份资料回烟柳渡，就能从头走完八章主线。', 'This earlier save holds ' + v.chapter_count + ' stages. Bring the same course back to Willow Ferry to run all eight chapters.')
     : !v.campaign_story ? homeLetter
-    : v.story_ending ? msg('斥候从天台下山报捷。翻开手记，可以逐站重读你给他们的命令。', 'The scouts leave the orrery with news of victory. Your journal holds the orders you gave at each station.')
-    : msg('灰冠断成两截。赤翎收起弩，等你决定下一步往哪走。', 'The crown lies in two pieces. The bow captain lowers her crossbow and waits for your orders.');
+    : v.story_ending ? msg('斥候已经跑下天台去报捷了。翻开手记，你沿途下过的每道命令都还留着底。', 'Scouts are already running downhill with news of the win. Open your journal to reread every order you gave along the road.')
+    : msg('黑铁冠磕断成两截滚在地上。赤翎收起弩，擦了把汗等你拿下一步的主意。', 'The iron crown lies cracked in two on the stone. Kestrel lowers her crossbow, wipes her brow, and waits for your word.');
   return `<section class="lr-sheet lr-ending" style="--land:url('${asset(last.id)}')"><div class="lr-kicker">${line(last.name)}</div><h1>${heading}</h1><p>${copy}</p>
  <p>${progressText(v)}　　${msg('收集信物', 'Signals found')} ${seals} / ${v.map.length}</p>
  ${report ? `<p>${msg('战斗答对', 'Correct in battle')} ${report.combat_correct} / ${report.combat_attempts}　　${msg('营地修习次数', 'Camp recoveries')} ${report.sidequests_completed}</p>` : ''}

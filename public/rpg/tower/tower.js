@@ -16,7 +16,7 @@ function project(view) {
   const chapter = {scene_id:battle.stage.scene_id, name:battle.stage.name, objective:battle.stage.objective,
     status:phase === 'victory' ? 'cleared' : 'active', boss:true};
   return {...view, mode:'tower', floor:tower.floor, phase, battle, player:battle.player,
-    game_id:battle.game_id, narrative:phase === 'victory' ? msg('守卫让开了道路，通往上层的星梯亮起。','The guardian yields. The stair to the next floor lights up.') : battle.stage.objective, region_index:0, scene_index:0, chapter_count:1,
+    game_id:battle.game_id, narrative:phase === 'victory' ? msg('守卫收手退开，通往上一层的石阶亮了起来。','The guardian steps aside, and the stairs to the next floor light up.') : battle.stage.objective, region_index:0, scene_index:0, chapter_count:1,
     cleared_chapters:Number(phase === 'victory'), map:[{region_id:tower.region_id, name:towerTitle(),
       course_title:battle.title, chapters:[chapter]}], rewards:[], routes:[]};
 }
@@ -50,8 +50,8 @@ export function mountTower(container, options) {
       <div class="ex-stars" aria-hidden="true"></div>
       <div class="ex-spire-body"><p class="ex-eyebrow">${msg('支线 / 星台','Side journey / Observatory')}</p>
       <h2>${towerTitle()}</h2>
-      <p>${msg('每一层由随身讲义重排。认出一道符印，再联结两条线索，最终把三份证据归入同一组星轨。',
-      'Each floor recombines your course notes. Recognize a sigil, connect two clues, then align three pieces of evidence.')}</p>
+      <p>${msg('每往上一层，塔里的机关就会把你的随身讲义打乱重排。先认单条符印，再拼两条线索，高处还得把三份证据对进同一组星轨。',
+      'Every floor shuffles your course notes into a harder lock. Start with single sigils, then pair two clues, then match three pieces of evidence on the same track.')}</p>
       <div class="ex-spire-actions"><button data-tower="enter" ${!view ? 'disabled':''}>${active ?
       msg(`继续第 ${tower.floor} 层`,`Resume floor ${tower.floor}`) :
       msg(`登上第 ${floor} 层`,`Ascend to floor ${floor}`)}</button>

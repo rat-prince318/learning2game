@@ -1,333 +1,494 @@
-// Choice IDs are part of the save format. Each choice also has one line to
-// bring its consequences back on the player's arrival at the following post.
+// Choice and speaker IDs are saved. Dialogue and its English edition share each beat.
 const spoken = (speaker, zh, en) => ({ speaker, text: [zh, en] });
 
 export const acts = [
   {
-    title: ['把人从船上带回来', 'Bring the rowers home'],
+    title: ['把桨手接上岸', 'Get the rowers ashore'],
     art: 'saga/ferry',
     speaker: ['守渡人苇舟', 'Reed, the ferryman'],
     arrival: [
-      '你来烟柳渡接妹妹赤翎。她的马还拴在柳树下，人却上了灰冠的军船。船逆流而上，每喊出一个名字，岸上就有一人丢下家当，走去划桨。',
-      'You came to Willow Ferry to meet your sister Kestrel. Her horse is tied to the willow, but she is aboard Ashcrown’s ship. Each time a name rings out, someone on the bank drops their bags and takes an oar.',
+      '你到烟柳渡接妹妹赤翎。她的马还拴在柳树下，人已经跳上逆水开拔的灰冠军船。船头每喊出一个名字，岸上就有人丢下包袱走去划桨。',
+      'You came to Willow Ferry to meet your sister Kestrel. Her horse is still tied to the willow, while she is already aboard Ashcrown’s warship heading upstream. Each time a name rings out from the bow, someone on the bank drops their bundle and walks to an oar.',
     ],
     conversation: [
-      spoken("reed", "赤翎把马拴在柳树下，跳上了灰冠的军船。听船底，三长一短。你妹妹小时候喊你开门，也是这么敲的吧？", "Kestrel tied her horse to that willow and jumped aboard Ashcrown’s ship. Listen under the hull. Three long knocks, one short. Is that how your sister used to knock at home?"),
-      spoken("reed", "拿着。你娘把这半块虎符交给我的那天，说总有孩子会回来要它。我撑船，你敲回去。", "Take the half seal. Your mother left it with me. Said one of her children would come asking for it. I’ll hold the skiff. Knock back."),
-      spoken("kestrel", "我在底下！他们把桨手铐成了一排。你脚边有把锁，船头有枚帅印。你够得着哪一个？", "Down here! The rowers are chained to the same bench. There’s a lock at your feet and an officer’s seal up on the prow. Which can you reach?"),
+      spoken(
+        'reed',
+        '你妹妹连跳板都嫌慢，马往柳树上一拴就翻上灰冠的军船了。听船底那三长一短的敲击声，小时候她忘带钥匙拍你门板，也是这副德行吧？',
+        'Your sister didn’t even wait for a plank. Tied her horse to that willow and jumped straight onto Ashcrown’s hull. Hear that knocking underneath? Three long, one short. She used to rattle your door like that when she locked herself out, didn’t she?',
+      ),
+      spoken(
+        'reed',
+        '喏，这半块虎符给你。你娘当年塞我兜里时说，哪天家里孩子找上门来，原样递过去就行。小艇我给你稳着，去把底舱敲开。',
+        'Here. Your mother left this half-seal with me years back, said one of her kids would turn up asking for it sooner or later. I’ll hold the skiff against the current. Go knock back.',
+      ),
+      spoken(
+        'kestrel',
+        '这儿，往下看！整排桨手全铐成一串了。你手边够得着船牢的铁锁，前头船艏摆着军官的帅印，先砸锁还是先抢印，快拿主意！',
+        'Down here! They’ve got the whole rowing bench chained together. You’ve got the brig padlock right by your boot, and there’s an officer’s seal up on the prow. Pick one, we’re losing water!',
+      ),
     ],
     choices: [
       {
         id: 'ferry_child',
-        reply: spoken("kestrel", "最后一个桨手也上来了。把手给我！咱们得赶到白汐港，那口钟再响，他们还会被召回船上。", "That’s the last rower aboard. Give me your hand! We need to reach Salt Harbor before the bell calls them back."),
-        label: ['砸开船牢', 'Break open the brig'],
+        label: ['砸开船牢', 'Smash the brig lock'],
+        reply: spoken(
+          'kestrel',
+          '最后一个也拉上来了，抓紧我胳膊！别磨蹭，白汐港那口破钟只要再响，这帮人还得被叫回船上去。',
+          'Last rower’s in. Grab my arm! Move it, because if that rotten bell at Salt Harbor rings again, half these folks will walk right back onto the benches.',
+        ),
         outcome: [
-          '锁掉进水里。赤翎把被铐在一起的桨手一个个推上小艇，最后才把手伸给你。「下游白汐港。那口钟一响，他们还得回船。」',
-          'The lock splashes overboard. Kestrel helps each shackled rower into the skiff before she reaches for your hand. “Salt Harbor. If that bell rings again, they’ll walk right back.”',
+          '铁锁沉进浑水里。赤翎把戴着脚链的桨手一个个塞进小艇，自己最后一个踩着船帮跳过来，袖口直滴水。「往下游走，去白汐港。那口钟再响一声，今天就算白忙活。」',
+          'The padlock drops into the muddy river. Kestrel shoves the shackled rowers into the skiff one by one before vaulting over the rail herself, shaking water off her sleeves. “Downstream to Salt Harbor. One more ring from that bell and we did all this for nothing.”',
         ],
         echo: [
-          '渡口救下的桨手认得水路，趁落潮把你们送到钟楼脚下。',
-          'The rowers you freed know these shoals. They bring you to the bell tower at low tide.',
+          '获救的几个桨手在白汐港跑了半辈子水运，趁着退潮抄暗沟把你们送到了钟楼底下。',
+          'A few of the rowers you pulled out know every shoal around Salt Harbor. They take a back channel at low tide and drop you right beneath the bell tower.',
         ],
       },
       {
         id: 'ferry_decree',
-        reply: spoken("reed", "桨停了。好，把帅印收好。下游有人问这船归谁管，你就把它亮给他看。", "Oars up all along the ship. Good. Keep that seal handy. If the harbor watch asks who commands this boat, show them."),
-        label: ['夺下帅印，命令停船', 'Seize the seal and halt the ship'],
+        label: ['抢下帅印喊停船', 'Grab the seal and halt the ship'],
+        reply: spoken(
+          'reed',
+          '嘿，桨真停了。那玩意儿揣紧点儿，下游水寨那帮守卡的认印不认人，亮给他们看省得费口舌。',
+          'Well, that stopped the oars. Keep that thing in your pocket. The harbor watch downstream checks stamps, not faces, so waving it beats arguing.',
+        ),
         outcome: [
-          '你在停船令上重重一按。桨手齐刷刷松开了手。赤翎爬上来，袖口还滴着水。「留着这玩意儿。下游还有座水寨要过。」',
-          'You stamp the order to halt. Every oar drops at once. Kestrel climbs out, water running from her sleeves. “Hang on to that seal. There’s a harbor gate downstream.”',
+          '红印盖上停船令，满船桨叶同时一顿。赤翎从底舱爬出来，衣角还在滴水，朝你努努嘴：「印别扔，前面水寨正好拿它糊弄过去。」',
+          'You stamp the halt order and every oar lifts out of the water at once. Kestrel scrambles up from the hold, soaked to the elbows. “Hang onto that stamp. There’s a harbor gate downriver and I’d rather bluff it than fight it.”',
         ],
         echo: [
-          '水寨的哨兵一见船头那枚帅印，立刻给你们开了闸。',
-          'One look at the seal on your prow and the watchman opens the harbor gate.',
+          '水寨值班的哨兵眯眼扫过船头那枚帅印，连舱都没查就拉开了铁栅。',
+          'The watchman at the harbor gate squints at the seal on your prow and cranks the iron chain open without even checking the hold.',
         ],
       },
     ],
   },
   {
-    title: ['让港口的钟停下来', 'Silence the harbor bell'],
+    title: ['让港钟哑火', 'Silence the harbor bell'],
     art: 'region-art/salt_harbor',
-    speaker: ['盐港弩长', 'The harbor bow captain'],
+    speaker: ['盐港弩长', 'Harbor bow captain'],
     arrival: [
-      '港钟响了一下。码头上的弩手同时转身，把弩口对准了来接他们的家人。钟楼空着，声音是从浮标下面传来的。',
-      'The bell tolls once. Every bow on the pier swings toward the families waiting to take the watchmen home. The bell tower is empty. The sound rises from beneath a buoy.',
+      '钟楼顶上空荡荡的，闷响却从水里那只浮标底下钻出来。每嗡一声，码头上的弩手就把手里的弩往岸边人群抬高半寸。',
+      'The bell tower stands empty, yet the tolling rolls up from beneath a floating buoy. Each stroke makes the bowmen on the pier raise their crossbows a notch higher toward the crowd on shore.',
     ],
     conversation: [
-      spoken("bow", "听见水底那口钟了吗？每响一次，我的弩手就朝岸上举弩。对面来接班的，是他们的家里人。", "Hear that bell under the buoy? Each time it rings, my bowmen aim at the quay. Those are their families across the water."),
-      spoken("bow", "把我的手绑上，绑紧。穿黄布衫的小子是我儿子。上回教他拉弓，他两只手才够着弦。", "Tie my hands. Tighter. That lad in yellow is my son. Last time I taught him to shoot, it took both his hands to draw the string."),
-      spoken("kestrel", "退潮了，钟锤露出来了。我守住这根链。你去割弩手的腕索，还是跟我一块儿把锤子卸了？", "Tide’s going out. There’s the hammer. I’ll hold the chain. Can you cut those bowmen loose, or shall we haul the hammer out together?"),
+      spoken(
+        'bow',
+        '你听那声儿！它响一下，我手底下这帮混账就往岸上瞄一分。人群里穿大号黄油布褂子那小子，那是我儿子啊！',
+        'Hear that thing? Every time it tolls, my own men lift their sights toward the bank. The kid in the oversized yellow oilskin, that’s my boy!',
+      ),
+      spoken(
+        'bow',
+        '帮我按住这把破弩，我手直抖。你妹妹已经猫到浮标边上了，她那头看得见水底的链子。',
+        'Hold this crossbow for me, my hands won’t stay still. Your sister already crept out to the buoy. She can see the chain from there.',
+      ),
+      spoken(
+        'kestrel',
+        '水落了，钟锤露出一半！链子我先死拽着，快撑不住了。你是去割断码头那排连着弩手手腕的牵索，还是下来跟我一块儿把锤头卸了？',
+        'Tide’s out far enough to show the hammer! I’ve got the chain, though my palms are burning. Cut the wrist tethers on those bowmen up there, or get down here and help me unbolt this hammer!',
+      ),
     ],
     choices: [
       {
         id: 'harbor_choir',
-        reply: spoken("bow", "绳子都割开了。他认得我了！快去赤铆车场，钟上那道铸缝是我学徒时天天修的。", "The wrist lines are cut. My lad knows me again! Go to Copper Yard. I used to dress a casting seam just like that as an apprentice."),
-        label: ['割断弩手的腕索', 'Cut the bowmen loose'],
+        label: ['割断弩手腕索', 'Cut the bowmen’s wrist lines'],
+        reply: spoken(
+          'bow',
+          '断了，总算断了！那小子认出我了！听着，那口钟的铸缝我认得，早年在赤铆车场当学徒时亲手打过补丁，要查账就上那儿找。',
+          'Snapped clean! He sees me! Look, I know the casting seam on that bell. I patched a crack just like it as an apprentice up at Copper Yard. Go check who poured it.',
+        ),
         outcome: [
-          '弩长收起弩，把儿子抱得两脚离了地。军械员从水里拖出一截钟链，上面打着赤铆车场的厂记。',
-          'The captain slings his bow and hugs his boy clean off the ground. His armorer drags a length of bell chain from the water. It carries the Copper Yard stamp.',
+          '弩长丢下武器跑下石阶，一把把浑身湿漉漉的儿子捞进怀里。旁边军械员顺手从浑水里捞起半截钟链，上面砸着清晰的厂记。',
+          'The captain drops his weapon and runs down the steps to scoop his soaked boy off the stone. Behind him, an armorer fishes a broken bell chain out of the surf with a foundry mark stamped into the iron.',
         ],
         echo: [
-          '盐港弩长亲自领路。他在车场干过学徒，还记得运煤的小门。',
-          'The bow captain leads you through the coal gate. He was an apprentice here once.',
+          '弩长领你们绕进赤铆车场后头的运煤小门，嘴里还念叨着这门栓二十年都没人上过油。',
+          'The captain slips you into Copper Yard through the back coal gate, muttering that they still haven’t oiled the latch in twenty years.',
         ],
       },
       {
         id: 'harbor_bell',
-        reply: spoken("kestrel", "替我托住钟锤。瞧这底下，盐一擦就看得清了。赤铆车场。咱们去找铸它的人。", "Hold the hammer steady. Look underneath, where the salt rubbed off. Copper Yard. Let’s find whoever cast it."),
-        label: ['卸下钟锤', 'Take the hammer off the bell'],
+        label: ['卸掉水底钟锤', 'Unbolt the bell hammer'],
+        reply: spoken(
+          'kestrel',
+          '搭把手，沉死我了！把这层盐壳蹭掉……瞧见没，「赤铆车场」。八成是那边新铸的货，上去问个清楚。',
+          'Give me a hand, this thing weighs a ton! Scrape the salt crust off... there, “Copper Yard.” Fresh pour, too. Let’s go ask the smiths who paid for it.',
+        ),
         outcome: [
-          '你们把铜锤吊上码头。钟彻底哑了。赤翎拿袖子擦掉锤头的盐，下面露出四个字「赤铆车场」。',
-          'You haul the hammer onto the wharf and the bell falls quiet. Kestrel rubs the salt off its head. Stamped underneath are the words COPPER YARD.',
+          '铜锤绞上码头，海风里只剩拍岸的水声。赤翎拿袖口把锤面蹭亮，底下露出一行凹进去的字：「赤铆车场」。',
+          'Once the bronze hammer hits the planks, all you hear is surf slapping stone. Kestrel rubs the salt grime off the head with her cuff until a stamped line shows through: Copper Yard.',
         ],
         echo: [
-          '盐港的钟锤还搁在你肩上。一个满脸煤灰的人一眼认出了自己的铸记。',
-          'You still have the harbor hammer over your shoulder. A man streaked with soot spots his own casting mark.',
+          '你把沉甸甸的铜锤往赤铆车场门口一放，满脸煤灰的老师傅盯了两眼，脸色就沉了下来。',
+          'You drop the bronze hammer onto the gravel at Copper Yard. A soot-streaked smith takes one look at the stamp and goes quiet.',
         ],
       },
     ],
   },
   {
-    title: ['截住灰冠的军械车', 'Stop the arms train'],
+    title: ['把炉工接回车场', 'Bring the foundry crew back'],
     art: 'saga/forge',
     speaker: ['铁匠铆青', 'Flint, the smith'],
     arrival: [
-      '车场的矿车正往山上运一批新钟。轨道两边全是空饭盒，炉工们被赶进了最后一节车厢。灰冠打算给沿路每座城都挂一口点名钟。',
-      'Ore cars packed with new bells are heading uphill. Empty lunch tins line the track. The smiths have been locked in the rear car. Ashcrown means to put a muster bell in every town along the road.',
+      '一列矿车正咯噔咯噔往山上爬，前头拉的全是新浇的铜钟，车场里的炉工却被反锁在末节车厢。灰冠打算给沿路每个镇子都挂上这种点名钟。',
+      'An ore train grinds uphill with fresh bronze bells stacked in the lead cars and the yard’s own smiths padlocked in the caboose. Ashcrown means to hang a muster bell in every town along the ridge.',
     ],
     conversation: [
-      spoken("flint", "看那列往山上跑的军械车。前面几节装满点名钟，后面那节装的是我们炉上的伙计。", "See the train climbing out of the yard? Muster bells up front. My entire furnace crew is locked in the rear car."),
-      spoken("flint", "守卫胸口那片新甲是我打的，左腋少了一颗铆钉。把这锤子拿好。那颗钉子我故意留着。", "I made the guard’s breastplate. One rivet short under the left arm. Here, take my hammer. I kept that rivet for a reason."),
-      spoken("flint", "听，他们在敲车门报数。我只扳得动一次岔道。让尾车回站台，还是拿它撞开藏军械图的铁柜？", "Hear them tapping the door? That’s the crew counting heads. I can throw this switch once. Bring the rear car home, or send it through the cabinet with the armor plans?"),
+      spoken(
+        'flint',
+        '瞅瞅那趟上山的破车！头几节装的全是那些鬼铜钟，尾车里关的都是跟我一块儿打铁的弟兄。',
+        'Look at that damned train. Front cars packed with their muster bells, and my own crew bolted inside the caboose.',
+      ),
+      spoken(
+        'flint',
+        '听见拍铁皮的声儿没？那拍子肯定是老邱，嗓门大、手劲重，人都还好好活着呢。我去扳道岔，你眼睛帮我死盯着末节车厢！',
+        'Hear that banging on the sheet iron? That’s Old Qiu. Nobody else pounds steel like that, so they’re alive. I’m taking the switch lever. Keep your eyes on the last car!',
+      ),
+      spoken(
+        'flint',
+        '他们在车里敲门点人数呢。这鬼道岔卡涩得很，我顶多扳得动这一回。咱把尾车拉回站里救人，还是干脆拿车头撞开边上那个藏着军械图的铁柜？',
+        'They’re knocking out a headcount in there. This rusted switch has one good throw left in it. Do I haul my boys’ car back onto the siding, or ram that iron locker where they keep the armor drawings?',
+      ),
     ],
     choices: [
       {
         id: 'forge_knight',
-        reply: spoken("flint", "尾车停稳了！老邱连饭盒都攥在手里。先带他们出车场，我们坐下一趟车去追山上的粮船。", "Rear car’s stopped! Old Qiu still has his lunch tin in his fist. Get them out of the yard. We’ll catch the next train up after the grain ship."),
-        label: ['接回装着炉工的尾车', 'Bring the smiths’ car home'],
+        label: ['接回关着炉工的尾车', 'Switch the smiths’ car home'],
+        reply: spoken(
+          'flint',
+          '停稳了！哎哟老邱，都什么时候了你还攥着那只磕瘪的铁饭盒！快把人扶出来，下一趟空车咱们追粮船去。',
+          'She stopped! Old Qiu, you stubborn mule, you really hung onto that dented lunch tin? Get them off the tracks. We’ll take the next engine after that grain ship.',
+        ),
         outcome: [
-          '尾车撞进煤堆，车门弹开。最年长的炉工拎起空饭盒就跑。「悬帆梯田还有人等粮，快跟我来！」',
-          'The rear car hits the coal heap and its doors spring open. The oldest smith grabs his lunch tin. “They’re waiting on grain at the Sail Terraces. Come on!”',
+          '尾车一头扎进煤堆，车门震开了缝。头发花白的老邱拎着空饭盒跳下来，抹了把脸就喊：「别歇着，悬帆梯田那头还揭不开锅呢，快往上追！」',
+          'The caboose buries its nose in a coal heap and pops its doors. Gray-haired Old Qiu hops out gripping an empty tin and wipes soot off his cheek. “Don’t stand around! Sail Terraces is boiling empty pots. Get up that hill!”',
         ],
         echo: [
-          '炉工用饭盒敲出船工熟悉的节奏。山脊上的粮船朝你们放下了一根绳。',
-          'A smith taps a deckhand’s rhythm on his lunch tin. A rope drops from the grain ship overhead.',
+          '老邱拿饭盒盖敲出一段老船工的暗号，山脊上的粮船愣了半拍，真垂下来一根粗麻绳。',
+          'Old Qiu raps an old deckhand’s tattoo on his lunch tin. After a pause, a thick hemp line drops from the grain ship overhead.',
         ],
       },
       {
         id: 'forge_mask',
-        reply: spoken("kestrel", "军械图到手了。票背上还有一道调令，叫飞骑去悬帆梯田扣粮船。抢在他们前头上山！", "Got the armor plans. There’s another order on the back of the ticket. Riders are heading to Sail Terraces to seize the grain ship. Let’s beat them there!"),
-        label: ['撞开铁柜，抢军械图', 'Ram the cabinet and take the plans'],
+        label: ['撞开铁柜抢军械图', 'Ram the iron locker for the plans'],
+        reply: spoken(
+          'kestrel',
+          '图纸到手了！等等，翻过来瞧，货运票背面还压着条调令，灰冠叫飞骑上梯田扣粮船。走，趁他们还没到山顶，先抢一步！',
+          'Got the armor drawings! Wait, flip this waybill over. There’s an order on the back telling Ashcrown’s riders to seize the grain ship at Sail Terraces. Move, we can beat them up the ridge!',
+        ),
         outcome: [
-          '铁柜倒地，铺开半屋图纸。你卷起灰冠的胸甲图。车票背面还有一条调令，叫飞骑扣下梯田的粮船。',
-          'The cabinet scatters plans across the floor. You roll up the drawing of Ashcrown’s breastplate. An order on the back of a waybill sends riders to seize the terraces’ grain ship.',
+          '铁柜轰然拍在碎石地上，成卷图纸滚了一地。你抓起最厚那卷胸甲草图，瞥见夹在里头的货票背面写着一行急令：派飞骑截走梯田粮船。',
+          'The locker crashes onto the ballast and spills rolls of blueprints across the rails. You grab the breastplate schematic, and spot a penciled order on the back of the waybill telling riders to seize the terraces’ grain ship.',
         ],
         echo: [
-          '照着抢来的调令，你们先一步赶到了粮船换帆的地方。',
-          'The order you seized tells you exactly where the grain ship stops to change sails.',
+          '照着货票上记的换风时辰抄近道，你们赶在敌军飞骑前头摸到了粮船换帆的坳口。',
+          'Following the schedule penciled on the waybill, you cut up the goat track and reach the sail-change saddle ahead of the riders.',
         ],
       },
     ],
   },
   {
-    title: ['夺回山上的粮船', 'Take back the grain ship'],
+    title: ['把粮卸进梯田', 'Get the grain down to the terraces'],
     art: 'region-art/sail_terraces',
     speaker: ['领航员阿帆', 'Reef, the navigator'],
     arrival: [
-      '悬帆梯田的人已经生了火，锅里还是清水。满载种粮的帆船就飘在他们头顶，拖船的巨鸢正往敌营转向。',
-      'At the Sail Terraces, cooking fires are lit under pots of plain water. The seed ship hangs directly overhead. The kite towing it banks toward the enemy camp.',
+      '田埂边几口大锅咕嘟咕嘟冒着白气，里头全是一清二白的清水。头顶麻绳绷得嘎吱作响，一只巨鸢正拖着满仓粮袋的帆船往敌营方向滑。',
+      'Big iron pots bubble along the terrace steps with nothing inside but plain water. Overhead, rigging creaks under strain as a huge kite hauls a grain-heavy sailing barge toward the enemy camp.',
     ],
     conversation: [
-      spoken("reef", "闻见柴火味儿了吗？底下家家都生了火，锅里还全是水。咱们的粮就在头顶那条船上。", "Smell the woodsmoke? Every stove below is lit. All they’ve got to boil is water. Our grain’s on that ship overhead."),
-      spoken("reef", "看见最小那堆火了吧？我姑娘说今晚她掌勺。我得给她弄点能下锅的东西。", "See the smallest fire down there? My little girl says she’s cooking supper tonight. I’d like to bring her something she can put in that pot."),
-      spoken("kestrel", "风转了！粮舱正好在脚下，舵手的图匣在那头。要我守住舱盖，还是跟你去抢航图？", "Wind’s turning! Grain hatch under our feet, pilot’s chart case up by the wheel. Shall I hold the hatch or come with you for the chart?"),
+      spoken(
+        'reef',
+        '闻着柴火味儿了吧？村里灶倒是都点着了，锅里就剩刷锅水。抬头看，咱们一秋的米全悬在头顶那条船肚子里呢。',
+        'Smell the hearth smoke? Every stove in the terraces is lit, and there’s nothing to boil in them but water. Look up. Our whole harvest is swinging in that hull overhead.',
+      ),
+      spoken(
+        'reef',
+        '石阶底下那堆小火是我丫头拢的。今儿轮到她掌勺，出门前我拍胸脯说天黑前一定把米扛回来，总不好让她端一锅开水上桌吧。',
+        'That little fire by the stone steps is my girl’s. Her turn to cook tonight. I promised I’d get rice back before dark, and I’m not making her serve a pot of hot water.',
+      ),
+      spoken(
+        'kestrel',
+        '风转东南了，船身在歪！底下舱门我能撬开，驾驶台那边舵手把航图压在肘底下。先守住粮舱往下卸米，还是直接冲上去把航图夺过来？',
+        'Wind just swung southeast, she’s listing! I can pry the grain hatch right under us, or we can jump the wheelhouse and rip the chart off the helmsman. Save the rice or grab the map?',
+      ),
     ],
     choices: [
       {
         id: 'sail_seed',
-        reply: spoken("reef", "接住啦！小丫头拿碗来舀了。咦，这些名牌怎么缝在袋子底下？上头盖的是复写馆的章。", "They’ve got it! There’s my girl with her bowl. What are these name tags doing sewn into the sacks? That’s the archive seal on them."),
-        label: ['守粮舱，放下第一袋粮', 'Hold the hatch and lower the grain'],
+        label: ['守住舱口先卸粮', 'Hold the hatch and drop the grain'],
+        reply: spoken(
+          'reef',
+          '接着了！丫头，端盆过来舀吧。哎慢着，袋角怎么缝着布签儿？这红章子我见过，是复写馆的印。',
+          'Caught it! Bring the basin over, girl. Hang on, what’s sewn into the corner of this burlap? I know that red ink. That’s the Palimpsest stamp.',
+        ),
         outcome: [
-          '粮袋落地，一个孩子赶紧拿碗去舀。袋底缝着运粮人的名牌，每块都被盖上了复写馆的红印。',
-          'The first sack lands and a child runs up with her bowl. The grain carriers’ name tags are sewn into the sacking. Each bears the red archive seal.',
+          '麻袋砸在石板上，扬起一阵白糠。小姑娘欢天喜地舀米，你却翻开缝在袋底的一角布签，上面整整齐齐盖着复写馆的红印。',
+          'The sack thumps onto the stone in a puff of chaff. While the girl scoops rice into her basin, you turn over a cloth tag stitched into the seam. The Palimpsest’s red stamp sits right across the corner.',
         ],
         echo: [
-          '姑娘用装过种粮的布给你包了两个饭团。布角的红印，和馆门上的一模一样。',
-          'The navigator’s daughter packs you two rice balls in a scrap of sacking. Its red stamp matches the seal on the archive door.',
+          '临走时阿帆的女儿拿装粮布包了两个热饭团塞给你。到了复写馆门口，门框上印着一模一样的红章。',
+          'Before you leave, Reef’s daughter wraps two warm rice balls in a scrap of sackcloth for you. At the Palimpsest doorway, the same red stamp stares back from the lintel.',
         ],
       },
       {
         id: 'sail_chart',
-        reply: spoken("kestrel", "船头转过来了。把图翻过来给我看看……这是我的签名。我可没签过这张纸。走，去复写馆。", "The bow’s coming round. Let me see the back of that chart. That’s my signature. I never signed this sheet. We’re going to the archive."),
-        label: ['登上驾驶台，夺航图', 'Board the wheelhouse and take the chart'],
+        label: ['冲上驾驶台抢航图', 'Seize the chart in the wheelhouse'],
+        reply: spoken(
+          'kestrel',
+          '船头总算掰回谷地了。拿过那张图我瞅瞅……等等，背面这行签名怎么写着我的名字？我压根没签过这东西！上复写馆，看是谁替我落了笔。',
+          'Got her nose back toward the valley. Hand me that chart... wait a second. Why is my name signed across the back? I never touched this paper. Come on, we’re going to the Palimpsest to see who forged my hand.',
+        ),
         outcome: [
-          '你推开舵手，把船头扳向谷地。航图背面密密麻麻写满了名字，赤翎一下就认出了自己的笔迹。图是从复写馆送来的。',
-          'You shove the pilot aside and bring the bow round toward the valley. Names cover the back of the chart. Kestrel spots her own signature at once. The chart came from the archive.',
+          '你一把夺过舵轮把船头压回山谷。赤翎抖开航图背面，密密麻麻抄满人名，字迹工整得发假，角落里盖着一枚复写馆的红印。',
+          'You wrench the wheel over and bring the bow back toward the terraces. Kestrel flips the chart to its reverse side, where columns of names run edge to edge in a stiff clerk’s hand above a Palimpsest seal.',
         ],
         echo: [
-          '拿航图去对门口的调令，连墨水洇开的地方都一样。有人在馆里一张张地印。',
-          'You hold the flight chart against the notice on the door. Even the inkblots match. Someone inside has been printing them by the stack.',
+          '拿航图往复写馆门板上的调令一比，墨色和笔锋分毫不差，印版肯定还压在里头。',
+          'Hold the chart beside the orders tacked to the Palimpsest door and the ink matches down to the dry strokes. The press has to be inside.',
         ],
       },
     ],
   },
   {
-    title: ['找到第一份征名册', 'Find the first muster roll'],
+    title: ['翻出原来的名册', 'Pull the original muster roll'],
     art: 'region-art/palimpsest',
     speaker: ['编目员阿简', 'Wren, the archivist'],
     arrival: [
-      '复写馆藏着灰冠的底册。每印一页，就有一船人听他号令。守着底册的二十七名老兵，胸牌上刻的都是你母亲那支连队的番号。',
-      'Here is the master roll. Every copy printed puts another ship’s worth of people under Ashcrown’s orders. Twenty-seven veterans guard it. Every badge carries the number of your mother’s old company.',
+      '灰冠的征名底册就锁在复写馆里间。门外站着二十七名不声不响的老兵，胸前铜牌还刻着你母亲当年连队的番号。',
+      'Ashcrown’s master roll sits locked in the back room of the Palimpsest. Twenty-seven quiet veterans guard the threshold, still wearing the brass company badges from your mother’s old unit.',
     ],
     conversation: [
-      spoken("wren", "这就是征名底册。灰冠每多印一页，就多一船人替他划桨。门外那二十七个人，都是我当年的战友。", "This is the master roll. Every time Ashcrown prints a page, another boatload of people takes his oars. Those twenty-seven guards outside served with me."),
-      spoken("wren", "你腰间那半块虎符，我认得。你娘是我连长。她把这份战报折了个角，你们看看她写了什么。", "I know that half seal at your belt. Your mother was my captain. She folded the corner of this dispatch. Here, read what she left you."),
-      spoken("mother", "我在镜雪山口给后队留了路。等灰冠胸炉一开，朝炉心打。来换班的弟兄，记得多带几捆麻绳。", "I left a trail for the rearguard at Mirror Pass. When Ashcrown opens his chest furnace, strike the core. Whoever comes to relieve me, bring a few extra coils of rope."),
+      spoken(
+        'wren',
+        '这就是那本要命的征名底册。灰冠每加印一页，河上就多一船被叫走魂的桨手。门外端枪那二十七个老家伙，当年跟我吃过同一口行军锅的饭。',
+        'There’s the master roll. Every extra page Ashcrown runs off the press puts another boatload of folks onto his oars. Those twenty-seven old soldiers outside ate out of the same camp pot I did.',
+      ),
+      spoken(
+        'wren',
+        '你腰上那半块虎符，不用藏了，我认得那道磕口。你娘当年当连长，借我的钢笔从来不还，有要紧事就拿沾着枪油的大拇指把战报折个角。喏，这页折角里还留着她的话呢。',
+        'No need to hide that half-seal on your belt. I’d know that chipped corner anywhere. Your mother was my captain. Never once returned a pen she borrowed, and whenever a note mattered she dog-eared the corner with an oily thumb. Look here. She left one for you.',
+      ),
+      spoken(
+        'mother',
+        '镜雪山口给后队留了暗路。灰冠胸前那口炉子一开闸，别管他护腕，直接往炉心砸。要是谁上山来换我的班，记着多背两捆干麻绳。',
+        'Left a back trail for the rearguard at Mirror Pass. When Ashcrown cracks his chest furnace open, ignore his vambraces and hit the core. Whoever comes up to relieve me, pack two extra coils of dry hemp.',
+      ),
     ],
     choices: [
       {
         id: 'archive_names',
-        reply: spoken("wren", "二十七声到，一个都齐了。你先带他们出去，我知道仓库里那几捆绳搁在哪儿。", "Twenty-seven replies. Every last one accounted for. Lead them out. I know where we put those coils of rope."),
-        label: ['按原册给老兵点名', 'Call the veterans by their own names'],
+        label: ['照原册给老兵点名', 'Call the roll from the original book'],
+        reply: spoken(
+          'wren',
+          '二十七声「到」，一个没少。行了，你领他们先出大门，杂物房顶架上还攒着几捆干麻绳，我去给你扛下来。',
+          'Twenty-seven answers. Every last man accounted for. Get them out into the courtyard. I know which top shelf in the storeroom still holds those dry rope coils.',
+        ),
         outcome: [
-          '头一个名字才出口，一个白头兵便站得笔直。二十七个人答了二十七声到。阿简收起墨笔，去仓库取绳。',
-          'At the first name a white-haired soldier snaps to attention. Twenty-seven names, twenty-seven replies. Wren puts down his pen and goes for the rope.',
+          '第一个名字刚念出口，门边头发全白的老兵肩头一震，笔直站住。二十七个名字念完，二十七声沙哑的「到」在廊下荡开。阿简合上笔帽，转身去库房拿绳。',
+          'The first name barely leaves your mouth before a white-haired guard snaps his shoulders back. Twenty-seven names, twenty-seven hoarse replies down the corridor. Wren caps his pen and heads to the storeroom for the rope.',
         ],
         echo: [
-          '你叫回来的老兵摸了摸山口木桩，手比眼睛先认出了老连长留下的绳结。',
-          'One of the veterans runs a hand along a trail post. His fingers recognize his captain’s knot before his eyes do.',
+          '被叫回魂的老兵一上镜雪山口，摸着木桩上的绳结就红了眼，手指头比眼睛更早认出老连长的手法。',
+          'Up at Mirror Pass, one of the recalled veterans runs his thumb over a frozen trail knot before he even looks at it. His fingers remember his captain’s tie.',
         ],
       },
       {
         id: 'archive_pact',
-        reply: spoken("kestrel", "换炉的时辰我抄好了。印板下还有张运人名单，娘那一栏空着。去镜雪山口，咱们自己找。", "I’ve copied the furnace times. There’s an evacuation list under the plate, too. Mum’s line is blank. Come on, we’ll look for her at Mirror Pass."),
-        label: ['取走灰冠的换炉令', 'Take the furnace orders'],
+        label: ['带走灰冠的换炉令', 'Take Ashcrown’s furnace schedule'],
+        reply: spoken(
+          'kestrel',
+          '换炉的时辰我抄进护腕里了。哎，快看印板底下压着张运人单子，上头一排名字里，娘那一格居然空着。别愣着了，上镜雪山口，咱们自己去找。',
+          'I’ve got the furnace changeover times inked inside my bracer. Hey, look under the press plate. There’s a transfer list for the pass, and Mum’s row is blank. Come on. Mirror Pass. We’ll find her ourselves.',
+        ),
         outcome: [
-          '赤翎把换炉的时刻抄在护腕内侧。你掀起印板，底下压着一张去山口运人的名单。母亲那一栏还空着。',
-          'Kestrel writes the furnace changeover times inside her bracer. Under the printing plate you find a list of soldiers evacuated from the pass. Your mother’s line is blank.',
+          '赤翎把换炉钟点密密麻麻抄在皮护腕内侧。你掀开油墨未干的印板，底下压着一份往山口送人的名单，母亲的名字后头留着一片空白。',
+          'Kestrel copies the furnace hours onto the inside of her leather bracer. Beneath the tacky printing plate sits a transfer roster for Mirror Pass. Beside your mother’s name, the fate column is blank.',
         ],
         echo: [
-          '按换炉令上的时辰出发，你们在山口守军换岗的空当进了山。',
-          'The changeover time in the stolen orders lets you slip into the pass between watches.',
+          '掐着顺来的换炉时刻表，你们趁山口守军交班偷懒的空当，没放一箭就摸进了雪沟。',
+          'Timed to the stolen changeover sheet, you slip into the snowy pass while the sentry post is busy swapping shifts.',
         ],
       },
     ],
   },
   {
-    title: ['把雪岭的斥候接下山', 'Bring the scouts off the ridge'],
+    title: ['把冰下的斥候拉上来', 'Haul the scouts out of the ice'],
     art: 'saga/mirror',
     speaker: ['斥候队长赤翎', 'Kestrel, scout captain'],
     arrival: [
-      '镜雪山口有十几条一模一样的脚印。雪底传来三长一短。赤翎立刻趴下去，把耳朵贴在冰上。「这回是我的人。还活着。」',
-      'A dozen identical sets of tracks cross Mirror Pass. Three long knocks, one short, come from beneath the snow. Kestrel drops to the ice. “My scouts this time. Still alive.”',
+      '镜雪山口的脚印一圈压着一圈。赤翎突然趴下来把耳朵死贴在冻冰上，半晌才抬起脸，嘴唇冻得发青：「三长一短。是我带出来的人，还没死。」',
+      'Boot prints loop over themselves across Mirror Pass. Kestrel drops flat and presses her ear against the blue ice. When she looks up, her lips are gray with cold. “Three long, one short. That’s my patrol. Still breathing.”',
     ],
     conversation: [
-      spoken("kestrel", "先别踩。把耳朵贴在这儿。三长一短……是我的队员，他们还在冰底下！", "Watch your step. Put your ear right here. Three long knocks, one short. That’s my signal. My scouts are still under the ice!"),
-      spoken("kestrel", "这圈皮绳是我小时候缠的。娘把刀楔在这里当绳桩，十九年了，底下还有人靠它撑着。", "I wrapped this sword grip when I was a kid. Mum wedged the blade into this crack for an anchor. Nineteen years later it’s still holding someone up."),
-      spoken("kestrel", "他们抓住绳了！我拉这头，你接人。要是能换根绳桩，就把娘的刀也带回去，钟城那道锁吃过它的苦头。", "They’ve got the rope! I’ll haul, you catch. If you can rig a fresh anchor, bring Mum’s blade too. She cut the city’s bridge lock with it once."),
+      spoken(
+        'kestrel',
+        '轻点儿落脚，别踩裂这层薄壳！听见没，三长一短，他们卡在冰层底下了。',
+        'Easy on your boots, don’t crack this crust! Hear it? Three long, one short. They’re stuck in a pocket underneath.',
+      ),
+      spoken(
+        'kestrel',
+        '瞅见石缝里那圈缠歪了的皮绳没？我九岁那年瞎绑的。娘嘴上嫌丑，真上山时还是把刀楔进石缝当绳桩，十九年风雪愣是没松过。',
+        'See that crooked leather wrap sticking out of the rock seam? I tied that when I was nine. Mum complained it looked sloppy, then wedged the blade right into the stone as an anchor anyway. Nineteen winters and it hasn’t budged.',
+      ),
+      spoken(
+        'kestrel',
+        '绳子吃上劲了！我在这头死拉，你在洞口接人。手脚麻利点儿，要是腾得出空钉根新木桩，顺手把娘那把刀也拔回来吧，我不想留它在这儿挨冻。',
+        'Rope’s taking weight! I’ll haul from here, you catch them at the lip. If you’ve got time to hammer in a fresh peg, pull Mum’s knife out too. I’m tired of leaving it out here in the frost.',
+      ),
     ],
     choices: [
       {
         id: 'pass_echo',
-        reply: spoken("kestrel", "全上来了。听听！我们那鼓手冻得拿不住碗，一摸鼓槌，七桥那段接应鼓点还是一拍都没错。", "Everyone’s up. Hear that? Our drummer can barely hold a cup. Put sticks in his hands and he can still play the Seven Bridges signal without missing a beat."),
-        label: ['拉斥候上来', 'Pull the scouts up'],
+        label: ['全力把斥候拉上来', 'Haul every scout clear'],
+        reply: spoken(
+          'kestrel',
+          '齐了，一个没落！你听背鼓那家伙，十根指头都冻成紫萝卜了，敲七桥的接应鼓点倒是一拍不错。',
+          'That’s the whole squad! Listen to our drummer. His fingers are purple with frostbite, and he still nails the Seven Bridges call without dropping a beat.',
+        ),
         outcome: [
-          '一个，两个，最后一个背着队里的战鼓。他坐在雪地里缓了口气，手里的鼓槌已经敲出了七桥守军的接应鼓点。',
-          'One scout, two, then the drummer with his drum still on his back. He sits in the snow to catch his breath. His hands are already beating the Seven Bridges signal.',
+          '最后一个背战鼓的斥候刚被拽出冰窟，瘫在雪窝里大口喘气，手里的鼓槌已经本能地敲起了接应暗号。',
+          'The last scout crawls out of the ice hole with his war drum still strapped to his back. He collapses in the drift gasping for air while his sticks already tap out the relief signal.',
         ],
         echo: [
-          '获救的鼓手敲响了接应鼓。隔着河，守城人跟着敲了最后两拍。',
-          'The drummer you pulled from the ice beats the signal. Across the river, someone answers with the last two strokes.',
+          '背鼓的斥候顺风敲响接应拍，河对岸城头沉默了几息，稳稳回过来最后两下。',
+          'Your rescued drummer beats the call down the wind. After a short silence, the far wall answers with the closing two strokes.',
         ],
       },
       {
         id: 'pass_blade',
-        reply: spoken("kestrel", "把刀给我瞧瞧。嗯，这地方还是缠歪的。当年娘说握着正合手，就这么带上了山。", "Let me see the grip. Still crooked there, where I wound it. Mum said it fit her hand perfectly. Took it up the mountain just like that."),
-        label: ['换好绳桩，取回军刀', 'Set a new anchor and take the sword'],
+        label: ['钉新桩，取回母亲的刀', 'Drive a new peg and pull Mum’s blade'],
+        reply: spoken(
+          'kestrel',
+          '给我摸摸刀柄……哼，果然还是歪的。当年娘说偏这两寸反倒合手，拎着就上了山，一去这么些年。',
+          'Let me look at the grip... yep, still crooked. Mum swore those two lopsided turns fit her hand better, took it right up the pass, and never came back down.',
+        ),
         outcome: [
-          '木桩吃住绳劲，军刀顺着崖缝滑进你手里。赤翎拉着斥候们爬上来，看了一眼刀柄。「上面那圈皮，还是我给她缠的。」',
-          'The post takes the strain. The sword slides free into your hand. As the scouts climb out, Kestrel glances at the hilt. “I put that leather wrap on.”',
+          '新木桩钉进岩缝吃住缆绳，你借力把旧军刀从冰隙里抽了出来。赤翎接过去摩挲着刀柄，声音低了半截：「上头这圈皮，是我小时候给她缠的。」',
+          'The fresh timber peg takes the rope’s weight, and the old blade slides free from the ice seam. Kestrel turns the hilt in her gloves, her voice dropping. “I wrapped this leather when I was a kid.”',
         ],
         echo: [
-          '母亲的刀楔进第一道桥锁。赤翎踩着刀背翻过去，从里面开了闩。',
-          'Your mother’s blade slips into the first bridge lock. Kestrel steps on its spine, vaults over, and lifts the latch.',
+          '母亲那把旧刀刚好卡进第一道桥锁的豁口。赤翎踩着刀背翻过铁栏，从里头拉开了门闩。',
+          'Your mother’s blade wedges tight into the first bridge lock. Kestrel uses the spine as a step, vaults the railing, and throws the bolt from inside.',
         ],
       },
     ],
   },
   {
-    title: ['放下通往天台的七座桥', 'Lower the seven bridges'],
+    title: ['把七座吊桥放下来', 'Drop the seven drawbridges'],
     art: 'region-art/bell_bridges',
     speaker: ['修钟匠阿铜', 'Copper, the bell tender'],
     arrival: [
-      '七座桥全吊在半空。桥下挤着出城的车，桥头站着灰冠铸出的钟师，锤子每落一下，吊索就收紧一圈。天台就在对岸。',
-      'All seven bridges hang in the air. Carts are jammed along the banks. Ashcrown’s iron Bellfounder stands over the winch. Every fall of his hammer takes up another turn of cable. The Orrery is on the far side.',
+      '七座吊桥全吊在半空晃荡。灰冠的铸师正抡大锤硬砸绞轮，黄铜齿轮磨得直冒火星，眼看就要崩牙。日轨天台的城坡就在河对岸。',
+      'All seven drawbridges dangle in midair. Ashcrown’s founder swings a sledge straight into the winch, shooting sparks off bronze gears about to shear their teeth. The slope up to the Orrery waits on the far bank.',
     ],
     conversation: [
-      spoken("copper", "七座桥都吊着呢。瞧桥头那家伙，它每砸一下锤，吊索就收一圈。再收半圈，我这些齿轮就得崩。", "All seven spans are up. Look at that thing at the winch. Each hammer stroke takes up another turn of cable. Half a turn more and my gears will snap."),
-      spoken("copper", "拿稳音叉。第三响它会换手，我就能钻到底下松簧。桥板一落，你带人过，别等我爬出来。", "Hold that fork steady. On the third note it changes hands. I’ll get under the wheel and trip the spring. When the bridge drops, get your people across."),
-      spoken("kestrel", "桥落了！头一辆车卡在板缝上，对岸的人已经摸到绞盘了。我举盾护车，还是跟你去抢盘？", "Span’s down! The lead cart’s wedged in a seam. Their men are at the winch already. Want my shield on the cart or my bow at the winch?"),
+      spoken(
+        'copper',
+        '瞧那个糟蹋家伙的蠢货！他抡一下，缆绳就绷死一圈。再给他砸半圈，我修了三十年的铜齿轮全得碎成渣！',
+        'Look at that butcher wrecking my gear! Every sledge blow winds the cable tighter. Half a turn more and thirty years of bronze teeth turn to scrap!',
+      ),
+      spoken(
+        'copper',
+        '音叉震完第三声，他肯定得换手歇气。趁那半拍我钻桥底下去拨松卡簧。桥板一砸下来，你带着大伙儿赶紧冲，别回头拉我这把老骨头。',
+        'After the third ring on the fork he’ll have to switch hands. I’ll crawl under the deck and trip the catch spring. Soon as the planks drop, get your people across and leave an old man alone.',
+      ),
+      spoken(
+        'kestrel',
+        '桥落下来了！糟了，头一辆车轴卡进桥缝里，对面那帮人已经摸上绞盘了。咱先架盾把车抬过去，还是我掩护你直接抢绞盘？',
+        'Bridge is down! Damn it, the lead cart’s axle wedged in the joint and enemy troops just reached the winch. Lift the carts under shields, or sprint the span and grab that wheel?',
+      ),
     ],
     choices: [
       {
         id: 'bell_feast',
-        reply: spoken("copper", "军医的马车全过了。瞧，他连缰绳都没解就掉头回来接伤员了。你们赶紧上天台吧！", "There goes the surgeon’s cart. He hasn’t even unhitched the horses and he’s coming back for the wounded. The Orrery’s yours to reach now!"),
-        label: ['举盾护送车队', 'Escort the carts under shields'],
+        label: ['架盾护送车队过桥', 'Shield the carts across the joint'],
+        reply: spoken(
+          'copper',
+          '成了，军医的车全过来了！嘿，那大夫连马绳都没解，一转车头又往回接伤员去了。别看啦，快上天台！',
+          'Made it! Every surgeon’s cart is clear. Look at that doc, didn’t even unhitch before turning back for the stragglers. Quit staring and climb to the Orrery!',
+        ),
         outcome: [
-          '你把盾塞到轴下，把车抬过了缝。最后一辆是军医的车。过了桥，他连马都没解就调头来接伤员。',
-          'You wedge your shield under the axle and lift the wheel over the gap. The surgeon drives the last cart. Once across, he turns straight back for the wounded.',
+          '你拿铁盾硬垫在车轴底下，几个人喊着号子把轮子抬过缝隙。压尾的是军医的马车，刚碾上对岸青石板，车夫便一抖缰绳掉头去接落单的伤员。',
+          'You jam your shield under the axle and heave the wheel clear of the gap. The surgeon’s wagon rolls across last, and before the dust settles the driver whips the reins around to fetch the wounded left behind.',
         ],
         echo: [
-          '桥上那辆军医的车一路跟到天台脚下，伤员刚包扎好就有人接过他们的旗。',
-          'The surgeon’s cart follows you to the foot of the Orrery. Fresh hands take the standards while he dresses the wounded.',
+          '军医车一路颠到天台脚下。刚包扎好的伤员站不住，把手里卷着的旗子塞给了身旁能跑的人。',
+          'The surgeon’s wagon rattles all the way to the base of the Orrery. The bandaged soldiers who can’t climb press their flags into the hands of anyone still on their feet.',
         ],
       },
       {
         id: 'bell_duel',
-        reply: spoken("kestrel", "绞盘卡稳了。后队，看我的旗！踩着我们的脚印走，一口气跑上天台！", "The winch is holding. Rearguard, eyes on my flag! Follow our tracks. Straight up to the Orrery!"),
-        label: ['冲过桥去夺绞盘', 'Rush the winch across the span'],
+        label: ['抢过吊桥夺下绞盘', 'Sprint the span and take the winch'],
+        reply: spoken(
+          'kestrel',
+          '卡死在最低格了，算他们拉不上去！后队的都抬头看旗，踩着前头的脚印跑，一口气冲上天台！',
+          'Jammed on the lowest tooth! They won’t crank it back up now. Rearguard, eyes on my flag! Follow the tracks and run straight up to the Orrery!',
+        ),
         outcome: [
-          '你顺着晃动的桥板跑到底，把绞盘卡在最低一格。赤翎一挥旗，后面的队伍踩着你的脚印直奔天台。',
-          'You sprint the swaying span and jam the winch in its lowest notch. Kestrel waves her flag. The column follows your tracks straight toward the Orrery.',
+          '你踩着乱晃的桥板一路冲到对岸，拿铁栓把绞盘死死卡在最低一格。赤翎在桥头挥起红旗，整支队伍沿着泥脚印直扑天台。',
+          'You sprint across the swaying planks and wedge an iron pin into the lowest notch of the winch. Kestrel snaps her red flag overhead, and the column streams across toward the Orrery.',
         ],
         echo: [
-          '你夺下的绞盘还咬在最低一格。最后一队增援跑过七桥，在城坡上追上了你。',
-          'The captured winch still holds. The last reinforcements run across Seven Bridges and catch you on the slope.',
+          '被卡死的绞盘把七座吊桥牢牢压在水面上。后头的援军一口气跑过桥面，在城坡半腰追上了你们。',
+          'The jammed winch keeps all seven spans flat against their piers. Your reinforcements pour across the river and catch up halfway up the slope.',
         ],
       },
     ],
   },
   {
-    title: ['打碎灰冠的征名炉', 'Break Ashcrown’s muster furnace'],
+    title: ['关掉征名炉', 'Shut down the muster furnace'],
     art: 'region-art/orrery',
     speaker: ['斥候队长赤翎', 'Kestrel, scout captain'],
     arrival: [
-      '星门大开，成堆的征名册被推向炉口。灰冠低下龙首，甲片合拢，整座天台随他的呼吸一起一伏。你们一路追来的炉子，就在他胸前。',
-      'The star gate swings open. Carts tip their muster rolls into a furnace. Ashcrown lowers his dragon head and closes his armor. The whole observatory rises and falls with his breathing. The furnace is in his chest.',
+      '赤翎一把拽住名册的一角，纸页已经烤得卷边冒烟。灰冠反手将她震开，黑铁胸甲错开一道指宽的缝，里头那截红透的铜管直捅进炉膛。',
+      'Kestrel grabs a corner of the muster roll as the paper curls and smokes. Ashcrown shoves her back, and between the shifted plates on his chest, a glowing copper flue runs straight into the furnace.',
     ],
     conversation: [
-      spoken("kestrel", "你看灰冠脚边那些车。每车一叠征名册，都要喂进他胸前的炉子。那层胸甲打开的时候，就是机会。", "See those carts at Ashcrown’s feet? Each stack of muster rolls goes straight into his chest furnace. We get our opening when those plates part."),
-      spoken("kestrel", "娘的战报上还留着手指印，就在这一行。听见他吸气就举盾。等那一下落空，抬头看我的旗。", "Mum left a thumbprint beside this line. Shield up when he draws breath. When his blow misses, look up for my flag."),
-      spoken("kestrel", "我的后队还在坡下，铸甲机上剩一片胸甲。你去接人，还是卡住压机？把手势给我，我跟你上。", "My rearguard’s still on the slope. His last chest plate is in the press. Are we bringing them in or jamming those teeth? Give me the sign and I’ll follow you."),
+      spoken(
+        'kestrel',
+        '盯紧那几辆推车！他们成捆成捆地把名册往他胸口那座炉子里塞。每添一回纸，他胸甲就得张开一拍。',
+        'Watch those wheelbarrows! Every bundle of names goes straight into the furnace built into his chest. He has to open his breastplate every time they feed it.',
+      ),
+      spoken(
+        'kestrel',
+        '娘当年留下的战报旁印着个拇指印，说他吸气蓄势时赶紧举盾硬扛。等他重锤落空，抬头看我手里这面旗。',
+        'Mum left her thumbprint next to this line in the dispatch. Raise your shield when he draws breath. The second his heavy blow misses, look up for my flag.',
+      ),
+      spoken(
+        'kestrel',
+        '咱们后队还在坡底下喘气呢，他最后一块胸甲正压在铸甲机里没成型。先下去把兄弟们接进阵，还是趁现在把那台破机子卡死？给个准话，我听你的。',
+        'Our rearguard is still catching its breath down the ramp, and his last chest plate is sitting halfway stamped in the press. Pull our people up first, or jam that machine while it’s open? Your call.',
+      ),
     ],
     choices: [
       {
         id: 'star_girl',
-        reply: spoken("kestrel", "人到齐了。把盾举高点……好，旗就插在这儿。等我往下一挥，你带大家冲。", "All here. Lift your shield a little. There, the flag sits nicely on the rim. When I bring it down, lead the charge."),
-        label: ['接应赤翎的后队', 'Bring Kestrel’s rearguard through'],
+        label: ['接应赤翎的后队上坡', 'Bring Kestrel’s rearguard up'],
+        reply: spoken(
+          'kestrel',
+          '齐活，都站进来了！盾稍微抬高两寸……对，旗杆卡这儿正稳。等我一挥手，你领头往上压。',
+          'All present! Lift your shield two inches... there, the flagstaff holds. The moment I drop it, take them straight in.',
+        ),
         outcome: [
-          '你举盾走回坡口。赤翎最后一个进阵，把红旗插在盾沿。「这下好了。你抬头就看得见。」',
-          'You walk back to the ramp with your shield raised. Last through the gap, Kestrel plants her red flag on its rim. “There. Just look up and you’ll see it.”',
+          '你举盾退到坡口护住侧翼。赤翎最后一个退进阵中，顺手把红旗插进你的盾沿。「成啦，这回大伙儿一抬头就能看见。」',
+          'You plant your shield at the top of the ramp to cover the climb. Kestrel steps into the line last and wedges her red flag into the rim of your shield. “There. Now everybody can see it.”',
         ],
+        echo: null,
       },
       {
         id: 'star_key',
-        reply: spoken("kestrel", "你的半块虎符咬住了压机！他胸口那条缝，已经能看见炉火了。看旗，冲！", "Your half seal’s jammed the press! Look at that gap. The furnace is showing through. On my flag, charge!"),
-        label: ['卡住敌军的铸甲机', 'Jam the armor press'],
+        label: ['卡死敌军的铸甲机', 'Jam the armor press'],
+        reply: spoken(
+          'kestrel',
+          '卡住了！半块虎符真顶事！瞧他胸口，炉火全从甲缝里漏出来了。盯着我的旗，冲！',
+          'Jammed solid! Mother’s half-seal actually held! Look at his chest, furnace glow pouring right through the seam. Follow my flag!',
+        ),
         outcome: [
-          '你把半块虎符塞进齿缝。铸甲机咬住了，灰冠侧过胸口，露出一线橙红的炉光。赤翎的旗子猛地挥下。',
-          'You drive your half seal between the teeth of the press. It seizes. Ashcrown turns sideways and a line of furnace light shows. Kestrel drops the flag.',
+          '你把那半块虎符狠狠楔进齿缝。铸甲机咔吧一声卡死，灰冠猛地侧身，一线刺眼的橙红炉火从胸甲裂口泄了出来。赤翎挥下红旗。',
+          'You jam the half-seal straight between the press teeth. The gears lock with a screech, Ashcrown twists sideways, and a bright orange strip of furnace fire spills through his parted plates. Kestrel drops her flag.',
         ],
+        echo: null,
       },
     ],
   },
@@ -346,20 +507,41 @@ export function portraitPosition(frame) {
 
 export const endings = [
   {
-    id: 'shatter_crown', title: ['斩冠凯旋', 'Shatter the crown'],
-    text: ['赤翎用刀尖把铁冠从灰里拨出来。你抄起锤子，把它砸成八块。几个月后，你又回来坐苇舟的船。艄公把门闩一抽，说那截铁就是你亲手砸下来的。', 'Kestrel prises the crown out of the ash with her sword. You hammer it into eight pieces. Months later you take Reed’s ferry again. He pulls back the cabin bolt and tells you which piece of iron it used to be.'],
-    short: ['你把铁冠放在石阶上，一锤砸扁。灰冠的残兵撤走时，守军已经在替你们修回程的船。', 'You put the crown on a stone step and hammer it flat. As the last enemy soldiers retreat, the watch sets to work repairing your boat home.'],
+    id: 'shatter_crown',
+    title: ['砸烂黑铁冠', 'Smash the iron crown'],
+    text: [
+      '苇舟喘着粗气把铁砧抬到你脚边。最后那锤砸下去，黑铁裂成几块滚进石缝，码头上发愣的桨手互相看了一眼，各自往家的方向散开了。',
+      'Reed grunts as he hauls an anvil up to your boots. After the final blow splits the iron into scraps, the rowers waiting on the quay look at one another and start walking home to their families.',
+    ],
+    short: [
+      '铁冠在你锤下裂成两半。赤翎解开船缆，站在船头等最后一个伤员扶进舱里，才撑篙离岸。',
+      'The crown splits under your hammer. Kestrel casts off the mooring line, waiting at the bow until the last wounded rower is seated before pushing clear.',
+    ],
   },
   {
-    id: 'keep_watch', title: ['留下镇守星门', 'Stand watch at the gate'],
-    shortTitle: ['留下守第一班岗', 'Take the first watch'],
-    text: ['赤翎带大伙儿回家，你带一班人接下星门的岗哨。交班册的最后一栏，母亲的字迹已经很淡了。你紧挨着签下自己的名字，写上今天的日子。', 'Kestrel leads the others home. You take a squad to relieve the watch at the star gate. Your mother’s handwriting has faded on the last page of the duty book. You sign next to her and put down today’s date.'],
-    short: ['你把回程的船让给伤员，自己留下值第一班岗。天亮时，赤翎提着早饭来换你。', 'You give the wounded your places on the boat and stay for first watch. At dawn Kestrel comes to relieve you, breakfast in hand.'],
+    id: 'keep_watch',
+    title: ['留下守星门', 'Take the gate watch'],
+    shortTitle: ['留下值头一班岗', 'Take the first watch'],
+    text: [
+      '赤翎赶着车队往山下走，临拐弯还回头冲你摆了摆手。你接过油迹斑斑的值班册，翻到母亲那行已经发黄的签名底下，写上今天的日子。',
+      'Kestrel leads the wagons downhill, waving once before the road bends. You take the grease-stained watch book, find your mother’s faded signature, and write today’s date underneath.',
+    ],
+    short: [
+      '你把船上的空位让给伤员，自己留在渡口守夜。天刚蒙蒙亮，赤翎端着一碗冒热气的白粥走过来替你的班。',
+      'You give your seat on the boat to a wounded rower and take the night watch. Just past first light, Kestrel turns up with a hot bowl of porridge to relieve you.',
+    ],
   },
   {
-    id: 'wake_towns', title: ['举旗追击残军', 'Raise the flag and give chase'],
-    text: ['你发出约好的信号。河灯亮了，山下有人敲钟，七桥上的铁索跟着松开。各站赶来的队伍越过星门，一路拆掉了最后一座征名炉。这回点名，人人都能用自己的名字答到。', 'You give the signal. River lamps flare, a bell rings below, and chains pay out along Seven Bridges. Troops from the posts cross the gate and dismantle the last muster forge. At roll call each soldier answers to their own name.'],
-    short: ['你举起沿途收下的信物。守站的盟友从侧路包过来，把追兵堵在河弯。回程的船终于可以放心离岸。', 'You raise the signals gathered along the road. Your allies come down the side trail and cut off the pursuit at the river bend. The homeward boats can leave in peace.'],
+    id: 'wake_towns',
+    title: ['通告各站拦住残军', 'Signal the posts to block the retreat'],
+    text: [
+      '七桥城头很快升起回旗。你带着人卡住山口，赤翎领前队冲过星门，趁炉火未冷，一锤接一锤拆掉了最后那座征名炉。',
+      'Seven Bridges raises its answering flag within minutes. You hold the pass while Kestrel takes the vanguard through the gate and tears down the last muster furnace before the coals cool.',
+    ],
+    short: [
+      '河湾那边升起回旗，守驿站的人顺势堵住了追兵。伤员坐的几条船趁着天亮，顺水滑出了河口。',
+      'An answering flag climbs the pole at the river bend, and the post crew cuts off the pursuit. At daylight the boats carrying the wounded slip downstream.',
+    ],
   },
 ];
 
