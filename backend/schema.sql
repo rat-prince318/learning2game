@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS expedition_runs (
 );
 CREATE TABLE IF NOT EXISTS expedition_books (
     run_id TEXT NOT NULL REFERENCES expedition_runs(id) ON DELETE CASCADE,
-    book_index INTEGER NOT NULL CHECK(book_index BETWEEN 0 AND 7),
+    book_index INTEGER NOT NULL CHECK(book_index >= 0),
     game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
     PRIMARY KEY (run_id, book_index), UNIQUE(run_id, game_id)
 ) WITHOUT ROWID;
@@ -111,3 +111,12 @@ CREATE TRIGGER IF NOT EXISTS delete_expeditions_using_game BEFORE DELETE ON game
 BEGIN
     DELETE FROM expedition_runs WHERE id IN (SELECT run_id FROM expedition_books WHERE game_id=OLD.id);
 END;
+
+CREATE TABLE IF NOT EXISTS noesis_campaigns (
+    id TEXT PRIMARY KEY,
+    faction_id TEXT NOT NULL,
+    course_title TEXT NOT NULL,
+    state_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test';
+
+const openGame = (page, params = '') => page.goto('/rpg/noesis/' + params, { waitUntil: 'domcontentloaded' });
+const switchTo = async (page, lang) => {
+  await page.locator('[data-language]:visible').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
+  await expect(page.locator('body')).not.toHaveAttribute('inert', '');
+};
+
+test('language follows the player from the lobby through study, recruitment and combat', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openGame(page);
+  await expect(page.locator('[data-faction-card]')).toHaveCount(3);
+  await switchTo(page, 'en');
+  await expect(page.getByRole('heading', {name:'Choose your faction'})).toBeVisible();
+  await page.locator('#btn-launch-campaign').click();
+  await expect(page.locator('body')).toHaveAttribute('data-view','macro');
+  const campaign = new URL(page.url()).searchParams.get('campaign');
+  expect(campaign).toBeTruthy();
+  await page.locator('[data-dock="codex"]').click();
+  await expect(page.locator('.manual-card').first()).toContainText('plain language');
+  await expect(page.locator('.manual-card').first()).not.toContainText(/\p{Script=Han}/u);
+  await page.locator('#codex-comprehend').click();
+  await expect(page.locator('#codex-comprehend')).toHaveCount(0);
+  await page.locator('[data-ws-switch="roster"]').click();
+  await page.locator('[data-recruit]:enabled').first().click();
+  await page.locator('[data-trial-pick="0"]').click();
+  await expect(page.locator('.ws-header')).toContainText('question 2');
+  await switchTo(page,'zh');
+  await expect(page.locator('.ws-header')).toContainText('第 2/');
+  await switchTo(page,'en');
+  await page.locator('[data-ws-switch="rifts"]').click();
+  await expect(page.locator('#ws-root')).toContainText('No mistakes to review');
+  await page.locator('[data-ws-switch="upload"]').click();
+  await page.locator('#ws-course-name').fill('My notes');
+  await switchTo(page,'zh');
+  await expect(page.locator('#ws-course-name')).toHaveValue('My notes');
+  await switchTo(page,'en');
+  await page.locator('[data-ws-switch="codex"]').click();
+  await page.locator('#codex-battle').click();
+  await page.locator('[data-act="standard"]').click();
+  const stem = await page.locator('#battle-console .quiz-stem').innerText();
+  await switchTo(page,'zh');
+  await expect(page.locator('#battle-console .quiz-stem')).toContainText(/\p{Script=Han}/u);
+  await switchTo(page,'en');
+  await expect(page.locator('#battle-console .quiz-stem')).toHaveText(stem);
+  await page.locator('#btn-use-insight').click();
+  await expect(page.locator('#battle-console')).toContainText('Insight:');
+  await page.locator('[data-b-opt]:enabled').first().click();
+  await expect(page.locator('.feedback-bar')).toBeVisible();
+  await switchTo(page,'zh');
+  await expect(page.locator('.feedback-bar > div > div')).toContainText(/\p{Script=Han}/u);
+  await switchTo(page,'en');
+  await expect(page.locator('.feedback-bar')).not.toContainText(/\p{Script=Han}/u);
+  expect(new URL(page.url()).searchParams.get('campaign')).toBe(campaign);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('#hud-credits')).not.toBeEmpty();
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  expect(errors).toEqual([]);
+});
+
+test('English battle controls stay reachable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGame(page, '?lang=en');
+  const heading = page.getByRole('heading', {name:'Choose your faction'});
+  await expect(heading).toBeInViewport();
+  await page.locator('#btn-launch-campaign').click();
+  await expect(page.locator('body')).toHaveAttribute('data-view','macro');
+  await expect(page.locator('#top-bar [data-language]')).toBeInViewport();
+  await page.locator('[data-dock="codex"]').click();
+  await page.locator('#codex-battle').click();
+  await page.locator('[data-act="standard"]').click();
+  await page.locator('[data-b-opt="3"]').click();
+  await page.locator('#btn-battle-continue').click();
+  await expect(page.locator('[data-act="standard"]')).toBeVisible();
+});
