@@ -4,21 +4,21 @@ import { backLabel, mountPanel } from './panel.js';
 const crew = {
   reed: {
     name:['苇舟','Reed'], trade:['渡口船工','Ferry pilot'], sprite:0,
-    line:['“水势变了，跟着我的桨走。”','“Watch my oar. The current is turning.”'],
+    line:['“水流打旋了，别乱撑，跟着我的桨口走。”','“Current’s swirling. Quit fighting it and follow my oar.”'],
     skill:['护渡','Crossguard'],
     effect:n => msg(`正确应对时，替你挡下最多 ${1+n} 点反击伤害。`,
       `On a correct response, blocks up to ${1+n} counterattack damage.`),
   },
   flint: {
     name:['铆青','Flint'], trade:['铜窑锻师','Copper smith'], sprite:1,
-    line:['“听这声响，铆钉该松了。”','“Hear the ring? That rivet is coming loose.”'],
+    line:['“听出那声哑响没？那颗铆钉早就松啦。”','“Hear that dull ping? That rivet’s been loose half the morning.”'],
     skill:['追锤','Hammer follow-up'],
     effect:n => msg(`普通攻击命中时，追击最多追加 ${1+n} 点伤害。`,
       `After a successful strike, deals up to ${1+n} extra damage.`),
   },
   lumen: {
     name:['星萤','Lumen'], trade:['守灯人','Lampkeeper'], sprite:2,
-    line:['“第三盏灯亮起时，就轮到你了。”','“When the third lamp glows, take your shot.”'],
+    line:['“别抢拍，等第三盏灯芯挑亮了再出手。”','“Don’t rush it. Wait for the third wick to catch, then strike.”'],
     skill:['灯芯共鸣','Wick resonance'],
     effect:n => msg(`每连续答对三次，普攻或格挡可额外获得 ${n >= 3 ? 2 : 1} 格蓄力。`,
       `Every third consecutive correct strike or guard grants up to ${n >= 3 ? 2 : 1} extra focus.`),

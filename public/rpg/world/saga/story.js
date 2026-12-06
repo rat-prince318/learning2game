@@ -81,16 +81,16 @@ async function commit(id) {
 }
 const finalWords = {
   shatter_crown: {
-    full: ['下回坐我的船，记得看一眼舱门闩。你砸下来的铁，正好换掉我那根烂木头。', 'Next time you take my ferry, look at the cabin bolt. That iron you hammered off the crown fits better than my old stick.'],
-    short: ['锤子给我吧。渡船还差两颗钉子，修好咱们就回家。', 'Hand me that hammer. Two more nails in the ferry and I can take us home.'],
+    full: ['下回坐我的船，记着瞅一眼舱门闩。你刚砸下来那块熟铁，比我那根烂木头顶用多了。', 'Next time you ride my ferry, check the cabin bolt. That scrap iron you knocked off the crown beats my rotten wooden peg.'],
+    short: ['锤子借我使使。船板还差两颗钉子，敲完咱们回家吃饭。', 'Hand over that hammer. Two more nails in the planking and I’ll ferry us home for supper.'],
   },
   keep_watch: {
-    full: ['娘当年守的也是这一班岗。交班册给你，挨着她那行签吧。我送大伙儿回家。', 'Mother used to take this watch. Here’s the duty book. Sign beside her name. I’ll get everyone home.'],
-    short: ['粥还热着。给我腾个地方，天亮该我换你的岗了。', 'The porridge is still hot. Shift over a bit. It’s dawn and it’s my watch.'],
+    full: ['娘当年值夜守的也是这一班。交班册拿好，挨着她那行写名字吧。大伙儿我送下山。', 'Mum used to stand this exact watch. Take the duty book and sign right under her name. I’ll walk everyone downhill.'],
+    short: ['粥还烫嘴呢。往边上挪挪，天亮了，该我替你这班岗啦。', 'Porridge is still steaming. Scoot over a bit. Sun’s up and it’s my turn on watch.'],
   },
   wake_towns: {
-    full: ['看山下，七座桥都放下来了！我带前队过星门。你举着旗，让后面的人看见路。', 'Look down the mountain. All seven bridges are down! I’ll lead through the gate. Hold the flag high so the others can follow.'],
-    short: ['河弯那面旗是咱们的人。他们堵住追兵了。给后船打个信号，叫他们起锚！', 'That flag at the bend is ours. They’ve cut off the pursuit. Signal the boats behind us to weigh anchor!'],
+    full: ['快看山下，七座桥全落下来了！前队我带着过星门，你把旗举高点儿，好让后头的人找着路。', 'Look down the ridge, all seven bridges dropped! I’ll lead the front through the gate. Keep that flag high so the rest can follow.'],
+    short: ['河湾那面旗是咱们自己人，他们把追兵堵住了。给后头船队打个信号，叫他们起锚！', 'That flag on the bend is ours, and they’ve corked the pursuit. Signal the boats behind us to weigh anchor!'],
   },
 };
 
@@ -141,8 +141,8 @@ function paint() {
   const words = last ? (result
     ? t(finalWords[result.id][short ? 'short' : 'full'])
     : short
-      ? msg('这一仗赢了。铁冠在这儿，大伙儿等着。你说，接下来往哪儿走？', 'We won. The crown’s here and everyone’s waiting. Where do we go from here?')
-      : msg('把脚抬一下，铁冠滚到你靴子底下了。人都到齐了。你打算拿它怎么办？', 'Lift your boot. The crown rolled right under it. Everyone’s here. What shall we do with it?'))
+      ? msg('打赢了。铁冠就丢在脚边，大伙儿都看着你呢。拿个主意吧，下一步往哪儿走？', 'We won. The crown’s sitting right by your boot and everyone’s looking at you. Your call. Where do we go from here?')
+      : msg('把脚挪开点儿，铁冠滚到你靴底下了。人都到齐了，这玩意儿你打算怎么收拾？', 'Move your boot, the crown rolled right under it. Everyone’s here. What do you want done with it?'))
     : t(spoken.text);
   const echo = !note && reading && beat === 0 && arrivalEcho(v);
   if (echo) text.append(make('p', 'sc-memory', t(echo)));
