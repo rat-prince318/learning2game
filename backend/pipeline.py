@@ -13,13 +13,19 @@ from fastapi import APIRouter, BackgroundTasks, FastAPI, HTTPException, Request
 from matching_agent.errors import AgentError
 from pydantic import Field, StrictBool, ValidationError
 
+from .question_language import LanguageError, accepts
+from .basketball_questions import eligible_item, text_problem
+
 from .db import connection
 from .games import store_game
+from .court_choices import CourtChoicesUnavailable
+from .legacy_exam import REUPLOAD_GUIDANCE, has_legacy_exam_cover
 from .models import (
     GameConfigInternal, Identifier, KnowledgeItem, LearningReport, MatchingPlan,
     MaterialResult, StrictModel, UserPreferences,
 )
 from .provider import ToolCall, call_service
+from .rpg.models import GameRecommendation, RPGPlan
 
 router = APIRouter(tags=["Generation workflow"])
 log = logging.getLogger("uvicorn.error")
@@ -60,7 +66,9 @@ class JobResult(StrictModel):
     material_id: str | None = None
     knowledge_count: int | None = None
     plan_id: str | None = None
-    plan: MatchingPlan | None = None
+    plan: MatchingPlan | RPGPlan | None = None
+    recommendation: GameRecommendation | None = None
+    game_type: Literal["matching", "rpg_quest"] | None = None
     game_id: str | None = None
     session_id: str | None = None
     feedback: str | None = None
@@ -72,6 +80,7 @@ class JobStatus(StrictModel):
     status: Literal["queued", "extracting", "planning", "awaiting_confirmation", "generating",
                     "validating", "writing_feedback", "completed", "failed"]
     mode: str
+    game_type: Literal["matching", "rpg_quest"] | None = None
     resource_id: str
     result: JobResult | None
     error: str | None
@@ -81,10 +90,11 @@ class JobStatus(StrictModel):
     updated_at: str
 
 
-def insert_job(conn: sqlite3.Connection, kind: str, resource_id: str, mode: str) -> str:
+def insert_job(conn: sqlite3.Connection, kind: str, resource_id: str, mode: str,
+               game_type: str | None = None) -> str:
     job_id = uuid4().hex
-    conn.execute("INSERT INTO jobs(id,kind,resource_id,mode,status) VALUES(?,?,?,?,'queued')",
-                 (job_id, kind, resource_id, mode))
+    conn.execute("INSERT INTO jobs(id,kind,resource_id,mode,game_type,status) VALUES(?,?,?,?,?,'queued')",
+                 (job_id, kind, resource_id, mode, game_type))
     return job_id
 
 
@@ -128,8 +138,10 @@ def _execute(app, job_id, operation, *args):
     try:
         operation(progress, *args)
         return
-    except OutputError as exc:
+    except (OutputError, LanguageError) as exc:
         message = str(exc)
+    except CourtChoicesUnavailable:
+        message = "当前材料缺少足够的同类干扰项。请补充相关概念或完整习题，或使用云端出题。"
     except AgentError as exc:
         # A may attach internal validation details. Publish only known static guidance.
         explanations = {
@@ -139,6 +151,7 @@ def _execute(app, job_id, operation, *args):
             "model_timeout": "模型响应超时，请稍后重试或减少本轮题量。",
             "insufficient_knowledge": "可用知识点较少，请调低题量或增加带定义与出处的资料。",
             "game_quality": "卡片校验需要更清楚的证据，请调整知识点或改用另一段资料。",
+            "math_renderer_unavailable": "公式校验服务需要 Node.js 22 或更高版本以及仓库内的 KaTeX 文件。",
         }
         message = explanations.get(exc.code, "模型返回的内容需要重新核验，请重试本步或调整方案。")
     except TimeoutError:
@@ -161,11 +174,16 @@ def _material(conn, material_id):
     return row
 
 
-def _knowledge(conn, material_id) -> MaterialResult:
+def _knowledge(conn, material_id, *, for_generation=True) -> MaterialResult:
     row = _material(conn, material_id)
     if row["result_json"] is None:
         raise HTTPException(409, "Knowledge is unavailable. Check the extraction job.")
-    return MaterialResult.model_validate_json(row["result_json"])
+    material = MaterialResult.model_validate_json(row["result_json"])
+    if has_legacy_exam_cover(material.knowledge, row["original_name"]):
+        if for_generation:
+            raise HTTPException(409, REUPLOAD_GUIDANCE)
+        material = material.model_copy(update={"warnings": [REUPLOAD_GUIDANCE, *material.warnings[:23]]})
+    return material
 
 
 def _extract(job: _Progress, material_id: str):
@@ -205,7 +223,7 @@ def get_job(job_id: str, request: Request):
     if row is None:
         raise HTTPException(404, "Job not found")
     return {"job_id": job_id, "kind": row["kind"], "status": row["status"], "mode": row["mode"],
-            "resource_id": row["resource_id"],
+            "game_type": row["game_type"], "resource_id": row["resource_id"],
             "result": json.loads(row["result_json"]) if row["result_json"] else None, "error": row["error"],
             "stages_ms": json.loads(row["stages_json"]), "tool_calls": json.loads(row["tools_json"]),
             "created_at": row["created_at"], "updated_at": row["updated_at"]}
@@ -214,7 +232,7 @@ def get_job(job_id: str, request: Request):
 @router.get("/materials/{material_id}/knowledge", response_model=MaterialResult)
 def material_knowledge(material_id: str, request: Request):
     with connection(request.app) as conn:
-        return _knowledge(conn, material_id)
+        return _knowledge(conn, material_id, for_generation=False)
 
 
 @router.post("/materials/{material_id}/retry", status_code=202, response_model=MaterialJob)
@@ -246,7 +264,8 @@ def _make_plan(job, material_id: str, knowledge: list[KnowledgeItem], prefs: Use
             notices.append(f"本轮可选知识点只有 {len(knowledge)} 个，已相应减少卡片数量。")
         if single_weak:
             notices.append("本轮包含一个待复习知识点，并从上一轮加入一个已完成的知识点作对照。")
-        plan = plan.model_copy(update={"warnings": list(dict.fromkeys([*notices, *plan.warnings]))[:12]})
+        plan = plan.model_copy(update={"question_language": prefs.question_language,
+                                      "warnings": list(dict.fromkeys([*notices, *plan.warnings]))[:12]})
     plan_id = uuid4().hex
     with connection(job.app, write=True) as conn:
         conn.execute("INSERT INTO plans(id,material_id,config_json,preferences_json,scope_json,practice_session_id) "
@@ -258,9 +277,10 @@ def _make_plan(job, material_id: str, knowledge: list[KnowledgeItem], prefs: Use
 
 def _queue_plan(app, tasks, conn, kind, resource_id, material_id, knowledge, prefs, *, single_weak=False):
     _services(app)
+    knowledge = [k for k in knowledge if eligible_item(k, prefs.question_language)]
     if len(knowledge) < 2:
-        raise HTTPException(422, "At least two extracted concepts are required to build a matching game")
-    job_id = insert_job(conn, kind, resource_id, app.state.mode)
+        raise HTTPException(422, "投篮配对需要至少两个可用文字或公式独立作答的知识点。请选取含完整条件的正文或题目。")
+    job_id = insert_job(conn, kind, resource_id, app.state.mode, "matching")
     tasks.add_task(_execute, app, job_id, _make_plan, material_id, knowledge, prefs,
                    resource_id if kind == "practice" else None, single_weak)
     return {"material_id": material_id, "job_id": job_id}
@@ -284,8 +304,14 @@ def _generate(job, plan_id: str, knowledge: list[KnowledgeItem], plan: MatchingP
         sources = {item.knowledge_id: item.source_ref for item in knowledge}
         if {pair.knowledge_id for pair in game.pairs} != set(plan.knowledge_ids):
             raise OutputError("The generated cards do not cover exactly the confirmed concepts.")
+        if plan.question_language and any(not accepts(s, plan.question_language) for p in game.pairs
+                for s in (p.left, p.right, p.hint, p.explanation, *p.distractors) if s):
+            raise LanguageError("配对内容与选择的语言有出入，请重新生成。")
         if any(pair.source_ref != sources[pair.knowledge_id] for pair in game.pairs):
             raise OutputError("A generated card does not reference its extracted source.")
+        if any(text_problem(text) for p in game.pairs
+               for text in (p.left, p.right, p.hint, p.explanation, *p.distractors) if text):
+            raise OutputError("题面含外部图示、原文接句或残缺公式。请重新生成。")
     with connection(job.app, write=True) as conn:
         game_id = store_game(conn, game, plan_id)
         conn.execute("UPDATE plans SET game_id=? WHERE id=?", (game_id, plan_id))
@@ -301,6 +327,8 @@ def confirm_plan(body: ConfirmRequest, request: Request, tasks: BackgroundTasks)
                            "LEFT JOIN jobs j ON j.id=p.game_job_id WHERE p.id=?", (body.plan_id,)).fetchone()
         if row is None:
             raise HTTPException(404, "Plan not found")
+        if row["game_type"] != "matching":
+            raise HTTPException(409, "请从 RPG 生成入口确认这份方案。")
         saved = MatchingPlan.model_validate_json(row["config_json"])
         selected = body.plan or saved
         if row["game_job_id"] and row["game_status"] != "failed":
@@ -319,28 +347,30 @@ def confirm_plan(body: ConfirmRequest, request: Request, tasks: BackgroundTasks)
             original = conn.execute("SELECT g.internal_json FROM games g JOIN sessions s ON s.game_id=g.id "
                                     "WHERE s.id=?", (row["practice_session_id"],)).fetchone()
             previous = GameConfigInternal.model_validate_json(original["internal_json"])
-        job_id = insert_job(conn, "generation", body.plan_id, request.app.state.mode)
+        job_id = insert_job(conn, "generation", body.plan_id, request.app.state.mode, "matching")
         conn.execute("UPDATE plans SET game_job_id=?,config_json=? WHERE id=?",
                      (job_id, selected.model_dump_json(), body.plan_id))
     tasks.add_task(_execute, request.app, job_id, _generate, body.plan_id, knowledge, selected, previous)
     return {"plan_id": body.plan_id, "job_id": job_id}
 
 
-def _finished_round(conn, session_id):
+def _finished_round(conn, session_id, *, for_generation=True):
     row = conn.execute(
-        "SELECT s.status,r.stats_json,g.internal_json,p.material_id,p.config_json FROM sessions s "
+        "SELECT s.status,r.stats_json,g.game_type,g.internal_json,p.material_id,p.config_json FROM sessions s "
         "JOIN games g ON g.id=s.game_id LEFT JOIN plans p ON p.id=g.plan_id "
         "LEFT JOIN reports r ON r.session_id=s.id WHERE s.id=?", (session_id,),
     ).fetchone()
     if row is None:
         raise HTTPException(404, "Session not found")
+    if row["game_type"] != "matching":
+        raise HTTPException(409, "请从 RPG 会话入口打开这一局。")
     if row["status"] != "finished":
         raise HTTPException(409, "Finish the session first")
     if not row["material_id"]:
         raise HTTPException(409, "This game has no linked source material")
     report = LearningReport.model_validate_json(row["stats_json"])
     game = GameConfigInternal.model_validate_json(row["internal_json"])
-    by_id = {item.knowledge_id: item for item in _knowledge(conn, row["material_id"]).knowledge}
+    by_id = {item.knowledge_id: item for item in _knowledge(conn, row["material_id"], for_generation=for_generation).knowledge}
     return row, report, [by_id[pair.knowledge_id] for pair in game.pairs]
 
 
@@ -357,7 +387,7 @@ def request_practice(session_id: str, request: Request, tasks: BackgroundTasks, 
             knowledge.append(next(item for item in round_knowledge if item.knowledge_id not in weak))
         last_plan = MatchingPlan.model_validate_json(row["config_json"])
         prefs = body.preferences if body and body.preferences else UserPreferences(
-            goal=last_plan.goal, learner_level=last_plan.learner_level,
+            question_language=last_plan.question_language, goal=last_plan.goal, learner_level=last_plan.learner_level,
             difficulty=last_plan.difficulty, pair_count=len(last_plan.knowledge_ids))
         return _queue_plan(request.app, tasks, conn, "practice", session_id, row["material_id"], knowledge, prefs,
                            single_weak=len(weak) == 1)
@@ -376,12 +406,12 @@ def _write_feedback(job, session_id: str, report: LearningReport, knowledge: lis
 @router.post("/sessions/{session_id}/feedback", status_code=202, response_model=FeedbackJob)
 def request_feedback(session_id: str, request: Request, tasks: BackgroundTasks):
     with connection(request.app, write=True) as conn:
-        _, report, knowledge = _finished_round(conn, session_id)
+        _, report, knowledge = _finished_round(conn, session_id, for_generation=False)
         latest = conn.execute("SELECT id,status FROM jobs WHERE kind='feedback' AND resource_id=? "
                               "ORDER BY rowid DESC LIMIT 1", (session_id,)).fetchone()
         if latest and latest["status"] != "failed":
             return {"session_id": session_id, "job_id": latest["id"]}
         _services(request.app)
-        job_id = insert_job(conn, "feedback", session_id, request.app.state.mode)
+        job_id = insert_job(conn, "feedback", session_id, request.app.state.mode, "matching")
     tasks.add_task(_execute, request.app, job_id, _write_feedback, session_id, report, knowledge)
     return {"session_id": session_id, "job_id": job_id}
