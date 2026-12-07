@@ -32,8 +32,17 @@ test('read the crew on the map, skip safely, and save an explicit order', async 
   const endpoint = '/rpg/expeditions/' + new URL(page.url()).searchParams.get('session');
   const state = async () => (await page.request.get(endpoint)).json();
   const entry = await state();
-  await quest.click();
   const scene = page.locator('#story-dialog');
+  const keeper = page.locator('.lr-dialog.lr-spoken');
+  async function visitKeeper(name) {
+    await page.locator('.lr-travel-list summary').click();
+    await page.locator('.lr-travel-list [data-key="keeper"]').click();
+    await expect(keeper.locator('.lr-kicker')).toHaveText(name, { timeout: 20000 });
+    await expect(scene).toBeHidden();
+    await expect(keeper.locator('.lr-spoken-bust')).toHaveCSS('background-position', '0% 0%');
+  }
+  await visitKeeper(speakers.reed.name[0]);
+  await keeper.getByRole('button', { name: /前往船首/ }).click();
   await expect(scene).toHaveAttribute('data-speaker', 'reed', { timeout: 20000 });
   await expect(scene.locator('.sc-speaker')).toHaveText('守渡人苇舟');
   const art = await page.request.get('/rpg/world/saga/speakers.webp');
@@ -65,12 +74,20 @@ test('read the crew on the map, skip safely, and save an explicit order', async 
   await page.evaluate(async () => (await import('/js/locale.js')).setLocale('en'));
   await expect(scene.locator('.sc-speaker')).toHaveText('Kestrel, scout captain');
   await page.keyboard.press('ArrowDown');
-  const order = scene.getByRole('button', { name: /Break open the brig/ });
+  const rescued = acts[0].choices.find(choice => choice.id === 'ferry_child');
+  const order = scene.getByRole('button', { name: rescued.label[1], exact: false });
   await expect(order).toBeFocused();
   await page.keyboard.press('f');
   await expect(scene).toHaveAttribute('data-stage', 'recorded');
-  await expect(scene.locator('.sc-dialogue')).toContainText('last rower');
+  await expect(scene.locator('.sc-speaker')).toHaveText(speakers.kestrel.name[1]);
+  await expect(scene.locator('.sc-dialogue')).toHaveText(rescued.reply.text[1]);
   await page.keyboard.press('f');
   await expect(scene).toBeHidden();
   expect((await state()).story_marks.willow_ferry).toBe('ferry_child');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await visitKeeper(speakers.reed.name[1]);
+  await expect(keeper.getByRole('button', { name: /Meet the company/ })).toBeVisible();
+  await keeper.getByRole('button', { name: 'Open journal' }).click();
+  await page.locator('summary').filter({ hasText: rescued.label[1] }).click();
+  await expect(page.getByText(rescued.outcome[1], { exact: true })).toBeVisible();
 });
