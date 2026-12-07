@@ -437,8 +437,15 @@ async function choose(key) {
     spotNotes = book.notes.filter(note => collected.has(note.id));
   }
   if (view.campaign_story && (key === 'keeper' || key === 'ship')) {
-    if (key === 'keeper' && view.eight_chapters && regionOf(view).scoutFirst && fieldQuest(view).target === 'site' &&
-        !view.story_marks?.[regionOf(view).id]) {
+    const region = regionOf(view);
+    // The ferry scene takes place at the ship. After a chapter decision, a
+    // visit to its keeper is a new interaction, even if someone else replied.
+    if (key === 'keeper' && (region.id === 'willow_ferry' || view.story_marks?.[region.id])) {
+      pick = 'keeper';
+      refreshDialogue();
+      return;
+    }
+    if (key === 'keeper' && view.eight_chapters && region.scoutFirst && fieldQuest(view).target === 'site') {
       pick = 'await-signal';
       refreshDialogue();
       return;
