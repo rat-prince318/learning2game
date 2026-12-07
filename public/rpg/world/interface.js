@@ -148,6 +148,12 @@ export function stationDialog(view, selection, spotNotes = []) {
   if (selection === 'keeper') {
     copy = line(reg.dialogue);
     action = button('party', msg('结识同行者', 'Meet the company') + '　→', 'lr-gold');
+    if (view.campaign_story && view.story_marks?.[reg.id]) {
+      action = button('journal', msg('查看手记', 'Open journal'), 'lr-glass')
+        + ([0, 2].includes(i) ? action : '');
+    } else if (view.campaign_story && reg.id === 'willow_ferry') {
+      action = button('follow-quest', msg('前往船首', 'Go to the prow') + '　→', 'lr-gold', 'data-key="ship"');
+    }
   }
   if (selection === 'site') {
     speaker = line(reg.site);
@@ -194,7 +200,7 @@ export function stationDialog(view, selection, spotNotes = []) {
     );
   }
   if (!selection && phase === 'route') return '';
-  const talking = phase === 'route' && (selection === 'keeper' || selection === 'await-signal');
+  const talking = (phase === 'route' || atChapterExit(view)) && (selection === 'keeper' || selection === 'await-signal');
   const actor = talking && speakers[acts[i]?.conversation[0].speaker];
   if (actor) speaker = line(actor.name);
   const portrait = actor ? `<span aria-hidden="true" class="lr-spoken-bust" style="background-position:${portraitPosition(actor.frame)}"></span>` : plate(i);
