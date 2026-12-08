@@ -1,5 +1,25 @@
 // Shared DOM/SVG activity view. It renders host events, never infers completed work.
 const catalog = {
+  recommend_game_type: ['推荐练习方式', 'Recommend a game', '根据知识点和学习目标挑选练习方式', 'Select a practice format for the supplied concepts and learning goal'],
+  rule_recommend_game_type: ['按规则推荐练习', 'Choose a game locally', '按本地规则检查课件适合哪种练习', 'Use local rules to select a practice format'],
+  design_rpg_plan: ['拟定远征课程', 'Plan expedition lessons', '把选定知识点分配到本卷的学习场景', 'Assign selected concepts to encounters in this volume'],
+  rule_design_rpg_plan: ['按规则编排本卷', 'Plan a volume locally', '按本地规则将知识点分组并安排场景', 'Group topics into encounters using local rules'],
+  plan_course_lessons: ['编排课件知识点', 'Arrange course topics', '按玩家选择的范围编排讲解和练习', 'Plan lessons and exercises for the selected topics'],
+  generate_rpg_config: ['编写远征遭遇', 'Write expedition encounters', '根据课件编写带出处的遭遇题和选项', 'Write encounter questions and choices grounded in course material'],
+  rule_generate_rpg_config: ['按资料组装遭遇题', 'Build source-based encounters', '将资料中的知识点与选项编入远征', 'Build encounters using source material and grounded choices'],
+  check_rpg_config: ['检查远征题库', 'Check the expedition bank', '核对题目、选项与课件依据', 'Validate encounter questions, options and evidence'],
+  validate_rpg_config: ['独立核对遭遇题', 'Review expedition questions', '打乱选项并检查题目的答案', 'Independently check answers with shuffled choices'],
+  repair_rpg_config: ['修订远征题目', 'Revise expedition questions', '根据审核记录修订本轮题目', 'Revise items flagged in the preceding review'],
+  translate_lesson: ['翻译课程条目', 'Translate lesson entries', '按玩家选择的语言改写资料条目', 'Translate source entries into the chosen language'],
+  translate_lesson_offline: ['转换课程用词', 'Localize course terms', '使用已知译名整理本卷课程用词', 'Use available translations for the learner’s language'],
+  teach_course_idea: ['编写知识手记', 'Write a study note', '从选定资料提炼一条能在战斗中查阅的讲解', 'Write a source-based explanation for the battle notebook'],
+  author_one_course_exercise: ['编写随堂练习', 'Write a course exercise', '围绕当前知识点设计一道练习', 'Write one exercise about the current topic'],
+  author_course_lesson: ['编写手记与习题', 'Write a lesson and exercises', '把课程证据转为手记和练习题', 'Turn course evidence into a note and practice exercises'],
+  audit_course_evidence: ['核对题目出处', 'Check course evidence', '对照原资料复核题目和解法', 'Compare the questions and solutions against their source'],
+  solve_course_exercises: ['独立试做习题', 'Solve course exercises', '在隐藏答案的情况下判断题目与解法', 'Solve the exercises with the answer key hidden'],
+  polish_course_wording: ['校订题目用语', 'Edit course wording', '核对题干和讲解是否符合所选语言', 'Review prompts and explanations in the selected language'],
+  write_rpg_feedback: ['整理远征反馈', 'Prepare expedition feedback', '根据本轮实战记录编写复习建议', 'Write study advice based on recorded encounter results'],
+  rule_write_rpg_feedback: ['按记录整理反馈', 'Prepare local expedition feedback', '按本地规则整理错题与复习建议', 'Prepare study advice from recorded attempts using local rules'],
   parse_course_files: ['读取课件', 'Read course files', '提取可读取的页面与图片', 'Extract readable pages and figures'],
   map_course_units: ['整理章节', 'Organize chapters', '按资料范围划分处理单元', 'Group the supplied material into processing units'],
   read_course_sources: ['读取章节来源', 'Read chapter sources', '读取本章节授权使用的来源', 'Read the sources assigned to this chapter'],
@@ -98,7 +118,8 @@ export function collectActivity(jobs = []) {
       if (active.has(row.state) && terminal.has(job.status)) row.state = 'interrupted';
       spans.set(key,row);
     }
-    if (!events.length) for (const [index, call] of (job.tool_calls || []).entries()) legacy.push({...call,key:stream+':legacy:'+index});
+    const history = job.legacy_tool_calls ?? (events.length ? [] : job.tool_calls || []);
+    for (const [index, call] of history.entries()) legacy.push({...call,key:stream+':legacy:'+index});
   }
   return {spans:[...spans.values()],legacy};
 }
@@ -188,7 +209,7 @@ export function createActivityView(root, {theme = 'studio'} = {}) {
     latest.textContent = last ? `${text(['最近结果','Latest result'],lang)} / ${label(last.tool,lang)}: ${summarizeActivity(last.summary,lang) || stateText(last,lang)}` : '';
     latest.hidden = !last;
     timer.textContent = currentRow ? duration(currentRow) : '';
-    toggle.textContent = text(['查看调用流程与结果','View calls and results'],lang) + ` (${tools.length || data.legacy.length})`;
+    toggle.textContent = text(['查看调用流程与结果','View calls and results'],lang) + ` (${tools.length + data.legacy.length})`;
     hubTitle.textContent = text(offline ? ['本地规则','Local rules'] : ['学习 Agent','Learning agent'],lang);
     hubText.textContent = text(['调用 → 工具 → 返回','Call → Tool → Return'],lang);
     hub.dataset.waiting = String(liveRows.some(r=>r.kind === 'model'));

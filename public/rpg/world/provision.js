@@ -6,14 +6,14 @@ import { fieldbook } from './fieldbook.js';
 import { rememberMaterial } from '../../js/material-library.js';
 
 const api = new ApiClient();
-const buildKey = (locale) => 'l2g.lantern.build.3.' + locale;
-export const savedBuild = (locale = getLocale()) => tabRecords.read(buildKey(locale));
-export function discardBuild(locale = getLocale()) {
-  tabRecords.write(buildKey(locale), null);
+const buildKey = (locale, scope) => (scope === 'chronicle' ? 'l2g.chronicle.build.1.' : 'l2g.lantern.build.3.') + locale;
+export const savedBuild = (locale = getLocale(), scope) => tabRecords.read(buildKey(locale, scope));
+export function discardBuild(locale = getLocale(), scope) {
+  tabRecords.write(buildKey(locale, scope), null);
 }
-export async function commission({ files = [], pages = [], role, locale, difficulty, onStep }) {
-  const jobKey = buildKey(locale);
-  let task = savedBuild(locale);
+export async function commission({ files = [], pages = [], role, locale, difficulty, onStep, onJob, scope }) {
+  const jobKey = buildKey(locale, scope);
+  let task = savedBuild(locale, scope);
   if (!task) {
     const builtin = files.length === 0;
     task = {
@@ -31,11 +31,26 @@ export async function commission({ files = [], pages = [], role, locale, difficu
     if (cached?.length) task.books = cached.map((game) => ({ game }));
     tabRecords.write(jobKey, task);
   }
+  function showActivity(job) {
+    if (!onJob) return;
+    const {job_id, kind, status, mode, activity_events, tool_calls} = job;
+    onJob({job_id, kind, status, mode, activity_events, tool_calls});
+  }
+  if (onJob) {
+    const finished = [
+      ...task.sources.filter(item => item.ready).map(item => item.job),
+      ...task.books.flatMap(book => [book.plan && book.planJob, book.game && book.gameJob]),
+    ].filter(Boolean);
+    for (const id of new Set(finished)) {
+      try { showActivity(await api.request('/jobs/' + encodeURIComponent(id))); }
+      catch { /* Expired diagnostics do not block a saved course build. */ }
+    }
+  }
   const save = () => tabRecords.write(jobKey, task);
   const post = (path, body) => api.request(path, { method: 'POST', body });
   async function awaitJob(record, key, expected) {
     try {
-      const job = await api.waitForJob(record[key]);
+      const job = await api.waitForJob(record[key], showActivity);
       if (job.status !== expected || !job.result) throw new Error('JOB_RESULT');
       return job.result;
     } catch (error) {
@@ -118,12 +133,12 @@ export async function commission({ files = [], pages = [], role, locale, difficu
       request_id: task.startId,
     });
     if (task.builtin) saveLocal('l2g.fieldbook.4.' + task.locale + '.' + task.difficulty, ids);
-    discardBuild(locale);
+    discardBuild(locale, scope);
     return view;
   } catch (error) {
     if (error.status === 404) {
       if (task.builtin) saveLocal('l2g.fieldbook.4.' + task.locale + '.' + task.difficulty, null);
-      discardBuild(locale);
+      discardBuild(locale, scope);
     }
     throw error;
   }

@@ -16,7 +16,7 @@
   <body>
     <a class="skip-link" href="#main">跳到主要内容</a>
     <header class="site-header">
-      <a class="brand" href="#create" aria-label="Learning2Game 创建练习"
+      <a class="brand" href="#games" aria-label="Learning2Game 游戏选择"
         ><span class="brand-mark" aria-hidden="true">L<span>↔</span>G</span
         ><span>Learning<span class="brand-two">2</span>Game<small>学习配对工作室</small></span></a
       >
@@ -25,7 +25,7 @@
         <a href="#play" data-route="play"><span>2</span>投篮训练</a>
         <a href="#report" data-route="report"><span>3</span>学习报告</a>
       </nav>
-      <div class="studio-shortcuts"><a class="expedition-link" href="/rpg/noesis/">智域矩阵 RPG</a><a class="expedition-link" href="/rpg/">灯路远征 RPG</a>
+      <div class="studio-shortcuts"><a class="expedition-link" data-route="games" href="#games">选择游戏</a>
       <button id="studio-language" class="language-button" type="button" lang="en">English</button>
       <button id="mode-button" class="mode-button" type="button" aria-haspopup="dialog">
         连接中
@@ -42,6 +42,26 @@
           ×
         </button>
       </div>
+      <section id="game-library" class="game-library" aria-labelledby="games-title">
+        <h2 id="games-title" tabindex="-1">选择游戏</h2>
+        <div class="game-shelf">
+          <a class="game-tile game-court" href="#create">
+            <img src="/matching/court-preview.webp" alt="" width="640" height="360" />
+            <span class="game-caption"><strong>投篮配对</strong><small>瞄准写着答案的篮筐</small></span>
+          </a>
+          <div class="game-editions">
+            <a id="launch-chronicle" class="game-tile game-lantern" href="/rpg/chronicle.html">
+              <img src="/rpg/chronicle/cover.webp" alt="" width="640" height="360" />
+              <span class="game-caption"><small>重制版</small><strong>灯路远征</strong></span>
+            </a>
+            <details id="classic-edition"><summary>其他版本</summary><a href="/rpg/">进入灯路远征原版</a></details>
+          </div>
+          <a class="game-tile game-matrix" href="/rpg/noesis/">
+            <img src="/rpg/noesis/assets/cmd-lumina.png" alt="" width="640" height="360" />
+            <span class="game-caption"><strong>智域矩阵</strong><small>在知识星图上组队迎战</small></span>
+          </a>
+        </div>
+      </section>
       <section id="page-create" class="page" aria-labelledby="create-title">
         <div class="studio-hero">
           <div class="studio-lead">

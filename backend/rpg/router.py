@@ -12,7 +12,6 @@ from ..pipeline import (
     FeedbackJob, GenerationJob, MaterialJob, OutputError, _execute, _knowledge,
     _services, insert_job,
 )
-from ..provider import call_service
 from .games import store_rpg_game
 from .models import GameRecommendation, RPGGameInternal, RPGPlan, RPGPreferences, StudyFeedback
 from .reports import read_rpg_report
@@ -52,7 +51,7 @@ def _require_rpg(app):
 
 def _service(job, name, *args):
     try:
-        return call_service(job.app, name, *args, tool_trace=job.tools)
+        return job.service(name, *args)
     except RPGContentError as exc:
         raise OutputError(str(exc)) from None
 

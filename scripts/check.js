@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import {parseStory,displayTitle} from '../public/rpg/chronicle/script.js';
 import { spawnSync } from 'node:child_process';
 async function files(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -30,7 +31,15 @@ for (const p of ['public/js/app.js', 'public/js/views.js', 'public/matching/sess
     if (!allIds.has(m[1])) throw new Error('Unknown element ' + m[1]);
 }
 for (const p of (await files('public')).filter((path) => /\.(html|css|js|svg|txt|md)$/i.test(path))) {
-  const source = await readFile(p, 'utf8');
+  let source = await readFile(p, 'utf8');
+  if (p === join('public','rpg','chronicle','script.zh.md')) {
+    // Preserve the author's source file. Its heading punctuation is converted
+    // by the game before display; check the actual chapter names and dialogue.
+    source = parseStory(source).flatMap(ch => [
+      displayTitle(ch.title),
+      ...ch.events.map(e => e.kind === 'scene' ? displayTitle(e.title) : e.text || ''),
+    ]).join('\n');
+  }
   if (source.includes('\u00b7')) throw new Error('Middle dot in public asset: ' + p);
 }
 console.log('UI syntax, element IDs and public typography passed.');

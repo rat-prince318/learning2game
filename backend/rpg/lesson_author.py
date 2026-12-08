@@ -367,9 +367,11 @@ def _publication(units, pool, plan, previous):
                                            correct_index=exercise.correct_index, hint=exercise.hint, success_effect="stamp"))
         scenes.append(SceneDraft(description=outline.objective, npc_name=npc, dialogue=[outline.objective],
                                  quest_title=outline.name, item_name=book, questions=questions))
-    with trace_tool("check_rpg_config"):
+    with trace_tool("check_rpg_config") as span:
         game = assemble_game(GameDraft(scenes=scenes), plan, pool, previous, lessons=units)
         validation = check_game(game, plan, pool)
+        span.summary.update(passed=validation.valid, issue_count=len(validation.issues),
+                            question_count=sum(len(unit.questions) for unit in units.values()))
     repairs = {}
     seen = {}
     for kid, unit in units.items():

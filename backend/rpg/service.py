@@ -11,6 +11,22 @@ from .agent import RPGAgent
 from .lesson_provider import lesson_client
 from .validation import RPGContentError, select
 from ..provider import trace_tool
+from ..activity import Span
+
+
+class _ObservedRPGClient:
+    """Observe the two async model calls used to write and review course content."""
+
+    def __init__(self, client):
+        self.client = client
+
+    async def choose(self, *args, **kwargs):
+        with Span("model_response", kind="model"):
+            return await self.client.choose(*args, **kwargs)
+
+    async def structured(self, *args, **kwargs):
+        with Span("model_response", kind="model"):
+            return await self.client.structured(*args, **kwargs)
 
 
 class RPGService:
@@ -27,10 +43,12 @@ class RPGService:
             try:
                 if flash and method == "plan":
                     knowledge, preferences, previous_report = args
-                    with trace_tool("plan_course_lessons"):
+                    with trace_tool("plan_course_lessons") as span:
                         selected, warnings = select(knowledge, preferences, previous_report)
+                        span.summary["selected_count"] = len(selected)
                         return offline.assemble_plan(preferences, selected, offline.local_plan(preferences, selected), warnings)
-                operation = partial(lesson_author.generate, flash) if flash else getattr(RPGAgent(client), method)
+                observed = _ObservedRPGClient(client) if client else None
+                operation = partial(lesson_author.generate, observed) if flash else getattr(RPGAgent(observed), method)
                 if client is None:
                     return await operation(*args)
                 deadline = max(.01, float(os.getenv("EDUGAME_SERVICE_TIMEOUT", "400")) - .25)

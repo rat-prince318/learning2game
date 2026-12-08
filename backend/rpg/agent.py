@@ -90,7 +90,8 @@ class RPGAgent:
         selected, warnings = select(knowledge, preferences, previous_report)
         selected = await localized_items(selected, preferences.question_language, self.client)
         if self.client:
-            with trace_tool("design_rpg_plan"):
+            with trace_tool("design_rpg_plan") as span:
+                span.summary["selected_count"] = len(selected)
                 sections = groups(selected, preferences.scene_count)
                 schema = authoring.plan_schema(len(sections))
                 payload = {"preferences": preferences.model_dump(), "adaptations": warnings,
@@ -106,7 +107,8 @@ class RPGAgent:
                         payload["required_format"] = "Use exactly arc, lens and each named scene_N field."
                 return offline.assemble_plan(preferences, selected,
                     authoring.make_plan(preferences, selected, draft), warnings)
-        with trace_tool("rule_design_rpg_plan"):
+        with trace_tool("rule_design_rpg_plan") as span:
+            span.summary["selected_count"] = len(selected)
             return offline.assemble_plan(preferences, selected, offline.local_plan(preferences, selected),
                                          [("Generated locally." if preferences.question_language == "en" else "本地规则生成。"), *warnings])
 
@@ -119,11 +121,13 @@ class RPGAgent:
         if len(pool) < 3 and not supplied_options:
             raise RPGContentError("单选挑战需要可区分的选项，请补充至少三个概念及对应证据。")
         if not self.client or supplied_options:
-            with trace_tool("rule_generate_rpg_config"):
+            with trace_tool("rule_generate_rpg_config") as span:
                 draft = offline.local_game(pool, plan, previous)
                 game = offline.assemble_game(draft, plan, pool, previous)
-            with trace_tool("check_rpg_config"):
+                span.summary["question_count"] = sum(len(scene.challenges) for scene in game.scenes)
+            with trace_tool("check_rpg_config") as span:
                 validation = check_game(game, plan, pool)
+                span.summary.update(passed=validation.valid, issue_count=len(validation.issues))
             return RPGGenerationResult(status="completed" if validation.valid else "failed",
                                        config=game if validation.valid else None, validation=validation)
 
@@ -139,9 +143,10 @@ class RPGAgent:
                     payload = context if repairs == 0 else {
                         **context, "previous_draft": draft.model_dump() if draft else None, "findings": findings}
                     draft = await self._ask(tool, payload, schema)
-                with trace_tool("check_rpg_config"):
+                with trace_tool("check_rpg_config") as span:
                     game = authoring.make_game(draft, pool, plan, previous)
                     checks = check_game(game, plan, pool)
+                    span.summary.update(passed=checks.valid, issue_count=len(checks.issues))
             except ValidationError as exc:
                 # Return positions/types, never raw prompt/credentials in the job log.
                 findings = [{"locations": [list(err["loc"]) for err in exc.errors(include_input=False)[:8]],
@@ -154,7 +159,7 @@ class RPGAgent:
             else:
                 findings = [i.model_dump() for i in checks.issues]
                 if checks.valid:
-                    with trace_tool("validate_rpg_config"):
+                    with trace_tool("validate_rpg_config") as span:
                         player_view, review_schema, private_key = reviewer.prepare(game, plan, pool)
                         for attempt in range(2):
                             try:
@@ -165,6 +170,7 @@ class RPGAgent:
                                     raise RPGContentError("内容审核工具返回的作答字段需要核对，请重试生成。") from None
                                 player_view["required_format"] = "For each decision_N return choice and issue."
                         checks, findings = reviewer.grade(verdict, private_key)
+                        span.summary.update(passed=checks.valid, issue_count=len(checks.issues))
             checks.repair_attempts = repairs
             if checks.valid:
                 return RPGGenerationResult(status="completed", config=game, validation=checks)
