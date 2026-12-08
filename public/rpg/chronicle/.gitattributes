@@ -1,0 +1,2 @@
+# Keep the supplied manuscript byte-for-byte on every checkout.
+script.zh.md -text -whitespace

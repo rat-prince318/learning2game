@@ -81,6 +81,7 @@ function placeNumber(layer, anchor, label, value, side, style, still) {
 
 /** Display only the public expedition projection. Every number in a hit comes from its receipt. */
 export function createStage(container, preferences = {}) {
+  const custom=preferences.storyArt;
   container.classList.add('rpg-stage-host');
   const world = element('div','rpg-stage-world');
   world.setAttribute('role','img');
@@ -129,7 +130,7 @@ export function createStage(container, preferences = {}) {
   world.append(frontCanvas,canvas,numbers);
   container.append(world,overlay);
   const scenery = createLivingFerry(backCanvas,frontCanvas,preferences);
-  const poses = createActorPoses(hero,foe);
+  const poses = custom ? null : createActorPoses(hero,foe);
   const sound = makeAudio(), life = new AbortController();
   let reduced = false, active = null, currentHero = '', currentFoe = '';
   let storyTimer, storySession = '', currentRegion = '', seal = '';
@@ -140,6 +141,11 @@ export function createStage(container, preferences = {}) {
   }
 
   function setStory(view) {
+    if(custom){
+      backdrop.style.backgroundImage='url("'+custom.backdrop+'")';
+      world.dataset.regional='true';world.dataset.story='expedition';
+      scenery.setEnabled(false);return;
+    }
     const next = ferryStory(view), previous = world.dataset.story;
     const id = regionId(view), regional = hasRegionalArt(id);
     if (id !== currentRegion) {
@@ -195,13 +201,13 @@ export function createStage(container, preferences = {}) {
     const family = ash ? 'ash-crown' : creatures.has(enemy?.sprite) ? enemy.sprite :
       encounter && encounter !== 'willow_lock' ? 'warden' : 'willow';
     if (role !== currentHero) {
-      hero.image.src = asset('hero-' + role + '.png');
+      hero.image.src = custom?.hero || asset('hero-' + role + '.png');
       hero.body.style.setProperty('--rpg-silhouette', 'url("' + hero.image.src + '")');
       currentHero = role;
     }
-    const form = ash ? 'ash-crown-' + (view?.battle?.tactics?.phase === 2 ? 'enraged' : 'armored') : family;
+    const form = custom?.foe || (ash ? 'ash-crown-' + (view?.battle?.tactics?.phase === 2 ? 'enraged' : 'armored') : family);
     if (form !== currentFoe) {
-      foe.image.src = asset(ash ? form + '.png' : family === 'willow' ? 'willow-keeper.png' : 'foe-' + family + '.png');
+      foe.image.src = custom?.foe || asset(ash ? form + '.png' : family === 'willow' ? 'willow-keeper.png' : 'foe-' + family + '.png');
       foe.body.style.setProperty('--rpg-silhouette', 'url("' + foe.image.src + '")');
       foe.body.dataset.family = family; currentFoe = form;
     }
@@ -218,7 +224,7 @@ export function createStage(container, preferences = {}) {
       allyName.textContent=name+'  Lv. '+tactics.companion_level;
     }
     setStory(view);
-    poses.setView(role,family,{combat, phase:tactics?.phase, intent:intent?.id, broken:tactics?.broken});
+    poses?.setView(role,family,{combat, phase:tactics?.phase, intent:intent?.id, broken:tactics?.broken});
     world.dataset.camp = String(campOpen);
     const idle = Boolean(view) && (!combat || !enemy || enemy.hp === 0);
     world.dataset.cleared = String(idle);
@@ -337,7 +343,7 @@ export function createStage(container, preferences = {}) {
       if (fatal) foe.body.style.opacity = String(1 - ease((hitTime-140)/255));
       foe.image.style.filter = recoil > .89 ? 'brightness(1.65) sepia(.24)' : '';
       hero.image.style.filter = hurt && heroRecoil > .87 ? 'brightness(1.55)' : '';
-      poses.paint({clock,impactAt,counterAt,action,outgoing,counter,broken,guard,hurt,blocked,hit});
+      poses?.paint({clock,impactAt,counterAt,action,outgoing,counter,broken,guard,hurt,blocked,hit});
 
       const lightLevel = outgoing ? gather * (1 - ease((hitTime-65)/360)) : 0;
       const camera = lightLevel * (action === 'burst' ? .067 : strong ? .032 : .014);
@@ -357,7 +363,7 @@ export function createStage(container, preferences = {}) {
       }
 
       ctx.clearRect(0, 0, width, height);
-      if (reflectionCtx && !hasRegionalArt(currentRegion)) {
+      if (reflectionCtx && !custom && !hasRegionalArt(currentRegion)) {
         reflectionCtx.clearRect(0, 0, width, height);
         drawFerryLight(reflectionCtx, {width, from:h, to:f, role, action, clock, impactAt, outgoing, broken});
       }
@@ -401,7 +407,7 @@ export function createStage(container, preferences = {}) {
         }
         world.dataset.fighting = 'false';
         delete ally.dataset.assist;
-        poses.reset();
+        poses?.reset();
         scenery.setCombat(false);
         numbers.replaceChildren();
         ctx.clearRect(0, 0, width, height);
@@ -442,7 +448,7 @@ export function createStage(container, preferences = {}) {
     castButton.setAttribute('aria-label',msg('在战场上','On the field: ')+label);
   },destroy() {
     active?.finish(); hideStoryMark(); life.abort();
-    poses.destroy(); scenery.destroy(); palette.destroy(); foreground?.destroy(); sound.destroy();
+    poses?.destroy(); scenery.destroy(); palette.destroy(); foreground?.destroy(); sound.destroy();
     world.remove(); overlay.remove(); container.classList.remove('rpg-stage-host');
   }};
 }

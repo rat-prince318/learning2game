@@ -37,6 +37,7 @@ const main = document.querySelector('#journey'),
 const api = new ApiClient(),
   music = createMusic(),
   saveKey = 'l2g.lantern.last.1';
+const chronicleSetup = new URLSearchParams(location.search).get('chronicle') === '1';
 let page = 'home',
   view = null,
   controller = null,
@@ -49,7 +50,7 @@ let page = 'home',
 let pin = 0,
   pick = '',
   spotNotes = [],
-  role = 'arcanist',
+  role = chronicleSetup ? 'vanguard' : 'arcanist',
   difficulty = 'medium',
   files = [],
   pageRange = '',
@@ -239,6 +240,7 @@ function draw() {
       names.length === 1 && /\.pdf$/i.test(names[0]),
       build?.pages?.join(', ') || pageRange,
     );
+    if (chronicleSetup) main.querySelector('.lr-roles')?.closest('fieldset')?.remove();
     const status = main.querySelector('#lr-authoring-mode');
     void api.health().then(health => {
       if (typeof health.rpg_course_authoring !== 'boolean') return;
@@ -707,6 +709,10 @@ main.addEventListener('submit', (event) => {
     });
     files = [];
     pageRange = '';
+    if (chronicleSetup) {
+      location.assign('./chronicle.html?session=' + encodeURIComponent(next.session_id));
+      return;
+    }
     await active(next.session_id);
   });
 });
