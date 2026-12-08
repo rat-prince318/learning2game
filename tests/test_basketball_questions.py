@@ -185,3 +185,28 @@ def test_blind_assignment_and_source_audit_precede_publication(ambiguous):
         assert all(len(g.distractors) == 3 for g in game.pairs)
         assert client.calls.count("blind_review_hoops") == 2
         assert client.calls.count("verify_shot_evidence") == 1
+
+
+@pytest.mark.parametrize("level,difficulty,goal", [
+    ("beginner", "easy", "preview"),
+    ("familiar", "hard", "distinguish"),
+])
+def test_learner_preferences_reach_the_actual_basketball_author(level, difficulty, goal):
+    class ProfileReviewer(Reviewer):
+        async def structured(self, task, system, payload, schema):
+            if task == "author_basketball_shots":
+                self.author_payload = payload.copy()
+            return await super().structured(task, system, payload, schema)
+
+    client = ProfileReviewer()
+    knowledge = [KnowledgeItem(knowledge_id=s.knowledge_id, term=s.hoop, definition=s.ball,
+                               source_ref="Authored water lesson / paragraph 1") for s in client.shots]
+    plan = MatchingPlan(title="Water", learner_level=level, difficulty=difficulty, goal=goal,
+                        knowledge_ids=["evap", "cond"], question_language="en")
+    game = asyncio.run(generate_shots(client, knowledge, plan))
+    assert len(game.pairs) == 2
+    assert {key: client.author_payload[key] for key in ("learner_level", "difficulty", "learning_goal")} == {
+        "learner_level": level, "difficulty": difficulty, "learning_goal": goal,
+    }
+    assert client.author_payload["language"] == "en"
+    assert {source["knowledge_id"] for source in client.author_payload["sources"]} == {"evap", "cond"}

@@ -83,3 +83,50 @@ def test_model_retries_truncated_json_without_discarding_other_source_pages(monk
     monkeypatch.setattr("backend.material_adapter.time.sleep", lambda _: None)
     assert MaterialProvider().complete("example", vision=False) == [{"term": "torque"}]
     assert calls == [4096, 8192]
+
+
+def test_material_reader_uses_official_deepseek_when_generic_key_is_absent(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "official-test-key")
+    monkeypatch.delenv("DEEPSEEK_BASE_URL", raising=False)
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-flash")
+    monkeypatch.setenv("DEEPSEEK_VISION_MODEL", "vision-test-model")
+
+    provider = MaterialProvider()
+
+    assert provider.provider == "deepseek"
+    assert provider.base_url == "https://api.deepseek.com"
+    assert provider.text_model == "deepseek-flash"
+    assert provider.vision_model == "vision-test-model"
+    assert provider.is_official_deepseek
+
+
+def test_official_deepseek_material_request_disables_hidden_reasoning(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "official-test-key")
+
+    def respond(request, *, timeout):
+        payload = json.loads(request.data)
+        assert payload["model"] == "deepseek-flash"
+        assert payload["thinking"] == {"type": "disabled"}
+        return io.BytesIO(json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"content": '{"points":[]}'}}]
+        }).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", respond)
+    assert MaterialProvider().complete("example", vision=False) == []
+
+
+def test_legacy_bailian_configuration_remains_supported(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "legacy-test-key")
+
+    provider = MaterialProvider()
+
+    assert provider.provider == "dashscope"
+    assert provider.base_url == "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    assert provider.text_model == "deepseek-v4.1-flash-1017"
+    assert provider.vision_model == "qwen3-vl-plus"

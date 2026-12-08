@@ -915,8 +915,6 @@ def _run_ingest_worker_inner(app, job_id, files_payload, faction_id, course_titl
         failure = exc.copy if isinstance(exc, CourseImportError) else CourseImportError.messages["save"]
         _update_job(job_id, status="failed", stage="failed", error=failure, message=failure,
                     usage=budget.snapshot(), **metadata)
-
-
 def _persist_activity(app, campaign_id, events):
     """Telemetry persistence cannot roll back an already saved course or overwrite gameplay."""
     try:

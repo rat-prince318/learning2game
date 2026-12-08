@@ -226,8 +226,13 @@ def test_real_vision_transport_over_loopback(tmp_path, monkeypatch):
             server.shutdown()
             listener.join(timeout=3)
 
-    (route, payload), = captured
-    assert route == "/v1/chat/completions" and payload["model"] == "vision-fixture"
+    # A standalone image is first checked for scanned prose, then analyzed as a
+    # diagram when that pass does not return text. Both calls use the authored
+    # HTTP transport and the configured visual model.
+    assert len(captured) == 2
+    for route, payload in captured:
+        assert route == "/v1/chat/completions" and payload["model"] == "vision-fixture"
+    route, payload = captured[0]
     encoded = payload["messages"][1]["content"][1]["image_url"]["url"]
     header, data = encoded.split(",")
     assert header == "data:image/jpeg;base64"
