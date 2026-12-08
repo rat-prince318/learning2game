@@ -4,6 +4,8 @@ import katex from '../../study/katex/tex.mjs';
 import { NoesisStage3D } from './scene3d.js';
 import { CombatVFX2D } from './vfx2d.js';
 import { SpineFighterRig } from './spine2d.js';
+import { rememberToken, deletionToken, forgetToken, bindImportToken, privacyHTML, goalLabel,
+  riftOriginLabel, courseMetadataHTML, sourceReferencesHTML, omissionsHTML, rememberPendingImport, pendingImport, clearPendingImport } from './course-care.js';
 
 /* ===================== LAYERED VISCERAL SCI-FI AUDIO ENGINE ===================== */
 class SciFiSFX {
@@ -138,7 +140,7 @@ async function api(path, options = {}) {
     updateLanguageButtons();
   }
 }
-async function requestJSON(path, { method = 'GET', body } = {}) {
+async function requestJSON(path, { method = 'GET', body, headers = {} } = {}) {
   const isForm = body instanceof FormData;
   const resp = await fetch(path, {
     method,
@@ -146,13 +148,16 @@ async function requestJSON(path, { method = 'GET', body } = {}) {
       Accept: 'application/json',
       'Accept-Language': getLocale(),
       ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
     },
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     const detail = data?.detail || data?.error?.message || msg(`请求失败 (${resp.status})`, `Request failed (${resp.status})`);
-    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    const error = new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    error.status = resp.status;
+    throw error;
   }
   return data;
 }
@@ -175,7 +180,7 @@ function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
 
   const stageLabels = {
     1: msg("STAGE 01 // 多格式文档与公式图像深度解析", "STAGE 01 // Read documents and equations"),
-    2: msg("STAGE 02 // 大模型全学科概念与四段式秘籍提炼", "STAGE 02 // Build the topic map and study notes"),
+    2: msg("STAGE 02 // 课程知识与学习笔记整理", "STAGE 02 // Build the topic map and study notes"),
     3: msg("STAGE 03 // 自足条件实战四选题并发精编", "STAGE 03 // Write and check practice questions"),
     4: done ? msg("COMPLETE // 专属 3D 课程星域构建就绪", "COMPLETE // Your course is ready") : msg("STAGE 04 // 3D 轨道空间站与首领防线编译", "STAGE 04 // Assemble the sector map"),
   };
@@ -207,10 +212,27 @@ function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
         return `<div class="ingest-step-pill chamfer-sm ${cls}"><span>${icon}</span><span>${st.title}</span></div>`;
       }).join('')}
     </div>
+    ${done || failed ? omissionsHTML(job.omissions, getLocale()) : ''}
   `;
 }
 
 async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl }) {
+  if (pendingImport()) {
+    offerImportResume(panelEl);
+    throw new Error(msg('上一份资料的导入尚未收取，请先继续查看结果。', 'Resume the pending import before uploading another course.'));
+  }
+  const previous = appState.capabilities;
+  appState.capabilities = await api('/rpg/noesis/capabilities');
+  const changed = previous && ['mode','external_models','provider','provider_host','text_model','vision_model'].some(key => previous[key] !== appState.capabilities[key]);
+  renderStaticCopy();
+  for (const notice of el.wsRoot.querySelectorAll('[data-course-privacy]')) notice.outerHTML = privacyHTML(appState.capabilities, getLocale());
+  if (changed && !window.confirm(msg('资料处理方式已改变，请查看更新后的处理说明。继续上传？',
+    'The processing settings changed. Check the updated disclosure. Continue uploading?'))) {
+    throw new Error(msg('已取消上传。', 'Upload cancelled.'));
+  }
+  if (!appState.capabilities || appState.capabilities.mode === 'unavailable') {
+    throw new Error(msg('课程导入尚不可用，请检查服务设置。', 'Course import is unavailable. Check the server settings.'));
+  }
   const tStart = performance.now();
   let displayPct = 4;
   panelEl.classList.remove('hidden');
@@ -219,7 +241,7 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
       percent: 4,
       stage_index: 1,
       status: 'running',
-      message: msg(`正在上传 ${files.length} 份课程文件并初始化大模型解析管线...`, `Uploading ${files.length} file(s) and starting the course reader…`),
+      message: msg(`正在上传 ${files.length} 份课程文件...`, `Uploading ${files.length} file(s)…`),
     },
     displayPct,
     0
@@ -232,33 +254,101 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
   if (courseTitle) fd.append('course_title', courseTitle);
 
   let job = await api('/rpg/noesis/ingest', { method: 'POST', body: fd });
-  displayPct = Math.max(displayPct, Number(job.percent || 6));
-  panelEl.innerHTML = renderIngestProgressHTML(job, displayPct, (performance.now() - tStart) * 0.001);
+  rememberToken('job', job.job_id, job.delete_token);
+  rememberPendingImport(job);
+  return pollNoesisImport(job, panelEl, tStart);
+}
 
+async function pollNoesisImport(job, panelEl, tStart = performance.now()) {
+  let displayPct = Number(job.percent || 4);
   const jobId = job.job_id;
-  for (let poll = 0; poll < 720; poll++) {
+  for (let poll = 0; poll < 900; poll++) {
     if (job.status === 'completed') {
+      bindImportToken(jobId, job.campaign.campaign_id);
+      clearPendingImport(jobId);
       panelEl.innerHTML = renderIngestProgressHTML(job, 100, (performance.now() - tStart) * 0.001);
       return job.campaign;
     }
-    if (job.status === 'failed') throw new Error(job.error || job.message || msg("课程导入失败", "Course import failed."));
-    await new Promise((r) => setTimeout(r, 420));
-    job = await api(`/rpg/noesis/ingest/${encodeURIComponent(jobId)}?lang=${getLocale()}`);
+    if (job.status === 'failed') {
+      panelEl.innerHTML = renderIngestProgressHTML(job, displayPct, (performance.now() - tStart) * 0.001);
+      forgetToken('job', jobId);
+      clearPendingImport(jobId);
+      throw new Error(job.error || job.message || msg("课程导入失败", "Course import failed."));
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+    try {
+      job = await api(`/rpg/noesis/ingest/${encodeURIComponent(jobId)}?lang=${getLocale()}`);
+    } catch (error) {
+      if (error.status === 404) return recoverExpiredImport(pendingImport(), panelEl);
+      offerImportResume(panelEl);
+      throw error;
+    }
     const srvPct = Number(job.percent || 4);
     if (srvPct > displayPct) {
       displayPct = srvPct;
-    } else if (job.status === 'running' && displayPct < 91) {
-      displayPct += (92 - displayPct) * 0.022;
     }
     panelEl.innerHTML = renderIngestProgressHTML(job, displayPct, (performance.now() - tStart) * 0.001);
   }
-  throw new Error(msg("课程资料体量较大，解析超时，请按章节分批上传重试。", "This import timed out. Try uploading one chapter at a time."));
+  offerImportResume(panelEl);
+  throw new Error(msg('等待时间较长，后台可能仍在处理。可继续查看导入结果。', 'The import is taking longer. It may still be running; resume it to check the result.'));
+}
+
+async function recoverExpiredImport(pending, panelEl) {
+  if (pending?.campaign_id) {
+    try {
+      const campaign = await api('/rpg/noesis/campaigns/' + encodeURIComponent(pending.campaign_id) + '?lang=' + getLocale());
+      bindImportToken(pending.job_id, campaign.campaign_id);
+      clearPendingImport(pending.job_id);
+      return campaign;
+    } catch (error) {
+      if (error.status !== 404) { offerImportResume(panelEl); throw error; }
+    }
+  }
+  if (pending) { forgetToken('job', pending.job_id); clearPendingImport(pending.job_id); }
+  throw new Error(msg('导入任务已结束且没有可恢复的课程，请重新上传。', 'This import has ended without a recoverable course. Upload the files again.'));
+}
+
+function offerImportResume(panelEl) {
+  if (!pendingImport() || panelEl.querySelector('[data-resume-import]')) return;
+  panelEl.classList.remove('hidden');
+  const button = document.createElement('button');
+  button.className = 'btn-cyber chamfer-sm';
+  button.dataset.resumeImport = '';
+  button.textContent = msg('继续查看导入结果', 'Resume this import');
+  button.addEventListener('click', () => resumePendingCourseImport(panelEl));
+  panelEl.append(button);
+}
+
+async function resumePendingCourseImport(panelEl = el.onboardIngestPanel) {
+  const pending = pendingImport();
+  if (!pending || appState.ingestingBusy) return;
+  appState.ingestingBusy = true;
+  el.btnLaunchCampaign.disabled = true;
+  panelEl.classList.remove('hidden');
+  try {
+    let initial;
+    try { initial = await api('/rpg/noesis/ingest/' + encodeURIComponent(pending.job_id) + '?lang=' + getLocale()); }
+    catch (error) { if (error.status !== 404) throw error; }
+    const campaign = initial ? await pollNoesisImport(initial, panelEl) : await recoverExpiredImport(pending, panelEl);
+    appState.ingestedCampaign = campaign;
+    syncCampaign(campaign);
+    setView('macro');
+    showToast(readyLabel(campaign));
+  } catch (error) {
+    showToast(error.message);
+    offerImportResume(panelEl);
+  } finally {
+    appState.ingestingBusy = false;
+    el.btnLaunchCampaign.disabled = false;
+    updateLanguageButtons();
+  }
 }
 
 /* ===================== APP STATE ===================== */
 const sfx = new SciFiSFX();
 const appState = {
   catalog: null,
+  capabilities: null,
   campaign: null,
   selectedFaction: 'lumina',
   ingestedCampaign: null,
@@ -527,6 +617,8 @@ function renderOnboarding() {
 
 /* ===================== CAMPAIGN SYNC & TOP HUD ===================== */
 function syncCampaign(campaign) {
+  rememberToken('campaign', campaign.campaign_id, campaign.delete_token);
+  delete campaign.delete_token;
   appState.campaign = campaign;
   try { localStorage.setItem('noesis_campaign_id', campaign.campaign_id); } catch { /* Private browsing. */ }
   const url = new URL(location.href);
@@ -601,6 +693,26 @@ function renderDirectives() {
     }
     el.directiveBody.appendChild(div);
   });
+  const next = appState.campaign?.next_recommendation;
+  if (next) {
+    const card = document.createElement('div');
+    card.className = 'course-next';
+    const reason = document.createElement('p');
+    reason.textContent = next.reason;
+    const button = document.createElement('button');
+    button.className = 'btn-cyber chamfer-sm';
+    button.textContent = msg('下一步学习 →', 'Next study step →');
+    button.addEventListener('click', () => {
+      if (next.action === 'review') openWorkspace('rifts');
+      else {
+        appState.codexSelectedNodeId = next.node_id;
+        appState.codexDrill = null;
+        openWorkspace('codex');
+      }
+    });
+    card.append(reason, button);
+    el.directiveBody.prepend(card);
+  }
 }
 
 function handleQuestNavigate(q) {
@@ -726,7 +838,7 @@ function renderChapterInspector(chapterId) {
 function updateMesoBreadcrumb(ch) {
   el.mesoBcCode.textContent = `${ch.code} // ${ch.discipline}`;
   el.mesoBcName.textContent = ch.name;
-  el.mesoBcProgress.textContent = msg(`${ch.mastered_count}/${ch.node_count} 已掌握 (${ch.progress_pct}%)`, `${ch.mastered_count}/${ch.node_count} mastered (${ch.progress_pct}%)`);
+  el.mesoBcProgress.textContent = msg(`${ch.mastered_count}/${ch.node_count} 节点已解锁 (${ch.progress_pct}% 游戏内进度)`, `${ch.mastered_count}/${ch.node_count} nodes unlocked (${ch.progress_pct}% game progress)`);
 }
 
 function enterMesoChapter(chapterId) {
@@ -804,7 +916,7 @@ function renderNodeInspector(nodeId) {
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
       <span class="chip">${escapeHtml(nd.archetype)}</span>
-      <span class="chip gold">${msg(`熟练度 Lv.${nd.mastery} / 3`, `Mastery Lv.${nd.mastery} / 3`)}</span>
+      <span class="chip gold">${msg(`节点等级 Lv.${nd.mastery} / 3`, `Node level ${nd.mastery} / 3`)}</span>
       ${nd.comprehended ? `<span class="chip emerald">${msg("✓ 已预习参悟", "✓ Studied")}</span>` : ''}
       ${nd.has_rift ? `<span class="chip crimson">${msg("存在错题心魔", "Open review")}</span>` : ''}
     </div>
@@ -966,7 +1078,7 @@ function renderCodexWorkspace() {
             <div>
               <strong style="color:${res.correct ? 'var(--emerald)' : '#fda4af'};">
                 ${res.correct
-                  ? (isMine ? msg(`✓ 采集成功！算力 +${res.credits_gained}`, `✓ Mined! +${res.credits_gained} credits`) : msg(`✓ 修炼突破！熟练度 Lv.${res.old_mastery} → Lv.${res.new_mastery}/3`, `✓ Mastery Lv.${res.old_mastery} → Lv.${res.new_mastery}/3`))
+                  ? (isMine ? msg(`✓ 采集成功！算力 +${res.credits_gained}`, `✓ Mined! +${res.credits_gained} credits`) : msg(`✓ 修炼突破！节点等级 Lv.${res.old_mastery} → Lv.${res.new_mastery}/3`, `✓ Node level ${res.old_mastery} → Lv.${res.new_mastery}/3`))
                   : msg("✗ 推演偏差（已自动记入心魔错题裂隙，供后续专项斩除）", "Added to Weakness Rifts for another try.")}
               </strong><br>
               <span>${renderMath(res.explanation || q.explanation)}</span>
@@ -986,7 +1098,7 @@ function renderCodexWorkspace() {
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <span class="chip">${escapeHtml(nd.archetype)}</span>
-            <span class="chip gold">${msg(`熟练度 Lv.${nd.mastery} / 3`, `Mastery Lv.${nd.mastery} / 3`)} ${nd.mastery >= 3 ? msg("(圆满封顶)", "(maximum)") : ''}</span>
+            <span class="chip gold">${msg(`节点等级 Lv.${nd.mastery} / 3`, `Node level ${nd.mastery} / 3`)} ${nd.mastery >= 3 ? msg("(圆满封顶)", "(maximum)") : ''}</span>
           </div>
         </div>
         ${c.content_lang && c.content_lang !== getLocale() ? `<p class="edition-note">${msg('本课程的笔记和题目为英文。重新导入资料可生成中文版。', 'These notes and questions are in Chinese. Import the files in English to create an English edition.')}</p>` : ''}
@@ -994,7 +1106,7 @@ function renderCodexWorkspace() {
           <div class="manual-card gold"><h4>${msg("01 // 一句话白话直觉（零基础先导）", "01 // The idea in plain language")}</h4><p>${renderMath(nd.manual.intuition)}</p></div>
           <div class="manual-card"><h4>${msg("02 // 核心机制与公式拆解", "02 // How it works")}</h4><p>${renderMath(nd.manual.core)}</p></div>
           <div class="manual-card crimson"><h4>${msg("03 // 正例与初学者避坑边界", "03 // An example and a common mistake")}</h4><p>${renderMath(nd.manual.example)}<br><br>${renderMath(nd.manual.pitfall)}</p></div>
-          <div class="manual-card violet"><h4>${msg("04 // 讲义原文溯源（防幻觉锚点）", "04 // Where to find it in the source")}</h4><p>${renderMath(nd.manual.source)}</p></div>
+          <div class="manual-card violet"><h4>${msg("04 // 课程来源", "04 // Where to find it in the source")}</h4><p>${renderMath(nd.manual.source)}</p>${sourceReferencesHTML(nd.source_refs, c.source_manifest, getLocale())}</div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px;">
           ${!nd.comprehended
@@ -1002,7 +1114,7 @@ function renderCodexWorkspace() {
             : ''}
           ${nd.mastery < 3
             ? `<button class="btn-cyber chamfer-sm" id="codex-train">${msg(`演武修炼（答题升至 Lv.${nd.mastery + 1}）`, `Practice for level ${nd.mastery + 1}`)}</button>`
-            : `<button class="btn-cyber ghost chamfer-sm" disabled>${msg("已达 Lv.3 圆满上限（防数值崩塌）", "Maximum mastery reached (Lv.3)")}</button>`}
+            : `<button class="btn-cyber ghost chamfer-sm" disabled>${msg("节点等级已达 Lv.3 上限", "Maximum node level reached (Lv.3)")}</button>`}
           ${nd.role === 'mine' ? `<button class="btn-cyber gold chamfer-sm" id="codex-mine">${msg("矿场采集算力", "Earn mining rewards")}</button>` : ''}
           ${ch.status !== 'locked' && nd.unlocked
             ? `<button class="btn-cyber crimson chamfer-sm" id="codex-battle">${msg("前往该节点实战对决 →", "Fight at this node →")}</button>` : ''}
@@ -1012,7 +1124,8 @@ function renderCodexWorkspace() {
   }
 
   el.wsRoot.innerHTML = `
-    ${wsHeader(msg("CODEX // 全域智库秘典", "CODEX // STUDY NOTES"), msg(`课程共 ${c.chapters.length} 大星域 ${c.stats.total_nodes} 个知识点（综合掌握度 ${c.stats.overall_mastery_pct}%）`, `${c.chapters.length} sectors, ${c.stats.total_nodes} topics, ${c.stats.overall_mastery_pct}% mastery`))}
+    ${wsHeader(msg("CODEX // 全域智库秘典", "CODEX // STUDY NOTES"), msg(`课程共 ${c.chapters.length} 大星域 ${c.stats.total_nodes} 个知识点（游戏内进度 ${c.stats.overall_mastery_pct}%）`, `${c.chapters.length} sectors, ${c.stats.total_nodes} topics, ${c.stats.overall_mastery_pct}% game progress`))}
+    ${courseMetadataHTML(c, getLocale())}
     <div class="codex-layout">
       <div class="codex-sidebar chamfer-sm">${sidebarHtml}</div>
       <div>${mainHtml}</div>
@@ -1246,7 +1359,7 @@ function renderRosterWorkspace() {
 /* --- 3. WEAKNESS RIFTS --- */
 function renderRiftsWorkspace() {
   const c = appState.campaign;
-  const rifts = c.weakness_rifts;
+  const rifts = [...c.weakness_rifts].sort((a, b) => Number(b.origin === 'incorrect') - Number(a.origin === 'incorrect'));
   let body = '';
   if (!rifts.length) {
     body = `
@@ -1265,6 +1378,7 @@ function renderRiftsWorkspace() {
           <span class="chip crimson">${msg(`心魔裂隙待净化：剩余 ${rifts.length} 道 | 《${escapeHtml(r.topic)}》`, `Review queue: ${rifts.length} remaining | ${escapeHtml(r.topic)}`)}</span>
           <span class="chip gold">${c.faction_id === 'arbiter' ? msg("裁决穹顶被动：双倍声望生效中", "Arbiter passive: double reputation") : msg("净化奖励：35 算力、25 声望与熟练度", "Reward: 35 credits, 25 reputation and mastery")}</span>
         </div>
+        <p class="chip" data-rift-origin>${riftOriginLabel(r.origin, getLocale())}</p>
         <p class="quiz-stem">${renderMath(q.prompt)}</p>
         <div class="options-grid" style="grid-template-columns:1fr;">
           ${q.options.map((opt, idx) => `
@@ -1279,7 +1393,7 @@ function renderRiftsWorkspace() {
   }
 
   el.wsRoot.innerHTML = `
-    ${wsHeader(msg("WEAKNESS RIFTS // 心魔错题裂隙", "WEAKNESS RIFTS"), msg("集中攻克薄弱环节，斩除心魔直接转化为宗门声望与战力", "Revisit questions you missed to earn reputation and mastery"))}
+    ${wsHeader(msg("WEAKNESS RIFTS // 复习裂隙", "REVIEW RIFTS"), msg("优先复习实际答错的题；起始练习与历史记录会单独标明。", "Recorded mistakes come first. Starter practice and legacy items are labeled separately."))}
     ${body}
   `;
   bindWsCommonHeader();
@@ -1310,8 +1424,12 @@ function renderRiftsWorkspace() {
 
 /* --- 4. IMPORT ANY COURSE (UNIVERSAL LLM COMPILER + LIVE PROGRESS) --- */
 function renderUploadWorkspace() {
+  const campaign = appState.campaign;
+  const canDelete = Boolean(deletionToken('campaign', campaign.campaign_id));
   el.wsRoot.innerHTML = `
-    ${wsHeader(msg("COURSE COMPILER // 大模型全学科课程导入引擎", "COURSE IMPORT"), msg("支持物理/数学/AI/医学/历史/文学等任意课件、教材、讲义或试卷，实时编译 3D 星域与四段式秘籍", "Turn slides, textbooks, notes or exam papers into a sector map with study notes and questions."))}
+    ${wsHeader(msg("COURSE IMPORT // 课程资料导入", "COURSE IMPORT"), msg("支持物理/数学/AI/医学/历史/文学等任意课件、教材、讲义或试卷，实时编译 3D 星域与四段式秘籍", "Turn slides, textbooks, notes or exam papers into a sector map with study notes and questions."))}
+    ${privacyHTML(appState.capabilities, getLocale())}
+    <p class="course-note">${msg('新课程将按当前学派目标导入：', 'The new course will be imported for: ')}${escapeHtml(goalLabel({id: {lumina:'preview',axiom:'study',arbiter:'review'}[campaign.faction_id]}, getLocale()))}</p>
     <div style="background:var(--surface-solid);border:1px solid var(--accent-border);padding:28px;" class="chamfer">
       <div style="margin-bottom:16px;">
         <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;">${msg("自定义课程星域名称（可选）", "Course name (optional)")}</label>
@@ -1321,13 +1439,22 @@ function renderUploadWorkspace() {
       <label class="upload-box chamfer-sm" for="ws-file-input" style="display:block;">
         <div style="font-size:32px;color:var(--accent-bright);margin-bottom:8px;">↥</div>
         <div style="font-family:var(--display);font-size:18px;font-weight:900;margin-bottom:6px;">${msg("点击选择一份或多份课程资料", "Select one or more course files")}</div>
-        <div style="font-size:13px;color:var(--muted);">${msg("全面兼容 PDF / PPTX / DOCX / MD / TXT / PNG / JPG（含无答案习题卷与百页公式课件）", "PDF, PPTX, DOCX, MD, TXT, PNG or JPG. Problem sets and slides with formulas are welcome.")}</div>
+        <div style="font-size:13px;color:var(--muted);">${msg("PDF / PPTX / DOCX / MD / TXT / PNG / JPG；内容支持范围取决于处理模式与审核结果。", "PDF, PPTX, DOCX, MD, TXT, PNG or JPG. Problem sets and slides with formulas are welcome.")}</div>
         <input id="ws-file-input" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md,.png,.jpg,.jpeg" style="display:none;" />
       </label>
       <div id="ws-ingest-panel" class="ingest-panel hidden" style="margin-top:18px;"></div>
     </div>
+    ${courseMetadataHTML(campaign, getLocale())}
+    <div class="course-delete-panel">
+      <strong>${msg('删除当前课程', 'Delete this course')}</strong>
+      <p>${msg('将删除这份课程的笔记、题目和学习记录。其他课程保留。', 'Delete this course’s notes, questions and learning records. Other courses stay available.')}</p>
+      ${!canDelete ? `<p>${msg('此浏览器没有这份课程的删除凭证。旧存档可通过本地管理员清理命令删除，操作见项目说明。', 'This browser has no deletion token for this course. A local administrator can remove a legacy save using the cleanup command documented in the project.')}</p>` : ''}
+      <button type="button" class="btn-cyber crimson chamfer-sm" id="delete-current-course" ${!canDelete ? 'disabled' : ''}>${msg('删除当前课程及记录', 'Delete this course and records')}</button>
+    </div>
   `;
   bindWsCommonHeader();
+  el.wsRoot.querySelector('#delete-current-course').addEventListener('click', deleteCurrentCourse);
+  el.wsRoot.querySelector('#ws-file-input').disabled = !appState.capabilities || appState.capabilities.mode === 'unavailable';
 
   el.wsRoot.querySelector('#ws-file-input').addEventListener('change', async (e) => {
     const files = [...(e.target.files || [])];
@@ -1357,6 +1484,52 @@ function renderUploadWorkspace() {
     updateLanguageButtons();
     }
   });
+}
+
+async function deleteCurrentCourse() {
+  const campaign = appState.campaign;
+  if (!campaign || appState.ingestingBusy || pendingRequests) return;
+  const token = deletionToken('campaign', campaign.campaign_id);
+  if (!token) return;
+  if (!window.confirm(msg('确定删除“' + campaign.course_title + '”及其学习记录？此操作无法撤销。',
+    'Delete “' + campaign.course_title + '” and its learning records? This cannot be undone.'))) return;
+  const button = el.wsRoot.querySelector('#delete-current-course');
+  if (button) button.disabled = true;
+  try {
+    await api('/rpg/noesis/campaigns/' + encodeURIComponent(campaign.campaign_id), {
+      method: 'DELETE', headers: {'X-Noesis-Token': token},
+    });
+    forgetToken('campaign', campaign.campaign_id);
+    try {
+      if (localStorage.getItem('noesis_campaign_id') === campaign.campaign_id) localStorage.removeItem('noesis_campaign_id');
+    } catch { /* Private browsing. */ }
+    if (appState.ingestedCampaign?.campaign_id === campaign.campaign_id) appState.ingestedCampaign = null;
+    appState.campaign = null;
+    appState.activeChapterId = null;
+    appState.inspectorTarget = null;
+    appState.codexDrill = null;
+    appState.rosterTrial = null;
+    appState.codexSelectedNodeId = null;
+    appState.resolvedQuestion = null;
+    appState.lastTurnEvents = null;
+    stage3d.setMacroChapters([]);
+    stage3d.setMesoNodes([]);
+    el.wsRoot.innerHTML = '';
+    el.mapInspector.innerHTML = '';
+    el.directiveBody.innerHTML = '';
+    el.onboardIngestPanel.innerHTML = '';
+    el.onboardIngestPanel.classList.add('hidden');
+    el.onboardUploadStatus.textContent = '';
+    const url = new URL(location.href);
+    url.searchParams.delete('campaign');
+    history.replaceState(history.state, '', url);
+    renderOnboarding();
+    setView('onboarding');
+    showToast(msg('课程及学习记录已删除。', 'The course and its learning records were deleted.'));
+  } catch (error) {
+    showToast(error.message);
+    if (button) button.disabled = false;
+  }
 }
 
 /* ===================== TACTICAL TURN-BASED BATTLE ARENA (SPINE2D + IMPACT FRAMES) ===================== */
@@ -1910,6 +2083,8 @@ function renderStaticCopy() {
     if (title !== null) node.title = msg(title, node.dataset.enTitle);
   }
   updateLanguageButtons();
+  document.getElementById('onboard-privacy').innerHTML = privacyHTML(appState.capabilities, getLocale());
+  el.onboardFileInput.disabled = !appState.capabilities || appState.capabilities.mode === 'unavailable';
 }
 
 function readyLabel(camp) {
@@ -2022,9 +2197,16 @@ async function boot() {
       }
     }
     appState.catalog = await api(`/rpg/noesis/catalog?lang=${getLocale()}`);
+    try { appState.capabilities = await api('/rpg/noesis/capabilities'); }
+    catch { appState.capabilities = {mode: 'unavailable', external_models: false}; }
     renderStaticCopy();
     renderOnboarding();
     applyFactionTheme(appState.selectedFaction);
+    if (pendingImport()) {
+      setView('onboarding');
+      await resumePendingCourseImport();
+      return;
+    }
     if (saved) {
       syncCampaign(saved);
       setView(saved.active_battle ? 'battle' : 'macro');

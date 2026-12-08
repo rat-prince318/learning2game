@@ -1,0 +1,11 @@
+{
+  "requests": 8,
+  "request_limit": 12,
+  "per_chapter_limit": 24,
+  "chapters": {
+    "1": 8
+  },
+  "prompt_tokens": 10420,
+  "completion_tokens": 11057,
+  "responses_with_usage": 8
+}

@@ -50,7 +50,7 @@
 - 默认在本机运行。每个数据目录运行一个服务进程。若对外提供服务，需要为部署环境配置访问控制、HTTPS 和模型调用配额。匿名会话适用于个人演示、教师投屏或受控课堂环境。
 - 每份上传默认 10 MiB，PDF 最多 80 页，显式选页单次最多 10 页，单图最多 1600 万像素。Office 文件会校验容器类型、宏和展开大小。数据目录内的 `uploads/` 保存文件，`edugame.sqlite3` 保存业务记录。
 - 默认使用 `.local/offline` 或 `.local/live`。设置 `EDUGAME_DATA_DIR` 可更换目录。每个后台服务阶段默认限时为本地 60 秒、模型模式 400 秒，可通过 `EDUGAME_SERVICE_TIMEOUT` 调整。生成阶段包含多次工具调用、校验和必要的修复，浏览器可轮询进度。超时结果会被丢弃。
-- B 的服务设置为 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_TEXT_MODEL`、`LLM_VISION_MODEL`。A 使用 `DEEPSEEK_BASE_URL`、`DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL`，所选服务需支持工具调用与 JSON 输出。组内分发代码时使用配置示例，真实密钥留在本机。
+- B 的投篮资料读取优先使用显式的 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_TEXT_MODEL`、`LLM_VISION_MODEL`；未配置通用 Key 时，使用 `DEEPSEEK_BASE_URL`、`DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL`、`DEEPSEEK_VISION_MODEL`，并继续兼容旧的 `DASHSCOPE_API_KEY`。A 使用同一组 `DEEPSEEK_*` 配置，所选服务需支持工具调用与 JSON 输出。组内分发代码时使用配置示例，真实密钥留在本机。
 - 管理员需要清理较早上传、缺少浏览器删除凭证的资料时，可停服后运行 `python -m backend.cleanup --data-dir <数据目录> --material <材料ID>`。
 
 ## 开发验证

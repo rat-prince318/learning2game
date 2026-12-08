@@ -1,0 +1,27 @@
+{
+  "case_id": "preview_zh",
+  "faction_id": "lumina",
+  "lang": "zh",
+  "status": "completed",
+  "job_id": "ing-d90287b9d3ac",
+  "elapsed_seconds": 56.042,
+  "usage": {
+    "requests": 8,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {
+      "1": 8
+    },
+    "prompt_tokens": 10420,
+    "completion_tokens": 11057,
+    "responses_with_usage": 8
+  },
+  "human_review_status": "pending",
+  "synthetic_round_status": "passed",
+  "campaign_id": "nm-2164a48fdac7",
+  "generation_mode": "model",
+  "review_status": "passed",
+  "source_count": 2,
+  "image_tool_completed": true,
+  "accepted_image_references": 2
+}

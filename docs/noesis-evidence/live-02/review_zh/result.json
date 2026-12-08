@@ -1,0 +1,21 @@
+{
+  "case_id": "review_zh",
+  "faction_id": "arbiter",
+  "lang": "zh",
+  "status": "failed",
+  "job_id": "ing-ab392bc51c88",
+  "elapsed_seconds": 8.014,
+  "usage": {
+    "requests": 4,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {
+      "1": 4
+    },
+    "prompt_tokens": 4138,
+    "completion_tokens": 970,
+    "responses_with_usage": 4
+  },
+  "human_review_status": "pending",
+  "synthetic_round_status": "not_run"
+}

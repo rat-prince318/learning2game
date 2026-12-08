@@ -1,0 +1,28 @@
+{
+  "case_id": "offline_noesis",
+  "faction_id": "lumina",
+  "lang": "zh",
+  "status": "completed",
+  "job_id": "ing-c00fe50b02c6",
+  "elapsed_seconds": 2.012,
+  "usage": {
+    "requests": 0,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {},
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "responses_with_usage": 0
+  },
+  "human_review_status": "pending",
+  "synthetic_round_status": "passed",
+  "campaign_id": "nm-a7202a37d3aa",
+  "generation_mode": "offline",
+  "review_status": "rule_checked",
+  "source_count": 1,
+  "image_tool_completed": false,
+  "accepted_image_references": 0,
+  "evidence_type": "local_rule_integration",
+  "uses_profile_specific_model": false,
+  "annotation": "Local glossary rules only; no model, image understanding or profile-specific authoring."
+}

@@ -1,0 +1,112 @@
+{
+  "scope": "basketball_material_read",
+  "provenance": {
+    "mode": "live",
+    "behavior": "real_model_call",
+    "human_participants": 0,
+    "model_request_count": null,
+    "model_request_count_note": "The basketball material transport does not expose an exact HTTP-attempt counter. All recorded model-backed tool stages completed successfully."
+  },
+  "input": {
+    "filename": "Chapter 02.pdf",
+    "sha256": "01bba8d59395e5ccd7ac5e08f7d55334c618d99fa6b79853ff459e21cffda1b",
+    "bytes": 2699040,
+    "pages": 27
+  },
+  "provider": {
+    "host": "api.deepseek.com",
+    "text_model": "deepseek-flash",
+    "vision_model": "deepseek-flash"
+  },
+  "job": {
+    "job_id": "9dcbed47837941eb91c1e1ea050ec458",
+    "material_id": "a962c15a7e6544d5a61406f1a9bd8a1f",
+    "status": "completed",
+    "mode": "live",
+    "error": null,
+    "stages_ms": {
+      "extracting": 31020.491,
+      "validating": 0.22
+    },
+    "tool_calls": [
+      {
+        "name": "read_course_material",
+        "status": "ok",
+        "duration_ms": 821.862
+      },
+      {
+        "name": "transcribe_scanned_pages",
+        "status": "ok",
+        "duration_ms": 11983.171
+      },
+      {
+        "name": "extract_knowledge_points",
+        "status": "ok",
+        "duration_ms": 16348.543
+      },
+      {
+        "name": "analyze_diagram",
+        "status": "ok",
+        "duration_ms": 1853.934
+      },
+      {
+        "name": "verify_sources_and_deduplicate",
+        "status": "ok",
+        "duration_ms": 2.02
+      }
+    ],
+    "created_at": "2026-12-08T10:01:53.656Z",
+    "updated_at": "2026-12-08T10:02:24.748Z"
+  },
+  "result": {
+    "knowledge_count": 34,
+    "image_reader_source_ids": [
+      "pdf:p2:figure:ocr",
+      "pdf:p5:figure:ocr"
+    ],
+    "sample_knowledge": [
+      {
+        "term": "矢量加法",
+        "definition": "两矢量相加满足交换律，分量分别相加",
+        "source_ref": "Chapter 02.pdf / 第 2 页，第 3 段",
+        "source_ids": [
+          "pdf:p2:b2"
+        ],
+        "page": 2
+      },
+      {
+        "term": "单位矢量的叉积",
+        "definition": "相同单位矢量叉积为0，不同单位矢量叉积按轮换顺序给出第三个单位矢量",
+        "source_ref": "Chapter 02.pdf / 第 2 页图示",
+        "source_ids": [
+          "pdf:p2:figure:ocr"
+        ],
+        "page": 2
+      },
+      {
+        "term": "匀加速运动的速度公式",
+        "definition": "v = v0 + a t，已知 v0、v、a、t",
+        "source_ref": "Chapter 02.pdf / 第 12 页，第 6 段",
+        "source_ids": [
+          "pdf:p12:b5"
+        ],
+        "page": 12
+      }
+    ],
+    "warnings": [
+      "每次最多分析 5 幅图，可缩小选页范围后继续。"
+    ]
+  },
+  "checks": {
+    "provider_configured_as_official_deepseek": true,
+    "job_reached_completed": true,
+    "all_recorded_tool_stages_ok": true,
+    "text_and_image_reader_stages_recorded": true,
+    "credentials_recorded": false
+  },
+  "limitations": [
+    "This verifies the material-reading path, not the quality of the later generated questions or learning gains.",
+    "No human student participated.",
+    "The exact number of provider HTTP attempts is unavailable for the basketball transport."
+  ]
+}

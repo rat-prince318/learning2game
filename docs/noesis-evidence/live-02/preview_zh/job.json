@@ -1,0 +1,133 @@
+{
+  "job_id": "ing-d90287b9d3ac",
+  "status": "completed",
+  "stage": "completed",
+  "content_lang": "zh",
+  "course_title": "有界队列与栈：自编图文课程",
+  "faction_id": "lumina",
+  "pages_parsed": 2,
+  "chapters_total": 1,
+  "chapters_requested": 1,
+  "chapters_done": 1,
+  "nodes_extracted": 2,
+  "questions_authored": 4,
+  "campaign_id": "nm-2164a48fdac7",
+  "error": null,
+  "message": "已导入 1 个星域，共 2 个知识点、4 道题。",
+  "usage": {
+    "requests": 8,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {
+      "1": 8
+    },
+    "prompt_tokens": 10420,
+    "completion_tokens": 11057,
+    "responses_with_usage": 8
+  },
+  "tool_calls": [
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.02,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 2132.04,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 24379.66,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0.79,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "blind_solve_course_questions",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 4040.61,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "audit_original_course_evidence",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 19641.12,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 23682.88,
+      "chapter": 1,
+      "repair_round": 0
+    }
+  ],
+  "warnings": [],
+  "omissions": [],
+  "authoring_profile": {
+    "id": "preview",
+    "faction_id": "lumina",
+    "title_zh": "预习",
+    "title_en": "Preview",
+    "objective": "Introduce the supplied material to a learner seeing these concepts for the first time. Explain the necessary prerequisites and notation, build a concrete intuition, and use one-step examples whose premises are supported by the material.",
+    "question_focus": "Check recognition of the core concept and a simple one-step application. Use explicit givens and direct wording; require no unstated prior course knowledge.",
+    "difficulty_levels": [
+      "easy",
+      "medium"
+    ]
+  },
+  "source_manifest": [
+    {
+      "source_id": "src-9f49bd645de6e6d96be97e51",
+      "label": "bounded-containers.zh.md 第 1 节",
+      "filename": "bounded-containers.zh.md",
+      "page": 1,
+      "kind": "text",
+      "sha256": "04be0e65232e4cb8d54936792e2b7b98999d59eedc0732eba01fddf775a69ad1"
+    },
+    {
+      "source_id": "src-fed396081ae47eac11d943ca",
+      "label": "queue-state.png 图示页 / image 1",
+      "filename": "queue-state.png",
+      "page": 1,
+      "kind": "image",
+      "sha256": "890fd8a97dc3989b1a6453c44bca12ceb6e075223a1844f5b9897648d4d2f0e5"
+    }
+  ],
+  "review_summary": {
+    "nodes_reviewed": 2,
+    "questions_reviewed": 4,
+    "nodes_accepted": 2,
+    "questions_accepted": 4,
+    "nodes_rejected": 0,
+    "questions_rejected": 0,
+    "repair_rounds": 0,
+    "issue_codes": [],
+    "status": "passed"
+  },
+  "review_status": "passed",
+  "generation_mode": "model",
+  "created_at": 1796721490.9019341,
+  "updated_at": 1796721545.4886436
+}

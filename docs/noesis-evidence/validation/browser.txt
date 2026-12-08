@@ -1,0 +1,28 @@
+[WebServer] INFO:     Started server process [4376]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     EduGame backend ready (mode=offline)
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5187 (Press CTRL+C to quit)
+
+Running 16 tests using 1 worker
+
+(node:35992) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\browser\basketball.spec.js:4:1 › the one-click warm-up keeps a separately edited course draft (3.9s)
+  ok  2 tests\browser\basketball.spec.js:25:1 › walking, a missed throw and two different baskets update the learning record correctly (10.0s)
+  ok  3 tests\browser\basketball.spec.js:87:1 › the fourth ball keeps four dedicated hoops through a wrong basket, reload and final score (11.7s)
+  ok  4 tests\browser\basketball.spec.js:153:1 › an upgraded draft discards a retired pending target and an archived report opens against a legacy server (1.8s)
+  ok  5 tests\browser\hoop-controls.spec.js:3:1 › a sighted manual shot from the free-throw area goes through the middle basket (1.4s)
+  ok  6 tests\browser\hoop-controls.spec.js:49:1 › new four-hoop balls frame the row once without moving the player on a retry (1.6s)
+  ok  7 tests\browser\noesis-language.spec.js:10:1 › language follows the player from the lobby through study, recruitment and combat (10.0s)
+  ok  8 tests\browser\noesis-language.spec.js:64:1 › English battle controls stay reachable on a phone (1.9s)
+  ok  9 tests\browser\noesis-readiness.spec.js:9:1 › actual processing disclosure, starter provenance and deletion survive refresh (6.3s)
+  ok 10 tests\browser\noesis-readiness.spec.js:49:1 › local import stores a single deletion receipt and shows its actual checks (3.7s)
+  ok 11 tests\browser\noesis-readiness.spec.js:83:1 › Chinese and English privacy controls and deletion fit a phone (2.1s)
+  ok 12 tests\browser\noesis-readiness.spec.js:102:3 › pending import resumes after refresh (3.1s)
+  ok 13 tests\browser\noesis-readiness.spec.js:102:3 › pending import resumes after refresh even after job expiry (7.3s)
+  ok 14 tests\browser\noesis-readiness.spec.js:134:1 › a changed processing mode is disclosed before any upload is sent (1.7s)
+  ok 15 tests\browser\noesis-readiness.spec.js:146:1 › a changed custom provider host requires the updated disclosure before upload (2.0s)
+  ok 16 tests\browser\noesis-readiness.spec.js:161:1 › an unsupported tool-call response shows the specific failure and releases pending import (2.0s)
+
+  16 passed (1.3m)

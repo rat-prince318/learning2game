@@ -134,7 +134,8 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
     app.state.max_upload_bytes = max_upload_bytes
     origins = os.getenv("EDUGAME_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     app.add_middleware(CORSMiddleware, allow_origins=[x.strip() for x in origins.split(",") if x.strip()],
-                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "X-Material-Token"])
+                       allow_methods=["GET", "POST", "DELETE"],
+                       allow_headers=["Content-Type", "X-Material-Token", "X-Noesis-Token"])
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc):

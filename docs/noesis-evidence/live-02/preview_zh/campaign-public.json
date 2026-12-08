@@ -1,0 +1,666 @@
+{
+  "campaign_id": "nm-2164a48fdac7",
+  "lang": "zh",
+  "content_lang": "zh",
+  "faction_id": "lumina",
+  "faction": {
+    "id": "lumina",
+    "name": "启明先驱",
+    "en_name": "LUMINA VANGUARD",
+    "mode_label": "预习流 // 零基础先导",
+    "tagline": "先搭直觉框架，再进实战演练",
+    "commander": "林汐 LINSI",
+    "portrait": "./assets/cmd-lumina.png",
+    "theme": "#38bdf8",
+    "core_shape": "prism",
+    "passive_name": "先知护盾",
+    "passive_desc": "先知护盾（新知识点首战自带 3 点护盾）",
+    "ultimate_name": "全知透视",
+    "ultimate_en": "OMNI-INSIGHT",
+    "ultimate_desc": "全知透视（消耗 2 能量：答对回复 3 HP、额外造成 +2 伤害并揭示题干直觉与排除 1 错项）",
+    "base_hp": 14,
+    "base_atk": 2,
+    "starting_credits": 100
+  },
+  "course_title": "有界队列与栈：自编图文课程",
+  "course_source": "uploaded",
+  "material_ids": [],
+  "credits": 100,
+  "reputation": 0,
+  "stats": {
+    "atk": 2,
+    "max_hp": 14,
+    "base_atk": 2,
+    "base_hp": 14,
+    "mastery_atk_bonus": 0,
+    "ally_bonus_atk": 0,
+    "ally_bonus_hp": 0,
+    "mastered_nodes": 0,
+    "full_mastery_nodes": 0,
+    "comprehended_nodes": 0,
+    "total_nodes": 2,
+    "captured_chapters": 0,
+    "total_chapters": 1,
+    "overall_mastery_pct": 0.0,
+    "accuracy_pct": 100.0
+  },
+  "unlocked_allies": [],
+  "equipped_ally": null,
+  "equipped_ally_info": null,
+  "allies": [
+    {
+      "id": "sora",
+      "name": "白羽 SORA",
+      "portrait": "./assets/ally-sora.png",
+      "role": "生物量子与跨学科分析官",
+      "cost": 80,
+      "talent_name": "跨界诊疗",
+      "talent_en": "CROSS-DOMAIN TRIAGE",
+      "assist_desc": "答对后恢复 4 HP 并立刻净化 1 道错题心魔",
+      "bonus_atk": 0,
+      "bonus_hp": 2,
+      "faction_origin": "neutral",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-sora-1",
+          "difficulty": "easy",
+          "prompt": "在跨学科大模型辅助科研中，为什么需要同时保留原始文献出处与可溯源引用？",
+          "options": [
+            "让模型减少输出字数以节省显存",
+            "便于核查事实依据，防止模型生成看似专业却无依据的幻觉结论",
+            "替代所有专业实验步骤",
+            "强制把输出转换为二进制编码"
+          ],
+          "hint": "思考大模型生成流畅文本时最大的科研风险是什么。"
+        },
+        {
+          "id": "trial-sora-2",
+          "difficulty": "medium",
+          "prompt": "对比向量检索与关键词精确检索，二者结合（混合检索）的核心诊疗优势是？",
+          "options": [
+            "只保留词频最高的一个词",
+            "同时兼顾语义近义表达召回与专有名词/公式符号的精准命中",
+            "完全不需要切分文档",
+            "直接提高 GPU 的物理主频"
+          ],
+          "hint": "语义理解与专有名词精确匹配各有长短。"
+        }
+      ]
+    },
+    {
+      "id": "orion",
+      "name": "奥瑞恩 ORION",
+      "portrait": "./assets/ally-orion.png",
+      "role": "前线重装战术架构师",
+      "cost": 100,
+      "talent_name": "铁壁阵列",
+      "talent_en": "AEGIS PHALANX",
+      "assist_desc": "答对后获得 5 点逻辑护盾并反击造成 2 点穿透伤害",
+      "bonus_atk": 1,
+      "bonus_hp": 2,
+      "faction_origin": "neutral",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-orion-1",
+          "difficulty": "easy",
+          "prompt": "在深层神经网络架构设计中，残差连接 \\(y = F(x) + x\\) 就像防线的备用通道，它主要解决什么工程瓶颈？",
+          "options": [
+            "防止深层网络梯度消失与退化，使深层模型可稳定训练",
+            "把输入图像强行裁剪成 1×1 像素",
+            "消除所有激活函数的非线性",
+            "取消反向传播的计算过程"
+          ],
+          "hint": "回想梯度在几十上百层网络中反向传递时会遇到什么问题。"
+        },
+        {
+          "id": "trial-orion-2",
+          "difficulty": "medium",
+          "prompt": "在 Transformer 自回归推理阶段，部署 KV Cache 架构的核心收益是？",
+          "options": [
+            "把训练数据量直接翻倍",
+            "缓存历史 token 的 Key 和 Value，避免每生成一个新 token 都重复计算前文",
+            "完全消除显存占用",
+            "让解码器能够偷看未来的输出 token"
+          ],
+          "hint": "生成第 t 个 token 时，前 t-1 个 token 的 K、V 是否已经算过？"
+        }
+      ]
+    },
+    {
+      "id": "vera",
+      "name": "绯夜 VERA",
+      "portrait": "./assets/ally-vera.png",
+      "role": "中立特遣审理剑士",
+      "cost": 110,
+      "talent_name": "绯影瞬斩",
+      "talent_en": "SCARLET FLASH",
+      "assist_desc": "答对后追加 3 点穿透伤害并立即返还 1 点能量",
+      "bonus_atk": 1,
+      "bonus_hp": 1,
+      "faction_origin": "neutral",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-vera-1",
+          "difficulty": "medium",
+          "prompt": "在 Transformer 解码器（Decoder）训练中，引入因果掩码（Causal Mask）的核心作用是？",
+          "options": [
+            "阻止当前位置偷看未来时刻的词元，保证训练与自回归推理一致",
+            "把输入序列长度直接裁剪一半",
+            "消除所有层归一化操作",
+            "强制所有注意力头共享完全相同的权重"
+          ],
+          "hint": "预测下一个词时，能不能提前看到标准答案里的后文？"
+        },
+        {
+          "id": "trial-vera-2",
+          "difficulty": "medium",
+          "prompt": "在 RAG 向量检索管线中，引入 Cross-Encoder 重排序（Reranking）模块的主要价值是？",
+          "options": [
+            "对初筛 Top-K 文档与提问做深度交叉交互打分，显著提升最终送入上下文片段的精准度",
+            "替代分词器直接处理原始音频流",
+            "把整个百万级文档库在每次提问时全量过一遍大模型",
+            "将所有向量维度压缩为 1 维标量"
+          ],
+          "hint": "双塔向量检索快但交互浅，Cross-Encoder 慢但交互深，两者如何配合？"
+        }
+      ]
+    },
+    {
+      "id": "cmd_lumina",
+      "name": "林汐 LINSI",
+      "portrait": "./assets/cmd-lumina.png",
+      "role": "启明先驱跨阵营客座指挥官",
+      "cost": 140,
+      "talent_name": "先导星幕",
+      "talent_en": "AURORA VEIL",
+      "assist_desc": "答对后回复 3 HP、获得 3 点护盾并揭示下一题直觉",
+      "bonus_atk": 0,
+      "bonus_hp": 2,
+      "faction_origin": "lumina",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": true,
+      "recruitable": false,
+      "trial_questions": [
+        {
+          "id": "trial-lumina-1",
+          "difficulty": "easy",
+          "prompt": "零基础预习大模型原理时，Token（词元）与自然语言单词之间的关系最准确的是？",
+          "options": [
+            "一个 Token 必然严格等于一个完整英文单词",
+            "Token 是分词器切分的最小建模单元，可能是完整词、子词词根、标点或单个汉字",
+            "Token 只能表示纯数字",
+            "Token 仅在图像任务中存在"
+          ],
+          "hint": "想想 BPE 子词切分会怎么拆分长词和生僻词。"
+        },
+        {
+          "id": "trial-lumina-2",
+          "difficulty": "medium",
+          "prompt": "为什么 Transformer 必须在词向量中加入位置编码（Positional Encoding）？",
+          "options": [
+            "因为自注意力本身对输入序列顺序置换不变，缺少位置信息就分不清词序",
+            "为了给模型随机注入高斯噪声",
+            "为了让词汇表大小减半",
+            "因为 GPU 无法并行读取矩阵行索引"
+          ],
+          "hint": "如果把『猫追狗』和『狗追猫』的词向量集合直接做自注意力，没有位置信号会怎样？"
+        }
+      ]
+    },
+    {
+      "id": "cmd_axiom",
+      "name": "顾衡 LUCIAN",
+      "portrait": "./assets/cmd-axiom.png",
+      "role": "格物阵列跨阵营客座总师",
+      "cost": 140,
+      "talent_name": "矩阵破盾",
+      "talent_en": "MATRIX BREAKER",
+      "assist_desc": "答对后直接击碎敌方 4 点护盾并造成 3 点精密伤害",
+      "bonus_atk": 1,
+      "bonus_hp": 1,
+      "faction_origin": "axiom",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-axiom-1",
+          "difficulty": "medium",
+          "prompt": "缩放点积注意力公式中除以 \\(\\sqrt{d_k}\\) 的根本数学原因是？",
+          "options": [
+            "让输出向量长度变为 1",
+            "抑制高维点积方差膨胀，避免 softmax 进入梯度极小的饱和区",
+            "把矩阵乘法转化为加法运算",
+            "强行让所有注意力权重完全相等"
+          ],
+          "hint": "两个独立标准正态 d 维向量的点积方差是多少？"
+        },
+        {
+          "id": "trial-axiom-2",
+          "difficulty": "medium",
+          "prompt": "CLIP 对比学习训练一个包含 \\(N\\) 对图文样本的批次时，相似度矩阵中有多少个正样本对？",
+          "options": [
+            "只有 1 个",
+            "主对角线上的 \\(N\\) 个配对图文，其余 \\(N^2 - N\\) 个为负样本对",
+            "全部 \\(N^2\\) 个都是正样本",
+            "随机抽取 2 个"
+          ],
+          "hint": "想象一个 N×N 的图文相似度方阵。"
+        }
+      ]
+    },
+    {
+      "id": "cmd_arbiter",
+      "name": "雷恩 KARN",
+      "portrait": "./assets/cmd-arbiter.png",
+      "role": "裁决穹顶跨阵营客座元帅",
+      "cost": 140,
+      "talent_name": "重剑断罪",
+      "talent_en": "CRIMSON VERDICT",
+      "assist_desc": "答对后追加 4 点穿透伤害并使连击 +1",
+      "bonus_atk": 1,
+      "bonus_hp": 1,
+      "faction_origin": "arbiter",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-arbiter-1",
+          "difficulty": "hard",
+          "prompt": "在考场辨析中，以下哪一项最准确地区分了 RAG 与 Fine-tuning（微调）的适用边界？",
+          "options": [
+            "RAG 适合注入频繁更新的外部事实知识并附带出处；微调更适合固化输出风格、任务格式与领域推理习惯",
+            "微调可以实时同步每秒更新的股票新闻，而 RAG 不能",
+            "RAG 一定会改写大模型的所有神经网络权重",
+            "微调不需要任何训练样本"
+          ],
+          "hint": "思考外部动态知识库与模型内部参数行为习惯的区别。"
+        },
+        {
+          "id": "trial-arbiter-2",
+          "difficulty": "hard",
+          "prompt": "关于多模态大模型（如 LLaVA）出现『视觉幻觉』的诊断，以下说法正确的是？",
+          "options": [
+            "只要把图像分辨率降到 32×32 就能彻底消除幻觉",
+            "常源于语言先验过强盖过视觉证据，或高分辨率细节在压缩为少量视觉 token 时丢失",
+            "幻觉只在纯文本模型出现，视觉模型绝不会产生幻觉",
+            "增大 temperature 采样温度可以保证 100% 消除幻觉"
+          ],
+          "hint": "模型为什么会描述图中从未出现的物体？"
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "id": "up-ch-1",
+      "index": 1,
+      "code": "SECTOR 01",
+      "name": "有界队列与栈",
+      "subtitle": "预习：先进先出、后进先出与容量边界",
+      "discipline": "计算机科学",
+      "boss_id": "cipher",
+      "boss": {
+        "id": "cipher",
+        "name": "密文守望者 CIPHER-01",
+        "title": "表征与神经网络防线守卫",
+        "portrait": "./assets/boss-cipher.png",
+        "theme": "#38bdf8",
+        "quote": "若连输入空间与梯度流都无法厘清，便无权跨越此域。"
+      },
+      "boss_hp": 10,
+      "pos3d": [
+        -4.69,
+        0.35,
+        -3.81
+      ],
+      "prereq_chapters": [],
+      "status": "active",
+      "captured": false,
+      "invasion_active": false,
+      "mastered_count": 0,
+      "node_count": 2,
+      "progress_pct": 0.0,
+      "nodes": [
+        {
+          "id": "up-ch-1-n1",
+          "code": "C1-01",
+          "chapter_id": "up-ch-1",
+          "name": "有界容器基础",
+          "topic": "队列与栈的移除顺序",
+          "archetype": "概念与辨析型",
+          "role": "beacon",
+          "prereq": [],
+          "pos2d": [
+            -0.72,
+            0.0
+          ],
+          "unlocked": true,
+          "comprehended": false,
+          "cleared": false,
+          "mastery": 0,
+          "has_rift": false,
+          "rift_ids": [],
+          "recommended": true,
+          "manual": {
+            "intuition": "队列像排队，先到的人先被处理。栈像叠放物品，最后放上去的物品先被拿走。",
+            "core": "队列遵循先进先出规则，新元素从队尾加入，出队操作移除队首元素。栈遵循后进先出规则，压栈和出栈都在栈顶进行，出栈移除最近压入的元素。区分两者时，看元素的移除顺序。",
+            "example": "图中队列的队首在左侧、队尾在右侧，执行一次出队会移除左侧队首元素。栈的规则中，若最近压入的元素是 X，执行一次出栈会移除 X。",
+            "pitfall": "把容器外形当作区分队列和栈的唯一依据。判断时应看元素按什么顺序被移除。",
+            "source": "bounded-containers.zh.md 第 1 节; queue-state.png 图示页 / image 1（视觉识别结果）"
+          },
+          "source_refs": [
+            {
+              "quote": "队列：遵循先进先出规则的线性结构。新元素从队尾加入，出队操作移除队首元素。\n栈：遵循后进先出规则的线性结构。压栈和出栈都在栈顶进行，出栈移除最近压入的元素。",
+              "kind": "text",
+              "source_id": "src-9f49bd645de6e6d96be97e51"
+            },
+            {
+              "quote": "Above the elements, the label \"FRONT\" appears at the left and \"REAR\" at the right.",
+              "kind": "image",
+              "source_id": "src-fed396081ae47eac11d943ca"
+            }
+          ],
+          "question_count": 2,
+          "questions": [
+            {
+              "id": "up-ch-1-n1-q1",
+              "difficulty": "easy",
+              "prompt": "按本课程定义，队列的出队操作移除哪个位置的元素？",
+              "options": [
+                "队尾元素",
+                "队首元素",
+                "随机一个元素",
+                "最近压入的元素"
+              ],
+              "hint": "看“出队操作移除”后面的位置。",
+              "node_id": "up-ch-1-n1",
+              "chapter_id": "up-ch-1",
+              "topic": "队列与栈的移除顺序",
+              "archetype": "概念与辨析型"
+            },
+            {
+              "id": "up-ch-1-n1-q2",
+              "difficulty": "medium",
+              "prompt": "一个容器在移除元素时，总是先移除最近压入的元素。这个容器符合哪种结构的规则？",
+              "options": [
+                "已满的有界容器",
+                "容量为 0 的容器",
+                "队列",
+                "栈"
+              ],
+              "hint": "关注“最近压入”这个移除顺序。",
+              "node_id": "up-ch-1-n1",
+              "chapter_id": "up-ch-1",
+              "topic": "队列与栈的移除顺序",
+              "archetype": "概念与辨析型"
+            }
+          ]
+        },
+        {
+          "id": "up-ch-1-n2",
+          "code": "C1-02",
+          "chapter_id": "up-ch-1",
+          "name": "有界容器状态",
+          "topic": "容量、已满与溢出处理",
+          "archetype": "概念与辨析型",
+          "role": "fortress",
+          "prereq": [
+            "up-ch-1-n1"
+          ],
+          "pos2d": [
+            0.0,
+            0.0
+          ],
+          "unlocked": false,
+          "comprehended": false,
+          "cleared": false,
+          "mastery": 0,
+          "has_rift": false,
+          "rift_ids": [],
+          "recommended": false,
+          "manual": {
+            "intuition": "容量是容器最多能同时保存的元素数量。当前元素数量达到容量时，容器没有空位。",
+            "core": "容量是容器允许同时保存的最大元素数量。当前元素数量等于容量时，容器处于已满状态。向已满的有界容器继续插入元素会发生溢出，本课程约定拒绝这次插入，原有元素和顺序保持不变。",
+            "example": "图中的有界队列容量为 3，当前元素数量为 3，因此处于已满状态。若此时执行插入，按约定会拒绝插入，原有元素和顺序保持原样。",
+            "pitfall": "把当前元素数量等于容量误认为还有空位。溢出时按本课程约定拒绝插入，原有元素和顺序保持不变。",
+            "source": "bounded-containers.zh.md 第 1 节; queue-state.png 图示页 / image 1（视觉识别结果）"
+          },
+          "source_refs": [
+            {
+              "quote": "容量：容器允许同时保存的最大元素数量。当前元素数量等于容量时，容器处于已满状态。",
+              "kind": "text",
+              "source_id": "src-9f49bd645de6e6d96be97e51"
+            },
+            {
+              "quote": "溢出：向已经满的有界容器继续插入元素时发生的情况。本课程约定拒绝这次插入，原有元素和顺序保持不变。",
+              "kind": "text",
+              "source_id": "src-9f49bd645de6e6d96be97e51"
+            },
+            {
+              "quote": "Below the boxes is the text \"Capacity = 3    Current size = 3\". At the bottom is the text \"NEXT ACTION: dequeue once\".",
+              "kind": "image",
+              "source_id": "src-fed396081ae47eac11d943ca"
+            }
+          ],
+          "question_count": 2,
+          "questions": [
+            {
+              "id": "up-ch-1-n2-q1",
+              "difficulty": "easy",
+              "prompt": "某个有界容器的容量为 3，当前元素数量为 3。此时容器处于什么状态？",
+              "options": [
+                "容量自动变为 4",
+                "空",
+                "还有 1 个空位",
+                "已满"
+              ],
+              "hint": "比较当前元素数量与容量。",
+              "node_id": "up-ch-1-n2",
+              "chapter_id": "up-ch-1",
+              "topic": "容量、已满与溢出处理",
+              "archetype": "概念与辨析型"
+            },
+            {
+              "id": "up-ch-1-n2-q2",
+              "difficulty": "medium",
+              "prompt": "一个已满的有界队列容量为 3，当前元素依次为 M、R、T，队首为 M，队尾为 T。此时再执行一次插入，按本课程约定，结果是什么？",
+              "options": [
+                "插入新元素，并移除队首 M",
+                "拒绝这次插入，元素和顺序保持 M、R、T",
+                "插入新元素，容量变为 4",
+                "先移除队尾 T，再插入新元素"
+              ],
+              "hint": "回忆溢出约定对插入和原有元素的处理。",
+              "node_id": "up-ch-1-n2",
+              "chapter_id": "up-ch-1",
+              "topic": "容量、已满与溢出处理",
+              "archetype": "概念与辨析型"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "weakness_rifts": [],
+  "rival_invasions": [],
+  "quests": [
+    {
+      "id": "q-lumina-prestudy",
+      "tag": "预习先导",
+      "title": "点亮 SECTOR 01 预习信标",
+      "desc": "在「有界队列与栈」完成 1 座先导信标的四段式精读，解锁中枢路线。",
+      "current": 0,
+      "target": 1,
+      "completed": false,
+      "reward": "+25 算力 / 座"
+    },
+    {
+      "id": "q-lumina-overview",
+      "tag": "知识全图",
+      "title": "建立 SECTOR 01 直觉框架",
+      "desc": "完成当前星域至少 2 个节点的四段精读，触发先知护盾优势。",
+      "current": 0,
+      "target": 2,
+      "completed": false,
+      "reward": "首战 +3 先知护盾"
+    },
+    {
+      "id": "q-lumina-fortress",
+      "tag": "星域攻略",
+      "title": "攻克 SECTOR 01 章节要塞",
+      "desc": "善用『全知透视』排除错项并击败章节 Boss，开启下一星域航道。",
+      "current": 0,
+      "target": 1,
+      "completed": false,
+      "reward": "+90 算力 & Max HP +1"
+    }
+  ],
+  "active_battle": null,
+  "last_answer": null,
+  "last_battle_summary": null,
+  "stats_log": {
+    "battles_won": 0,
+    "battles_lost": 0,
+    "total_answers": 0,
+    "correct_answers": 0,
+    "rifts_cleared": 0,
+    "mines_harvested": 0,
+    "comprehended_count": 0,
+    "invasions_repelled": 0
+  },
+  "learning_statistics": {
+    "total_answers": 0,
+    "correct_answers": 0,
+    "incorrect_answers": 0,
+    "attempt_accuracy_pct": null
+  },
+  "next_recommendation": {
+    "action": "read",
+    "chapter_id": "up-ch-1",
+    "node_id": "up-ch-1-n1",
+    "question_id": null,
+    "rift_id": null,
+    "origin": "goal",
+    "reason": "先阅读尚未浏览的基础笔记，再用一道题检查理解。"
+  },
+  "generation_mode": "model",
+  "review_status": "passed",
+  "authoring_profile": {
+    "id": "preview",
+    "faction_id": "lumina",
+    "title_zh": "预习",
+    "title_en": "Preview",
+    "objective": "Introduce the supplied material to a learner seeing these concepts for the first time. Explain the necessary prerequisites and notation, build a concrete intuition, and use one-step examples whose premises are supported by the material.",
+    "question_focus": "Check recognition of the core concept and a simple one-step application. Use explicit givens and direct wording; require no unstated prior course knowledge.",
+    "difficulty_levels": [
+      "easy",
+      "medium"
+    ]
+  },
+  "warnings": [],
+  "omissions": [],
+  "tool_calls": [
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.02,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 2132.04,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 24379.66,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0.79,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "blind_solve_course_questions",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 4040.61,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "audit_original_course_evidence",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 19641.12,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 23682.88,
+      "chapter": 1,
+      "repair_round": 0
+    }
+  ],
+  "source_manifest": [
+    {
+      "filename": "bounded-containers.zh.md",
+      "label": "bounded-containers.zh.md 第 1 节",
+      "source_id": "src-9f49bd645de6e6d96be97e51",
+      "kind": "text",
+      "sha256": "04be0e65232e4cb8d54936792e2b7b98999d59eedc0732eba01fddf775a69ad1",
+      "page": 1
+    },
+    {
+      "filename": "queue-state.png",
+      "label": "queue-state.png 图示页 / image 1",
+      "source_id": "src-fed396081ae47eac11d943ca",
+      "kind": "image",
+      "sha256": "890fd8a97dc3989b1a6453c44bca12ceb6e075223a1844f5b9897648d4d2f0e5",
+      "page": 1
+    }
+  ],
+  "review_summary": {
+    "nodes_reviewed": 2,
+    "questions_reviewed": 4,
+    "nodes_accepted": 2,
+    "questions_accepted": 4,
+    "nodes_rejected": 0,
+    "questions_rejected": 0,
+    "repair_rounds": 0,
+    "status": "passed",
+    "issue_codes": []
+  }
+}

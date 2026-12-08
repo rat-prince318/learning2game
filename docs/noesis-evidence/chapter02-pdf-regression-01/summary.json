@@ -1,0 +1,398 @@
+{
+  "recorded_at": "2026-12-08T10:43:36.640378+00:00",
+  "purpose": "Regression rerun of the 27-page mixed-text/formula PDF shown in the failure screenshot",
+  "human_review_status": "pending",
+  "input": {
+    "filename": "Chapter 02.pdf",
+    "bytes": 2699040,
+    "sha256": "01bba8d59395e5ccd7ac5e08f7d55334c618d99fa6b79853ff459e21cfffda1b",
+    "pages": 27
+  },
+  "provider": {
+    "mode": "live",
+    "available": true,
+    "external_models": true,
+    "provider": "deepseek",
+    "provider_host": "api.deepseek.com",
+    "text_model": "deepseek-flash",
+    "vision_model": "deepseek-flash"
+  },
+  "job_id": "ing-a3840240bf45",
+  "elapsed_seconds": 65.03,
+  "status": "completed",
+  "stage": "completed",
+  "percent": 100,
+  "error": null,
+  "generation_mode": "model",
+  "review_status": "passed",
+  "chapters_requested": 4,
+  "chapters_total": 1,
+  "nodes_accepted": null,
+  "questions_accepted": null,
+  "usage": {
+    "requests": 43,
+    "request_limit": 96,
+    "per_chapter_limit": 24,
+    "chapters": {
+      "1": 11,
+      "2": 13,
+      "3": 8,
+      "4": 11
+    },
+    "prompt_tokens": 242371,
+    "completion_tokens": 30903,
+    "responses_with_usage": 43
+  },
+  "review_summary": {
+    "nodes_reviewed": 14,
+    "questions_reviewed": 10,
+    "nodes_accepted": 5,
+    "questions_accepted": 10,
+    "nodes_rejected": 9,
+    "questions_rejected": 0,
+    "repair_rounds": 6,
+    "issue_codes": [
+      "invalid_repair_scope",
+      "invalid_source_reference"
+    ],
+    "status": "passed"
+  },
+  "omissions": [
+    {
+      "scope": "chapter",
+      "label": "1",
+      "reason": "invalid_repair_scope"
+    },
+    {
+      "scope": "node",
+      "label": "One-dimensional motion and the particle model",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "node",
+      "label": "Idealized model of a moving object",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "node",
+      "label": "Position, origin, and displacement",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "chapter",
+      "label": "1",
+      "reason": "insufficient_reviewed_nodes"
+    },
+    {
+      "scope": "chapter",
+      "label": "2",
+      "reason": "invalid_repair_scope"
+    },
+    {
+      "scope": "node",
+      "label": "Average Velocity and Average Speed",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "node",
+      "label": "Instantaneous Velocity and Speed",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "node",
+      "label": "Acceleration",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "chapter",
+      "label": "2",
+      "reason": "insufficient_reviewed_nodes"
+    },
+    {
+      "scope": "chapter",
+      "label": "4",
+      "reason": "invalid_repair_scope"
+    },
+    {
+      "scope": "node",
+      "label": "Acceleration as the derivative of velocity and the integral form of velocity change",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "node",
+      "label": "Velocity and position from integration with initial conditions at t = 0",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "node",
+      "label": "Finding the maximum velocity and the position at that time",
+      "reason": "invalid_source_reference"
+    },
+    {
+      "scope": "chapter",
+      "label": "4",
+      "reason": "insufficient_reviewed_nodes"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.01,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 4142.57,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 10473.79,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 1.47,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "blind_solve_course_questions",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 2183.55,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "audit_original_course_evidence",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 4590.73,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 6776.08,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.04,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 5643.96,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 9029.18,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 1.52,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 1.57,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 6336.13,
+      "chapter": 1,
+      "repair_round": 1
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 6599.86,
+      "chapter": 1,
+      "repair_round": 2
+    },
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.03,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 5755.74,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 12504.22,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0.89,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "blind_solve_course_questions",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 696.2,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "audit_original_course_evidence",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 2182.96,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 2880.19,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 4984.55,
+      "chapter": 2,
+      "repair_round": 1
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 7683.77,
+      "chapter": 2,
+      "repair_round": 2
+    },
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.02,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 4950.7,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 10490.86,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0.62,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.64,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 7196.61,
+      "chapter": 4,
+      "repair_round": 1
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 7158.38,
+      "chapter": 4,
+      "repair_round": 2
+    }
+  ],
+  "campaign_id": "nm-0aa407b474fc",
+  "chapter_summary": [
+    {
+      "id": "up-ch-1",
+      "name": "Vertical Motion Under Constant Acceleration",
+      "nodes": 4,
+      "topics": [
+        "Constant acceleration throughout the flight",
+        "Time to reach maximum height",
+        "Maximum height above the release point",
+        "Two crossings of a given height and the motion graph"
+      ]
+    }
+  ],
+  "limitations": [
+    "One live import validates this PDF and configuration; it is not a general accuracy result.",
+    "Human review of source quotations, unique answers and image use remains pending.",
+    "No real student participated in this run."
+  ]
+}
