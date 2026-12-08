@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     game_type TEXT CHECK(game_type IN ('matching','rpg_quest')),
     result_json TEXT, error TEXT, stages_json TEXT NOT NULL DEFAULT '{}',
     tools_json TEXT NOT NULL DEFAULT '[]', mode TEXT NOT NULL DEFAULT 'unconfigured',
+    activity_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
@@ -117,6 +118,21 @@ CREATE TABLE IF NOT EXISTS noesis_campaigns (
     faction_id TEXT NOT NULL,
     course_title TEXT NOT NULL,
     state_json TEXT NOT NULL,
+    delete_token_hash TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+CREATE TABLE IF NOT EXISTS noesis_campaign_materials (
+    campaign_id TEXT NOT NULL REFERENCES noesis_campaigns(id) ON DELETE CASCADE,
+    material_id TEXT NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+    PRIMARY KEY(campaign_id, material_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS noesis_campaign_materials_by_source ON noesis_campaign_materials(material_id);
+-- Generated notes and saved answers can quote every linked source. Removing one
+-- source therefore removes the whole dependent Noesis campaign.
+CREATE TRIGGER IF NOT EXISTS delete_noesis_campaigns_using_material BEFORE DELETE ON materials
+BEGIN
+    DELETE FROM noesis_campaigns WHERE id IN (
+        SELECT campaign_id FROM noesis_campaign_materials WHERE material_id=OLD.id
+    );
+END;

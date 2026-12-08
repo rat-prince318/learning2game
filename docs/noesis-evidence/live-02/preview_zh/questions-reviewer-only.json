@@ -1,0 +1,124 @@
+{
+  "audience": "reviewer_only",
+  "human_review_status": "pending",
+  "purpose": "Review source support, unique answers, explanations and the requested learning goal.",
+  "chapters": [
+    {
+      "id": "up-ch-1",
+      "name": "有界队列与栈",
+      "nodes": [
+        {
+          "id": "up-ch-1-n1",
+          "topic": "队列与栈的移除顺序",
+          "manual": {
+            "intuition": "队列像排队，先到的人先被处理。栈像叠放物品，最后放上去的物品先被拿走。",
+            "core": "队列遵循先进先出规则，新元素从队尾加入，出队操作移除队首元素。栈遵循后进先出规则，压栈和出栈都在栈顶进行，出栈移除最近压入的元素。区分两者时，看元素的移除顺序。",
+            "example": "图中队列的队首在左侧、队尾在右侧，执行一次出队会移除左侧队首元素。栈的规则中，若最近压入的元素是 X，执行一次出栈会移除 X。",
+            "pitfall": "把容器外形当作区分队列和栈的唯一依据。判断时应看元素按什么顺序被移除。",
+            "source": "bounded-containers.zh.md 第 1 节; queue-state.png 图示页 / image 1（视觉识别结果）"
+          },
+          "source_refs": [
+            {
+              "source_id": "src-9f49bd645de6e6d96be97e51",
+              "quote": "队列：遵循先进先出规则的线性结构。新元素从队尾加入，出队操作移除队首元素。\n栈：遵循后进先出规则的线性结构。压栈和出栈都在栈顶进行，出栈移除最近压入的元素。",
+              "kind": "text"
+            },
+            {
+              "source_id": "src-fed396081ae47eac11d943ca",
+              "quote": "Above the elements, the label \"FRONT\" appears at the left and \"REAR\" at the right.",
+              "kind": "image"
+            }
+          ],
+          "questions": [
+            {
+              "id": "up-ch-1-n1-q1",
+              "prompt": "按本课程定义，队列的出队操作移除哪个位置的元素？",
+              "options": [
+                "队尾元素",
+                "队首元素",
+                "随机一个元素",
+                "最近压入的元素"
+              ],
+              "correct": 1,
+              "hint": "看“出队操作移除”后面的位置。",
+              "explanation": "队列遵循先进先出规则。新元素从队尾加入，出队操作移除队首元素。",
+              "difficulty": "easy"
+            },
+            {
+              "id": "up-ch-1-n1-q2",
+              "prompt": "一个容器在移除元素时，总是先移除最近压入的元素。这个容器符合哪种结构的规则？",
+              "options": [
+                "已满的有界容器",
+                "容量为 0 的容器",
+                "队列",
+                "栈"
+              ],
+              "correct": 3,
+              "hint": "关注“最近压入”这个移除顺序。",
+              "explanation": "栈遵循后进先出规则，出栈移除最近压入的元素。队列遵循先进先出规则，先移除队首元素。",
+              "difficulty": "medium"
+            }
+          ]
+        },
+        {
+          "id": "up-ch-1-n2",
+          "topic": "容量、已满与溢出处理",
+          "manual": {
+            "intuition": "容量是容器最多能同时保存的元素数量。当前元素数量达到容量时，容器没有空位。",
+            "core": "容量是容器允许同时保存的最大元素数量。当前元素数量等于容量时，容器处于已满状态。向已满的有界容器继续插入元素会发生溢出，本课程约定拒绝这次插入，原有元素和顺序保持不变。",
+            "example": "图中的有界队列容量为 3，当前元素数量为 3，因此处于已满状态。若此时执行插入，按约定会拒绝插入，原有元素和顺序保持原样。",
+            "pitfall": "把当前元素数量等于容量误认为还有空位。溢出时按本课程约定拒绝插入，原有元素和顺序保持不变。",
+            "source": "bounded-containers.zh.md 第 1 节; queue-state.png 图示页 / image 1（视觉识别结果）"
+          },
+          "source_refs": [
+            {
+              "source_id": "src-9f49bd645de6e6d96be97e51",
+              "quote": "容量：容器允许同时保存的最大元素数量。当前元素数量等于容量时，容器处于已满状态。",
+              "kind": "text"
+            },
+            {
+              "source_id": "src-9f49bd645de6e6d96be97e51",
+              "quote": "溢出：向已经满的有界容器继续插入元素时发生的情况。本课程约定拒绝这次插入，原有元素和顺序保持不变。",
+              "kind": "text"
+            },
+            {
+              "source_id": "src-fed396081ae47eac11d943ca",
+              "quote": "Below the boxes is the text \"Capacity = 3    Current size = 3\". At the bottom is the text \"NEXT ACTION: dequeue once\".",
+              "kind": "image"
+            }
+          ],
+          "questions": [
+            {
+              "id": "up-ch-1-n2-q1",
+              "prompt": "某个有界容器的容量为 3，当前元素数量为 3。此时容器处于什么状态？",
+              "options": [
+                "容量自动变为 4",
+                "空",
+                "还有 1 个空位",
+                "已满"
+              ],
+              "correct": 3,
+              "hint": "比较当前元素数量与容量。",
+              "explanation": "当前元素数量等于容量时，容器处于已满状态。容量为 3，当前数量为 3，所以容器已满。",
+              "difficulty": "easy"
+            },
+            {
+              "id": "up-ch-1-n2-q2",
+              "prompt": "一个已满的有界队列容量为 3，当前元素依次为 M、R、T，队首为 M，队尾为 T。此时再执行一次插入，按本课程约定，结果是什么？",
+              "options": [
+                "插入新元素，并移除队首 M",
+                "拒绝这次插入，元素和顺序保持 M、R、T",
+                "插入新元素，容量变为 4",
+                "先移除队尾 T，再插入新元素"
+              ],
+              "correct": 1,
+              "hint": "回忆溢出约定对插入和原有元素的处理。",
+              "explanation": "向已满的有界容器继续插入元素会发生溢出。本课程约定拒绝这次插入，原有元素和顺序保持不变。",
+              "difficulty": "medium"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

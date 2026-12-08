@@ -48,7 +48,13 @@ class MatchingAgent:
             while not finished():
                 context.reserve_model_call()
                 offered = tools()
-                message = await self.client.choose(messages, [s.schema() for s in offered.values()])
+                await context.emit("model_request", task="choose_tool")
+                choice_ok = False
+                try:
+                    message = await self.client.choose(messages, [s.schema() for s in offered.values()])
+                    choice_ok = True
+                finally:
+                    await context.emit("model_finished", task="choose_tool", ok=choice_ok)
                 messages.append(message.as_message())
                 if not message.tool_calls:
                     if early_end_corrected:

@@ -21,6 +21,7 @@ from pydantic import Field, ValidationError
 from .course_metadata import is_course_metadata
 from .models import GameConfigInternal, MatchingPair, StrictModel
 from .provider import trace_tool
+from . import activity
 from .question_language import accepts
 
 _VISUAL = re.compile(
@@ -356,10 +357,13 @@ async def _review(client, shots, language):
         SystemRandom().shuffle(options)
         hoops = dict(zip("ABCD", options, strict=True))
         async with slots:
-            with trace_tool("blind_review_hoops"):
-                raw = await client.structured("blind_review_hoops", _REVIEW,
+            with trace_tool("blind_review_hoops") as span:
+                raw = await _observed_structured(client, "blind_review_hoops", _REVIEW,
                     {"language": language, "ball": shot.ball, "hoops": hoops}, Review.model_json_schema())
                 review = Review.model_validate(raw)
+                span.summary.update(question_count=1, passed=review.sound and
+                    {c.label for c in review.choices} == set("ABCD") and
+                    all(c.correct == (hoops[c.label] == shot.hoop) and c.comparable for c in review.choices))
         checks = review.choices
         if {c.label for c in checks} != set("ABCD"):
             return [f"{shot.knowledge_id}: review every labelled option exactly once."]
@@ -387,10 +391,14 @@ async def _audit_evidence(client, shots, sources):
     each with a short verified calculation or specific conceptual reason. Set defensible=false for an
     incorrect error mechanism. Use supported=false for errors in the underlying question, key, hint or note.
     """
-    with trace_tool("verify_shot_evidence"):
-        raw = await client.structured("verify_shot_evidence", prompt, {
+    with trace_tool("verify_shot_evidence") as span:
+        raw = await _observed_structured(client, "verify_shot_evidence", prompt, {
             "sources": sources, "shots": [s.model_dump() for s in shots]}, EvidenceReview.model_json_schema())
         checks = EvidenceReview.model_validate(raw).checks
+        span.summary.update(question_count=len(shots), passed=
+            sorted(c.knowledge_id for c in checks) == sorted(s.knowledge_id for s in shots) and
+            all(c.supported and {d.number for d in c.distractor_checks} == {1,2,3} and
+                all(d.defensible for d in c.distractor_checks) for c in checks))
     if sorted(c.knowledge_id for c in checks) != sorted(s.knowledge_id for s in shots):
         return ["The evidence audit must cover every selected ID exactly once."]
     issues = [f"{c.knowledge_id}: {c.reason}" for c in checks if not c.supported]
@@ -400,6 +408,11 @@ async def _audit_evidence(client, shots, sources):
         issues.extend(f"{check.knowledge_id}, distractor {d.number}: {d.reason}"
                       for d in check.distractor_checks if not d.defensible)
     return issues
+
+
+async def _observed_structured(client, *args):
+    with activity.Span("model_response", kind="model"):
+        return await client.structured(*args)
 
 
 async def generate_shots(client, knowledge, plan, previous=None):
@@ -420,10 +433,11 @@ async def generate_shots(client, knowledge, plan, previous=None):
     ]
     for attempt in range(5):
         try:
-            with trace_tool("author_basketball_shots" if attempt == 0 else "repair_basketball_shots"):
-                raw = await client.structured("author_basketball_shots", _AUTHOR, payload, Draft.model_json_schema())
+            with trace_tool("author_basketball_shots" if attempt == 0 else "repair_basketball_shots") as span:
+                raw = await _observed_structured(client, "author_basketball_shots", _AUTHOR, payload, Draft.model_json_schema())
                 fresh = Draft.model_validate(raw).shots
                 shots = [*approved.values(), *fresh]
+                span.summary.update(question_count=len(fresh), repair_count=attempt)
             expected = {row["knowledge_id"] for row in payload["sources"]}
             if {s.knowledge_id for s in fresh} != expected or len(fresh) != len(expected):
                 payload["review"] = ["Return exactly one shot per ID in sources, with those IDs copied verbatim."]

@@ -1,0 +1,93 @@
+{
+  "job_id": "ing-3b430c064ac0",
+  "status": "completed",
+  "stage": "completed",
+  "content_lang": "zh",
+  "course_title": "有界队列与栈：自编图文课程",
+  "faction_id": "lumina",
+  "pages_parsed": 2,
+  "chapters_total": 1,
+  "chapters_requested": 1,
+  "chapters_done": 1,
+  "nodes_extracted": 4,
+  "questions_authored": 8,
+  "campaign_id": "nm-0e59ac756878",
+  "error": null,
+  "message": "已导入 1 个星域，共 4 个知识点、8 道题。",
+  "usage": {
+    "requests": 0,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {},
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "responses_with_usage": 0
+  },
+  "tool_calls": [
+    {
+      "name": "read_course_sources",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "build_source_glossary",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0,
+      "chapter": 1,
+      "repair_round": 0
+    }
+  ],
+  "warnings": [
+    "本地模式仅提供原文术语练习，未执行模型审核或按学派定制教学。",
+    "部分资料或题目未通过检查，已从课程中省略。请查看导入记录。"
+  ],
+  "omissions": [
+    {
+      "scope": "source",
+      "source_id": "src-fed396081ae47eac11d943ca",
+      "label": "queue-state.png 图示页 / image 1",
+      "reason": "offline_image_not_analyzed"
+    }
+  ],
+  "authoring_profile": {
+    "id": "preview",
+    "faction_id": "lumina",
+    "title_zh": "预习",
+    "title_en": "Preview",
+    "objective": "Introduce the supplied material to a learner seeing these concepts for the first time. Explain the necessary prerequisites and notation, build a concrete intuition, and use one-step examples whose premises are supported by the material.",
+    "question_focus": "Check recognition of the core concept and a simple one-step application. Use explicit givens and direct wording; require no unstated prior course knowledge.",
+    "difficulty_levels": [
+      "easy",
+      "medium"
+    ]
+  },
+  "source_manifest": [
+    {
+      "source_id": "src-9f49bd645de6e6d96be97e51",
+      "label": "bounded-containers.zh.md 第 1 节",
+      "filename": "bounded-containers.zh.md",
+      "page": 1,
+      "kind": "text",
+      "sha256": "04be0e65232e4cb8d54936792e2b7b98999d59eedc0732eba01fddf775a69ad1"
+    }
+  ],
+  "review_summary": {
+    "nodes_reviewed": 0,
+    "questions_reviewed": 0,
+    "nodes_accepted": 4,
+    "questions_accepted": 8,
+    "nodes_rejected": 0,
+    "questions_rejected": 0,
+    "repair_rounds": 0,
+    "issue_codes": [],
+    "status": "rule_checked"
+  },
+  "review_status": "rule_checked",
+  "generation_mode": "offline",
+  "created_at": 1796721488.1297011,
+  "updated_at": 1796721488.1732562
+}

@@ -1,0 +1,494 @@
+{
+  "provenance": {
+    "mode": "offline",
+    "behavior": "synthetic_api_behavior",
+    "human_participants": 0,
+    "model_requests": 0,
+    "limitations": [
+      "Actions are scripted and use the private answer map only inside the driver.",
+      "Local rules validate integration and preference retention; they do not measure model quality or learning gains."
+    ]
+  },
+  "inputs": {
+    "filename": "authored-water-lesson.txt",
+    "text": "Evaporation: Liquid water changes into water vapour at its surface when molecules escape.\nCondensation: Water vapour cools and changes into liquid droplets.\nMelting: Solid ice absorbs heat and changes into liquid water.\nFreezing: Liquid water loses heat and changes into solid ice.\n",
+    "sha256": "8a9c0895dc6407203f2ce17f41306b6e8bd779b62c6de11fcded82e3b8776a50",
+    "profiles": {
+      "beginner_preview": {
+        "learner_level": "beginner",
+        "goal": "preview",
+        "difficulty": "easy",
+        "pair_count": 4,
+        "question_language": "en"
+      },
+      "familiar_distinction": {
+        "learner_level": "familiar",
+        "goal": "distinguish",
+        "difficulty": "hard",
+        "pair_count": 4,
+        "question_language": "en"
+      }
+    }
+  },
+  "knowledge": {
+    "needs_review_count": null,
+    "knowledge": [
+      {
+        "knowledge_id": "kp_70b07e0fd08c4056",
+        "term": "Evaporation",
+        "definition": "Liquid water changes into water vapour at its surface when molecules escape.",
+        "source_ref": "authored-water-lesson.txt / 第 1 行",
+        "example": null,
+        "knowledge_type": "concept_definition",
+        "source_type": "text",
+        "evidence": "Evaporation: Liquid water changes into water vapour at its surface when molecules escape.",
+        "source_ids": [
+          "line:1"
+        ],
+        "page": null,
+        "exam_question": null
+      },
+      {
+        "knowledge_id": "kp_2e9696fda1f9f85c",
+        "term": "Condensation",
+        "definition": "Water vapour cools and changes into liquid droplets.",
+        "source_ref": "authored-water-lesson.txt / 第 2 行",
+        "example": null,
+        "knowledge_type": "concept_definition",
+        "source_type": "text",
+        "evidence": "Condensation: Water vapour cools and changes into liquid droplets.",
+        "source_ids": [
+          "line:2"
+        ],
+        "page": null,
+        "exam_question": null
+      },
+      {
+        "knowledge_id": "kp_e59b57549fbc2ddf",
+        "term": "Melting",
+        "definition": "Solid ice absorbs heat and changes into liquid water.",
+        "source_ref": "authored-water-lesson.txt / 第 3 行",
+        "example": null,
+        "knowledge_type": "concept_definition",
+        "source_type": "text",
+        "evidence": "Melting: Solid ice absorbs heat and changes into liquid water.",
+        "source_ids": [
+          "line:3"
+        ],
+        "page": null,
+        "exam_question": null
+      },
+      {
+        "knowledge_id": "kp_29bc76e2717bc9f5",
+        "term": "Freezing",
+        "definition": "Liquid water loses heat and changes into solid ice.",
+        "source_ref": "authored-water-lesson.txt / 第 4 行",
+        "example": null,
+        "knowledge_type": "concept_definition",
+        "source_type": "text",
+        "evidence": "Freezing: Liquid water loses heat and changes into solid ice.",
+        "source_ids": [
+          "line:4"
+        ],
+        "page": null,
+        "exam_question": null
+      }
+    ],
+    "warnings": []
+  },
+  "plans": {
+    "beginner_preview": {
+      "preferences": {
+        "learner_level": "beginner",
+        "goal": "preview",
+        "difficulty": "easy",
+        "pair_count": 4,
+        "question_language": "en"
+      },
+      "plan": {
+        "question_language": "en",
+        "title": "Freezing and related concepts",
+        "goal": "preview",
+        "learner_level": "beginner",
+        "difficulty": "easy",
+        "knowledge_ids": [
+          "kp_29bc76e2717bc9f5",
+          "kp_2e9696fda1f9f85c",
+          "kp_e59b57549fbc2ddf",
+          "kp_70b07e0fd08c4056"
+        ],
+        "relationship_type": "term_definition",
+        "rationale": "Match the terms against descriptions drawn from the handout.",
+        "warnings": []
+      },
+      "tool_calls": [
+        {
+          "name": "design_matching_plan",
+          "status": "ok",
+          "duration_ms": 0.634
+        }
+      ],
+      "plan_id": "aad18e8bf29c46adb66facfa233775b7"
+    },
+    "familiar_distinction": {
+      "preferences": {
+        "learner_level": "familiar",
+        "goal": "distinguish",
+        "difficulty": "hard",
+        "pair_count": 4,
+        "question_language": "en"
+      },
+      "plan": {
+        "question_language": "en",
+        "title": "Freezing and related concepts",
+        "goal": "distinguish",
+        "learner_level": "familiar",
+        "difficulty": "hard",
+        "knowledge_ids": [
+          "kp_29bc76e2717bc9f5",
+          "kp_2e9696fda1f9f85c",
+          "kp_70b07e0fd08c4056",
+          "kp_e59b57549fbc2ddf"
+        ],
+        "relationship_type": "term_definition",
+        "rationale": "Match the terms against descriptions drawn from the handout.",
+        "warnings": []
+      },
+      "tool_calls": [
+        {
+          "name": "design_matching_plan",
+          "status": "ok",
+          "duration_ms": 1.439
+        }
+      ],
+      "plan_id": "b67830c02ca7431db3eadcd9c7e276cb"
+    }
+  },
+  "generation": {
+    "mode": "offline",
+    "tool_calls": [
+      {
+        "name": "generate_matching_config",
+        "status": "ok",
+        "duration_ms": 3.313
+      },
+      {
+        "name": "validate_matching_config",
+        "status": "ok",
+        "duration_ms": 4.454
+      }
+    ]
+  },
+  "game": {
+    "game_id": "b0e2e599f0fe493ea613a589b7632c26",
+    "title": "Freezing and related concepts",
+    "left_cards": [
+      {
+        "id": "992e7493ab1642a0870ef24e09cb330a",
+        "text": "What does this describe? Solid ice absorbs heat and changes into liquid water."
+      },
+      {
+        "id": "a7af3add0aeb4fa4a62ca54dc083a7ff",
+        "text": "What does this describe? Liquid water changes into water vapour at its surface when molecules escape."
+      },
+      {
+        "id": "61a63c446fc4499fac68021d6d0b1c46",
+        "text": "What does this describe? Water vapour cools and changes into liquid droplets."
+      },
+      {
+        "id": "47dc1e9720e649b3af1d6994db3506e1",
+        "text": "What does this describe? Liquid water loses heat and changes into solid ice."
+      }
+    ],
+    "right_cards": [
+      {
+        "id": "7a7b8de47a9a4096a80157e88ce547de",
+        "text": "Melting"
+      },
+      {
+        "id": "92a5a848232145f0907fc4b277dee24f",
+        "text": "Condensation"
+      },
+      {
+        "id": "8127d7407b5e40f8934a79178f2ee0fd",
+        "text": "Melting"
+      },
+      {
+        "id": "ea032e8005184b4d9f87b1ca79c660eb",
+        "text": "Condensation"
+      },
+      {
+        "id": "2f29486d46c44874aaf67dffec161789",
+        "text": "Freezing"
+      },
+      {
+        "id": "6a10917d67f249a08eeddd2f8bb38427",
+        "text": "Evaporation"
+      },
+      {
+        "id": "fb2e5262e7334eab876f9b3b51d914b1",
+        "text": "Melting"
+      },
+      {
+        "id": "184810fec6434a65a5d203df527c2e50",
+        "text": "Freezing"
+      },
+      {
+        "id": "4d0546ec02b3479eac8e02fb0f0ce0a9",
+        "text": "Freezing"
+      },
+      {
+        "id": "853165e2b3f7493e8e2827f63348396d",
+        "text": "Condensation"
+      },
+      {
+        "id": "0eb4f5961c554e51bb18a705d3da410c",
+        "text": "Evaporation"
+      },
+      {
+        "id": "89b683e73f36490c98ed84c3f8076571",
+        "text": "Freezing"
+      },
+      {
+        "id": "8ba14efd3ab7411c9445830d9e6fe2e5",
+        "text": "Melting"
+      },
+      {
+        "id": "abc678213e07497a8cd5a59461b43fd6",
+        "text": "Evaporation"
+      },
+      {
+        "id": "0e2d4759c4794887999f50b752a29976",
+        "text": "Condensation"
+      },
+      {
+        "id": "70ea5797f14d4bd3a9347799c7882158",
+        "text": "Evaporation"
+      }
+    ],
+    "court_options": {
+      "47dc1e9720e649b3af1d6994db3506e1": [
+        "0e2d4759c4794887999f50b752a29976",
+        "7a7b8de47a9a4096a80157e88ce547de",
+        "89b683e73f36490c98ed84c3f8076571",
+        "abc678213e07497a8cd5a59461b43fd6"
+      ],
+      "61a63c446fc4499fac68021d6d0b1c46": [
+        "8127d7407b5e40f8934a79178f2ee0fd",
+        "853165e2b3f7493e8e2827f63348396d",
+        "4d0546ec02b3479eac8e02fb0f0ce0a9",
+        "70ea5797f14d4bd3a9347799c7882158"
+      ],
+      "a7af3add0aeb4fa4a62ca54dc083a7ff": [
+        "92a5a848232145f0907fc4b277dee24f",
+        "8ba14efd3ab7411c9445830d9e6fe2e5",
+        "184810fec6434a65a5d203df527c2e50",
+        "0eb4f5961c554e51bb18a705d3da410c"
+      ],
+      "992e7493ab1642a0870ef24e09cb330a": [
+        "6a10917d67f249a08eeddd2f8bb38427",
+        "fb2e5262e7334eab876f9b3b51d914b1",
+        "2f29486d46c44874aaf67dffec161789",
+        "ea032e8005184b4d9f87b1ca79c660eb"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "action": "attempts",
+      "request": {
+        "event_id": "synthetic-wrong",
+        "left_id": "992e7493ab1642a0870ef24e09cb330a",
+        "right_id": "6a10917d67f249a08eeddd2f8bb38427"
+      },
+      "result": {
+        "event_id": "synthetic-wrong",
+        "left_id": "992e7493ab1642a0870ef24e09cb330a",
+        "right_id": "6a10917d67f249a08eeddd2f8bb38427",
+        "correct": false
+      }
+    },
+    {
+      "action": "hints",
+      "request": {
+        "event_id": "synthetic-hint",
+        "left_id": "992e7493ab1642a0870ef24e09cb330a"
+      },
+      "result": {
+        "event_id": "synthetic-hint",
+        "left_id": "992e7493ab1642a0870ef24e09cb330a",
+        "hint": "Compare each board with the conditions in the question."
+      }
+    },
+    {
+      "action": "attempts",
+      "request": {
+        "event_id": "synthetic-correct",
+        "left_id": "992e7493ab1642a0870ef24e09cb330a",
+        "right_id": "fb2e5262e7334eab876f9b3b51d914b1"
+      },
+      "result": {
+        "event_id": "synthetic-correct",
+        "left_id": "992e7493ab1642a0870ef24e09cb330a",
+        "right_id": "fb2e5262e7334eab876f9b3b51d914b1",
+        "correct": true,
+        "explanation": "Solid ice absorbs heat and changes into liquid water.",
+        "source_ref": "authored-water-lesson.txt / 第 3 行"
+      }
+    },
+    {
+      "action": "attempts",
+      "request": {
+        "event_id": "synthetic-other-1",
+        "left_id": "a7af3add0aeb4fa4a62ca54dc083a7ff",
+        "right_id": "0eb4f5961c554e51bb18a705d3da410c"
+      },
+      "result": {
+        "event_id": "synthetic-other-1",
+        "left_id": "a7af3add0aeb4fa4a62ca54dc083a7ff",
+        "right_id": "0eb4f5961c554e51bb18a705d3da410c",
+        "correct": true,
+        "explanation": "Liquid water changes into water vapour at its surface when molecules escape.",
+        "source_ref": "authored-water-lesson.txt / 第 1 行"
+      }
+    },
+    {
+      "action": "attempts",
+      "request": {
+        "event_id": "synthetic-other-2",
+        "left_id": "61a63c446fc4499fac68021d6d0b1c46",
+        "right_id": "853165e2b3f7493e8e2827f63348396d"
+      },
+      "result": {
+        "event_id": "synthetic-other-2",
+        "left_id": "61a63c446fc4499fac68021d6d0b1c46",
+        "right_id": "853165e2b3f7493e8e2827f63348396d",
+        "correct": true,
+        "explanation": "Water vapour cools and changes into liquid droplets.",
+        "source_ref": "authored-water-lesson.txt / 第 2 行"
+      }
+    },
+    {
+      "action": "attempts",
+      "request": {
+        "event_id": "synthetic-other-3",
+        "left_id": "47dc1e9720e649b3af1d6994db3506e1",
+        "right_id": "89b683e73f36490c98ed84c3f8076571"
+      },
+      "result": {
+        "event_id": "synthetic-other-3",
+        "left_id": "47dc1e9720e649b3af1d6994db3506e1",
+        "right_id": "89b683e73f36490c98ed84c3f8076571",
+        "correct": true,
+        "explanation": "Liquid water loses heat and changes into solid ice.",
+        "source_ref": "authored-water-lesson.txt / 第 4 行"
+      }
+    }
+  ],
+  "restored_after_error_and_hint": {
+    "session_id": "44b94fcf-fff3-417f-859a-3913e9b299be",
+    "game_id": "b0e2e599f0fe493ea613a589b7632c26",
+    "status": "active",
+    "matched_cards": [],
+    "mistakes": 1,
+    "hints_by_left_id": {
+      "992e7493ab1642a0870ef24e09cb330a": 1
+    }
+  },
+  "report": {
+    "question_language": "en",
+    "session_id": "44b94fcf-fff3-417f-859a-3913e9b299be",
+    "game_id": "b0e2e599f0fe493ea613a589b7632c26",
+    "total_pairs": 4,
+    "matched_pairs": 4,
+    "attempted_concepts": 4,
+    "untouched_concepts": [],
+    "valid_attempts": 5,
+    "correct_attempts": 4,
+    "first_attempt_accuracy": 0.75,
+    "overall_attempt_accuracy": 0.8,
+    "completion_rate": 1.0,
+    "hints_by_concept": {
+      "kp_29bc76e2717bc9f5": 0,
+      "kp_2e9696fda1f9f85c": 0,
+      "kp_70b07e0fd08c4056": 0,
+      "kp_e59b57549fbc2ddf": 1
+    },
+    "weak_knowledge_ids": [
+      "kp_e59b57549fbc2ddf"
+    ],
+    "mistakes": 1,
+    "concepts": [
+      {
+        "knowledge_id": "kp_29bc76e2717bc9f5",
+        "term": "Freezing",
+        "explanation": "Liquid water loses heat and changes into solid ice.",
+        "source_ref": "authored-water-lesson.txt / 第 4 行",
+        "attempts": 1,
+        "mistakes": 0,
+        "first_attempt_correct": true,
+        "matched": true,
+        "hints": 0
+      },
+      {
+        "knowledge_id": "kp_2e9696fda1f9f85c",
+        "term": "Condensation",
+        "explanation": "Water vapour cools and changes into liquid droplets.",
+        "source_ref": "authored-water-lesson.txt / 第 2 行",
+        "attempts": 1,
+        "mistakes": 0,
+        "first_attempt_correct": true,
+        "matched": true,
+        "hints": 0
+      },
+      {
+        "knowledge_id": "kp_70b07e0fd08c4056",
+        "term": "Evaporation",
+        "explanation": "Liquid water changes into water vapour at its surface when molecules escape.",
+        "source_ref": "authored-water-lesson.txt / 第 1 行",
+        "attempts": 1,
+        "mistakes": 0,
+        "first_attempt_correct": true,
+        "matched": true,
+        "hints": 0
+      },
+      {
+        "knowledge_id": "kp_e59b57549fbc2ddf",
+        "term": "Melting",
+        "explanation": "Solid ice absorbs heat and changes into liquid water.",
+        "source_ref": "authored-water-lesson.txt / 第 3 行",
+        "attempts": 2,
+        "mistakes": 1,
+        "first_attempt_correct": false,
+        "matched": true,
+        "hints": 1
+      }
+    ]
+  },
+  "practice": {
+    "plan": {
+      "question_language": "en",
+      "title": "Freezing and related concepts",
+      "goal": "distinguish",
+      "learner_level": "familiar",
+      "difficulty": "hard",
+      "knowledge_ids": [
+        "kp_29bc76e2717bc9f5",
+        "kp_e59b57549fbc2ddf"
+      ],
+      "relationship_type": "term_definition",
+      "rationale": "Match the terms against descriptions drawn from the handout.",
+      "warnings": [
+        "本轮可选知识点只有 2 个，已相应减少卡片数量。",
+        "本轮包含一个待复习知识点，并从上一轮加入一个已完成的知识点作对照。"
+      ]
+    },
+    "tool_calls": [
+      {
+        "name": "design_matching_plan",
+        "status": "ok",
+        "duration_ms": 1.228
+      }
+    ]
+  }
+}

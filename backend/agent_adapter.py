@@ -16,6 +16,7 @@ from . import models as d
 from .basketball_questions import generate_shots
 from .court_choices import prepare_choices
 from .provider import trace_tool
+from .activity import AgentEvents
 from .question_language import accepts, localized_items, LanguageError
 
 
@@ -93,7 +94,7 @@ class AgentAdapter:
             else:
                 client = DeepSeekClient() if self.live else SourceClient()
             try:
-                agent = MatchingAgent(client, trace_tool=trace_tool)
+                agent = MatchingAgent(client, trace_tool=trace_tool, on_event=AgentEvents(self.live))
                 if self.live:
                     # Cancel the tool loop before the host expires the job; an already
                     # dispatched remote inference may still complete on the provider.

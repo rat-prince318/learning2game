@@ -1,0 +1,690 @@
+[
+  {
+    "job_id": "7827c94927ad4e18a2ad9d1aab9af838",
+    "kind": "extraction",
+    "status": "completed",
+    "mode": "live",
+    "game_type": null,
+    "resource_id": "99d52c76a0674ed09aa69b38548f930a",
+    "result": {
+      "material_id": "99d52c76a0674ed09aa69b38548f930a",
+      "knowledge_count": 4
+    },
+    "error": null,
+    "stages_ms": {
+      "extracting": 1876.688,
+      "validating": 37.695
+    },
+    "tool_calls": [
+      {
+        "name": "read_course_material",
+        "status": "ok",
+        "duration_ms": 65.925
+      },
+      {
+        "name": "extract_knowledge_points",
+        "status": "ok",
+        "duration_ms": 1740.35
+      },
+      {
+        "name": "verify_sources_and_deduplicate",
+        "status": "ok",
+        "duration_ms": 16.657
+      }
+    ],
+    "activity_events": [
+      {
+        "tool": "read_course_material",
+        "span_id": "b54430434562465793834640",
+        "seq": 1,
+        "at_ms": 1796733459648,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "read_course_material",
+        "span_id": "b54430434562465793834640",
+        "seq": 2,
+        "at_ms": 1796733459693,
+        "duration_ms": 45.17,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {
+          "sources": 4,
+          "images": 0
+        },
+        "input": {}
+      },
+      {
+        "tool": "analyze_diagram",
+        "span_id": "d634c4034f474db5bde0c778",
+        "seq": 3,
+        "at_ms": 1796733459714,
+        "state": "skipped",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {},
+        "code": "no_images"
+      },
+      {
+        "tool": "extract_knowledge_points",
+        "span_id": "6d2efc2791334755b3a6b2fc",
+        "seq": 4,
+        "at_ms": 1796733459732,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "77a0e7c2b61a4fb8bc18d6db",
+        "parent_span_id": "6d2efc2791334755b3a6b2fc",
+        "seq": 5,
+        "at_ms": 1796733459746,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "77a0e7c2b61a4fb8bc18d6db",
+        "parent_span_id": "6d2efc2791334755b3a6b2fc",
+        "seq": 6,
+        "at_ms": 1796733461451,
+        "duration_ms": 1704.71,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "extract_knowledge_points",
+        "span_id": "6d2efc2791334755b3a6b2fc",
+        "seq": 7,
+        "at_ms": 1796733461462,
+        "duration_ms": 1730.21,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "verify_sources_and_deduplicate",
+        "span_id": "9cdbe8ba20a840788978cfc5",
+        "seq": 8,
+        "at_ms": 1796733461472,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "verify_sources_and_deduplicate",
+        "span_id": "9cdbe8ba20a840788978cfc5",
+        "seq": 9,
+        "at_ms": 1796733461480,
+        "duration_ms": 7.53,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "material",
+        "summary": {
+          "knowledge_count": 4,
+          "warnings_count": 0
+        },
+        "input": {}
+      },
+      {
+        "tool": "check_output",
+        "span_id": "b97551a4acac4d2f8bf790c2",
+        "seq": 10,
+        "at_ms": 1796733461507,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "validating",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "check_output",
+        "span_id": "b97551a4acac4d2f8bf790c2",
+        "seq": 11,
+        "at_ms": 1796733461526,
+        "duration_ms": 18.55,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "validating",
+        "summary": {},
+        "input": {}
+      }
+    ],
+    "created_at": "2026-12-08T12:37:39.565Z",
+    "updated_at": "2026-12-08T12:37:41.550Z"
+  },
+  {
+    "job_id": "5e369798bb6146e8b59ec36c119bc20c",
+    "kind": "planning",
+    "status": "awaiting_confirmation",
+    "mode": "live",
+    "game_type": "matching",
+    "resource_id": "99d52c76a0674ed09aa69b38548f930a",
+    "result": {
+      "material_id": "99d52c76a0674ed09aa69b38548f930a",
+      "plan_id": "2f61c319bd8042e786bfae8085a4fdda",
+      "plan": {
+        "question_language": "en",
+        "title": "Course shooting challenge",
+        "goal": "preview",
+        "learner_level": "beginner",
+        "difficulty": "easy",
+        "knowledge_ids": [
+          "kp_06e511e00c7b5216",
+          "kp_5c2015985cd6e83e"
+        ],
+        "relationship_type": "term_definition",
+        "rationale": "The learner is a beginner working on recognition, so this plan uses two basic term-definition pairs at the easy difficulty that was requested. Evaporation and condensation are clear, distinct, and directly supported by the lesson text. Each concept has a short, concrete definition, which makes it easy to recognize and match at the beginner level. This small set keeps the task focused and approachable, and it does not claim to measure true mastery.",
+        "warnings": []
+      }
+    },
+    "error": null,
+    "stages_ms": {
+      "planning": 3675.065,
+      "validating": 19.327
+    },
+    "tool_calls": [
+      {
+        "name": "design_matching_plan",
+        "status": "ok",
+        "duration_ms": 1062.423
+      }
+    ],
+    "activity_events": [
+      {
+        "tool": "model_response",
+        "span_id": "defdd95308ae47b69ee46345",
+        "seq": 1,
+        "at_ms": 1796733461819,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "planning",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "defdd95308ae47b69ee46345",
+        "seq": 2,
+        "at_ms": 1796733464186,
+        "duration_ms": 2367.35,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "planning",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "design_matching_plan",
+        "span_id": "a2e88afd68224144935ab261",
+        "seq": 3,
+        "at_ms": 1796733464195,
+        "state": "running",
+        "kind": "tool",
+        "origin": "model",
+        "mode": "live",
+        "stage": "planning",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "66fb895840764ad194f0bc66",
+        "parent_span_id": "a2e88afd68224144935ab261",
+        "seq": 4,
+        "at_ms": 1796733464205,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "planning",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "66fb895840764ad194f0bc66",
+        "parent_span_id": "a2e88afd68224144935ab261",
+        "seq": 5,
+        "at_ms": 1796733465254,
+        "duration_ms": 1048.77,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "planning",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "design_matching_plan",
+        "span_id": "a2e88afd68224144935ab261",
+        "seq": 6,
+        "at_ms": 1796733465267,
+        "duration_ms": 1072.61,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "model",
+        "mode": "live",
+        "stage": "planning",
+        "summary": {
+          "actual_pair_count": 2,
+          "warnings_count": 0
+        },
+        "input": {}
+      },
+      {
+        "tool": "check_output",
+        "span_id": "d40723d7e2334b01a8a1a7d6",
+        "seq": 7,
+        "at_ms": 1796733465289,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "validating",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "check_output",
+        "span_id": "d40723d7e2334b01a8a1a7d6",
+        "seq": 8,
+        "at_ms": 1796733465297,
+        "duration_ms": 8.41,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "validating",
+        "summary": {},
+        "input": {}
+      }
+    ],
+    "created_at": "2026-12-08T12:37:41.578Z",
+    "updated_at": "2026-12-08T12:37:45.311Z"
+  },
+  {
+    "job_id": "c3221d4882574277835d87b1387a8d29",
+    "kind": "generation",
+    "status": "completed",
+    "mode": "live",
+    "game_type": "matching",
+    "resource_id": "2f61c319bd8042e786bfae8085a4fdda",
+    "result": {
+      "plan_id": "2f61c319bd8042e786bfae8085a4fdda",
+      "game_id": "90ccd52f95c9433da1d46da83ac361f7"
+    },
+    "error": null,
+    "stages_ms": {
+      "generating": 4892.698,
+      "validating": 38.456
+    },
+    "tool_calls": [
+      {
+        "name": "author_basketball_shots",
+        "status": "ok",
+        "duration_ms": 2158.266
+      },
+      {
+        "name": "render_shot_formulas",
+        "status": "ok",
+        "duration_ms": 33.05
+      },
+      {
+        "name": "blind_review_hoops",
+        "status": "ok",
+        "duration_ms": 1526.124
+      },
+      {
+        "name": "blind_review_hoops",
+        "status": "ok",
+        "duration_ms": 2060.22
+      },
+      {
+        "name": "verify_shot_evidence",
+        "status": "ok",
+        "duration_ms": 2686.158
+      }
+    ],
+    "activity_events": [
+      {
+        "tool": "author_basketball_shots",
+        "span_id": "42e6658dadb44b92afbddd58",
+        "seq": 1,
+        "at_ms": 1796733465404,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "d5850519693b495c82a66880",
+        "parent_span_id": "42e6658dadb44b92afbddd58",
+        "seq": 2,
+        "at_ms": 1796733465422,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "d5850519693b495c82a66880",
+        "parent_span_id": "42e6658dadb44b92afbddd58",
+        "seq": 3,
+        "at_ms": 1796733467525,
+        "duration_ms": 2103.51,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "author_basketball_shots",
+        "span_id": "42e6658dadb44b92afbddd58",
+        "seq": 4,
+        "at_ms": 1796733467543,
+        "duration_ms": 2138.36,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {
+          "question_count": 2,
+          "repair_count": 0
+        },
+        "input": {}
+      },
+      {
+        "tool": "render_shot_formulas",
+        "span_id": "0629a80594a24a13bc10fc9d",
+        "seq": 5,
+        "at_ms": 1796733467565,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "render_shot_formulas",
+        "span_id": "0629a80594a24a13bc10fc9d",
+        "seq": 6,
+        "at_ms": 1796733467580,
+        "duration_ms": 15.14,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "verify_shot_evidence",
+        "span_id": "f1b87391cbcd42e7a5ce195a",
+        "seq": 7,
+        "at_ms": 1796733467598,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "bf3ec96e38ba4000918279bc",
+        "parent_span_id": "f1b87391cbcd42e7a5ce195a",
+        "seq": 8,
+        "at_ms": 1796733467610,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "blind_review_hoops",
+        "span_id": "917e9057e6b2403a87fe9224",
+        "seq": 9,
+        "at_ms": 1796733467625,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "cd456d867f754ed798b70a3c",
+        "parent_span_id": "917e9057e6b2403a87fe9224",
+        "seq": 10,
+        "at_ms": 1796733467644,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "blind_review_hoops",
+        "span_id": "586cb2b4acbb442c89c0e1c9",
+        "seq": 11,
+        "at_ms": 1796733467669,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "71a45dc652d34f0389d43c44",
+        "parent_span_id": "586cb2b4acbb442c89c0e1c9",
+        "seq": 12,
+        "at_ms": 1796733467687,
+        "state": "waiting",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "cd456d867f754ed798b70a3c",
+        "parent_span_id": "917e9057e6b2403a87fe9224",
+        "seq": 13,
+        "at_ms": 1796733469116,
+        "duration_ms": 1471.36,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "blind_review_hoops",
+        "span_id": "917e9057e6b2403a87fe9224",
+        "seq": 14,
+        "at_ms": 1796733469137,
+        "duration_ms": 1512.03,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {
+          "question_count": 1,
+          "passed": true
+        },
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "71a45dc652d34f0389d43c44",
+        "parent_span_id": "586cb2b4acbb442c89c0e1c9",
+        "seq": 15,
+        "at_ms": 1796733469702,
+        "duration_ms": 2015.19,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "blind_review_hoops",
+        "span_id": "586cb2b4acbb442c89c0e1c9",
+        "seq": 16,
+        "at_ms": 1796733469715,
+        "duration_ms": 2046.57,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {
+          "question_count": 1,
+          "passed": true
+        },
+        "input": {}
+      },
+      {
+        "tool": "model_response",
+        "span_id": "bf3ec96e38ba4000918279bc",
+        "parent_span_id": "f1b87391cbcd42e7a5ce195a",
+        "seq": 17,
+        "at_ms": 1796733470244,
+        "duration_ms": 2634.24,
+        "state": "succeeded",
+        "kind": "model",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "verify_shot_evidence",
+        "span_id": "f1b87391cbcd42e7a5ce195a",
+        "seq": 18,
+        "at_ms": 1796733470261,
+        "duration_ms": 2663.18,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "generation",
+        "summary": {
+          "question_count": 2,
+          "passed": true
+        },
+        "input": {}
+      },
+      {
+        "tool": "check_output",
+        "span_id": "baa42e49cbcd4a5e8825af0b",
+        "seq": 19,
+        "at_ms": 1796733470311,
+        "state": "running",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "validating",
+        "summary": {},
+        "input": {}
+      },
+      {
+        "tool": "check_output",
+        "span_id": "baa42e49cbcd4a5e8825af0b",
+        "seq": 20,
+        "at_ms": 1796733470326,
+        "duration_ms": 15.29,
+        "state": "succeeded",
+        "kind": "tool",
+        "origin": "host",
+        "mode": "live",
+        "stage": "validating",
+        "summary": {},
+        "input": {}
+      }
+    ],
+    "created_at": "2026-12-08T12:37:45.333Z",
+    "updated_at": "2026-12-08T12:37:50.353Z"
+  }
+]

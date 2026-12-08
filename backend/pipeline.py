@@ -3,7 +3,7 @@
 import json
 import logging
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from time import perf_counter
 from typing import Literal
@@ -25,6 +25,7 @@ from .models import (
     MaterialResult, StrictModel, UserPreferences,
 )
 from .provider import ToolCall, call_service
+from . import activity
 from .rpg.models import GameRecommendation, RPGPlan
 
 router = APIRouter(tags=["Generation workflow"])
@@ -86,6 +87,7 @@ class JobStatus(StrictModel):
     error: str | None
     stages_ms: dict[str, float]
     tool_calls: list[ToolCall]
+    activity_events: list[dict] = Field(default_factory=list)
     created_at: str
     updated_at: str
 
@@ -114,15 +116,38 @@ class _Progress:
         self.id = job_id
         self.times: dict[str, float] = {}
         self.tools: list[dict] = []
+        self.current_stage = "material"
+
+    def record_activity(self, record):
+        try:
+            with connection(self.app, write=True) as conn:
+                row = conn.execute("SELECT status,activity_json FROM jobs WHERE id=?", (self.id,)).fetchone()
+                if row is None or row["status"] in activity.TERMINAL:
+                    return
+                events = json.loads(row["activity_json"])
+                item = activity.public_event({**record, "seq": len(events) + 1})
+                if item and len(events) < activity.MAX_EVENTS:
+                    events.append(item)
+                    conn.execute("UPDATE jobs SET activity_json=? WHERE id=?", (json.dumps(events), self.id))
+        except Exception:
+            pass
+
+    def service(self, name, *args):
+        return call_service(self.app, name, *args, tool_trace=self.tools,
+                            activity_sink=self.record_activity, activity_stage=self.current_stage)
 
     @contextmanager
     def stage(self, name: str):
+        self.current_stage = {"extracting": "material", "generating": "generation",
+                              "writing_feedback": "feedback"}.get(name, name)
         with connection(self.app, write=True) as conn:
             conn.execute(f"UPDATE jobs SET status=?,stages_json=?,tools_json=?,updated_at={_NOW} WHERE id=?",
                          (name, json.dumps(self.times), json.dumps(self.tools), self.id))
         started = perf_counter()
         try:
-            yield
+            with activity.context(self.record_activity, mode=getattr(self.app.state, "mode", "offline"), stage=self.current_stage):
+                with activity.Span("check_output") if name == "validating" else nullcontext():
+                    yield
         finally:
             self.times[name] = round((perf_counter() - started) * 1000, 3)
 
@@ -196,9 +221,9 @@ def _extract(job: _Progress, material_id: str):
     with job.stage("extracting"):
         try:
             if callable(getattr(job.app.state.services, "extract_options", None)):
-                extracted = call_service(job.app, "extract_options", path, options, tool_trace=job.tools)
+                extracted = job.service("extract_options", path, options)
             else:
-                extracted = call_service(job.app, "extract", path, tool_trace=job.tools)
+                extracted = job.service("extract", path)
         except MaterialError as exc:
             raise OutputError(str(exc)) from None
         except ValueError:
@@ -226,6 +251,7 @@ def get_job(job_id: str, request: Request):
             "game_type": row["game_type"], "resource_id": row["resource_id"],
             "result": json.loads(row["result_json"]) if row["result_json"] else None, "error": row["error"],
             "stages_ms": json.loads(row["stages_json"]), "tool_calls": json.loads(row["tools_json"]),
+            "activity_events": activity.public_events(json.loads(row["activity_json"])),
             "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
 
@@ -252,7 +278,7 @@ def retry_extraction(material_id: str, request: Request, tasks: BackgroundTasks)
 def _make_plan(job, material_id: str, knowledge: list[KnowledgeItem], prefs: UserPreferences,
                practice_session_id: str | None, single_weak: bool):
     with job.stage("planning"):
-        proposal = call_service(job.app, "plan", knowledge, prefs, tool_trace=job.tools)
+        proposal = job.service("plan", knowledge, prefs)
     with job.stage("validating"):
         plan = MatchingPlan.model_validate(proposal)
         scope = [item.knowledge_id for item in knowledge]
@@ -298,7 +324,7 @@ def _generate(job, plan_id: str, knowledge: list[KnowledgeItem], plan: MatchingP
               previous: GameConfigInternal | None):
     with job.stage("generating"):
         args = (knowledge, plan, previous) if previous else (knowledge, plan)
-        proposal = call_service(job.app, "generate", *args, tool_trace=job.tools)
+        proposal = job.service("generate", *args)
     with job.stage("validating"):
         game = GameConfigInternal.model_validate(proposal)
         sources = {item.knowledge_id: item.source_ref for item in knowledge}
@@ -395,7 +421,7 @@ def request_practice(session_id: str, request: Request, tasks: BackgroundTasks, 
 
 def _write_feedback(job, session_id: str, report: LearningReport, knowledge: list[KnowledgeItem]):
     with job.stage("writing_feedback"):
-        text = call_service(job.app, "feedback", report, knowledge, tool_trace=job.tools)
+        text = job.service("feedback", report, knowledge)
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 10000:
         raise OutputError("Feedback must contain a short nonempty text response.")
     with connection(job.app, write=True) as conn:

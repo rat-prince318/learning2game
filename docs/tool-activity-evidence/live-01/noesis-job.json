@@ -1,0 +1,793 @@
+{
+  "job_id": "ing-514485b207ac",
+  "status": "running",
+  "stage": "mapping",
+  "stage_index": 2,
+  "percent": 20,
+  "message": "已读取 2 页或节，正在整理 1 个单元。",
+  "content_lang": "zh",
+  "course_title": "工具过程验收",
+  "faction_id": "lumina",
+  "detected_genre": "学习笔记",
+  "pages_parsed": 2,
+  "chapters_total": 1,
+  "chapters_done": 0,
+  "nodes_extracted": 0,
+  "questions_authored": 0,
+  "campaign_id": "nm-8b84d43820ce",
+  "campaign": null,
+  "error": null,
+  "usage": {
+    "requests": 0,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {},
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "responses_with_usage": 0
+  },
+  "tool_calls": [],
+  "activity_events": [
+    {
+      "tool": "parse_course_files",
+      "span_id": "9ca2dbcfcc5c4d0a97aeaba8",
+      "seq": 1,
+      "at_ms": 1796732944130,
+      "state": "running",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "parsing",
+      "summary": {},
+      "input": {
+        "files": 1
+      }
+    },
+    {
+      "tool": "parse_course_files",
+      "span_id": "9ca2dbcfcc5c4d0a97aeaba8",
+      "seq": 2,
+      "at_ms": 1796732944130,
+      "duration_ms": 0.29,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "parsing",
+      "summary": {
+        "pages": 1
+      },
+      "input": {
+        "files": 1
+      }
+    },
+    {
+      "tool": "parse_course_files",
+      "span_id": "3ce3b19a065b4ec8a06307e9",
+      "seq": 3,
+      "at_ms": 1796732944130,
+      "state": "running",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "parsing",
+      "summary": {},
+      "input": {
+        "files": 1
+      }
+    },
+    {
+      "tool": "parse_course_files",
+      "span_id": "3ce3b19a065b4ec8a06307e9",
+      "seq": 4,
+      "at_ms": 1796732944154,
+      "duration_ms": 23.53,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "parsing",
+      "summary": {
+        "pages": 1
+      },
+      "input": {
+        "files": 1
+      }
+    },
+    {
+      "tool": "map_course_units",
+      "span_id": "bb2a44daf2af435d815f0f65",
+      "seq": 5,
+      "at_ms": 1796732944154,
+      "state": "running",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "mapping",
+      "summary": {},
+      "input": {
+        "pages": 2
+      }
+    },
+    {
+      "tool": "map_course_units",
+      "span_id": "bb2a44daf2af435d815f0f65",
+      "seq": 6,
+      "at_ms": 1796732944154,
+      "duration_ms": 0.02,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "mapping",
+      "summary": {
+        "chapters_requested": 1
+      },
+      "input": {
+        "pages": 2
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "926e3f810e404528a29239fb",
+      "seq": 7,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732944167,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "926e3f810e404528a29239fb",
+      "seq": 8,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732944941,
+      "duration_ms": 773.97,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "read_course_sources",
+      "span_id": "c1f92a670f5a47e29b82d4e5",
+      "seq": 9,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732944941,
+      "state": "running",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "read_course_sources",
+      "span_id": "c1f92a670f5a47e29b82d4e5",
+      "seq": 10,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732944941,
+      "duration_ms": 0.03,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {
+        "sources": 2
+      },
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "f14446c5931e45e79c324671",
+      "seq": 11,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732944941,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "f14446c5931e45e79c324671",
+      "seq": 12,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732945654,
+      "duration_ms": 712.98,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "analyze_course_figure",
+      "span_id": "2f4f7edd128f482b975604d9",
+      "seq": 13,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732945654,
+      "state": "running",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "e09e6e0fa9eb4fd59dcf0fef",
+      "parent_span_id": "2f4f7edd128f482b975604d9",
+      "seq": 14,
+      "chapter": 1,
+      "at_ms": 1796732945654,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "e09e6e0fa9eb4fd59dcf0fef",
+      "parent_span_id": "2f4f7edd128f482b975604d9",
+      "seq": 15,
+      "chapter": 1,
+      "at_ms": 1796732947113,
+      "duration_ms": 1458.78,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "analyze_course_figure",
+      "span_id": "2f4f7edd128f482b975604d9",
+      "seq": 16,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732947113,
+      "duration_ms": 1458.89,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {
+        "images": 1
+      },
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "00ddf3c38a38454e85332146",
+      "seq": 17,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732947113,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "00ddf3c38a38454e85332146",
+      "seq": 18,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732947792,
+      "duration_ms": 678.84,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "author_course_chapter",
+      "span_id": "921c9f00cb794bbbbefbe08e",
+      "seq": 19,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732947792,
+      "state": "running",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "789706b0c62e4675803f332c",
+      "parent_span_id": "921c9f00cb794bbbbefbe08e",
+      "seq": 20,
+      "chapter": 1,
+      "at_ms": 1796732947792,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "789706b0c62e4675803f332c",
+      "parent_span_id": "921c9f00cb794bbbbefbe08e",
+      "seq": 21,
+      "chapter": 1,
+      "at_ms": 1796732953358,
+      "duration_ms": 5566.2,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "author_course_chapter",
+      "span_id": "921c9f00cb794bbbbefbe08e",
+      "seq": 22,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732953358,
+      "duration_ms": 5566.33,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {
+        "node_count": 3
+      },
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "50072883b9684959b82890a5",
+      "seq": 23,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732953359,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "50072883b9684959b82890a5",
+      "seq": 24,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732954230,
+      "duration_ms": 871.26,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "review_course_chapter",
+      "span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 25,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732954230,
+      "state": "running",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "check_course_structure_and_quotes",
+      "span_id": "d8ab0bc5950946c1b58f7810",
+      "parent_span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 26,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732954230,
+      "state": "running",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "check_course_structure_and_quotes",
+      "span_id": "d8ab0bc5950946c1b58f7810",
+      "parent_span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 27,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732954230,
+      "duration_ms": 0.54,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "blind_solve_course_questions",
+      "span_id": "f6074ae660ad4846b12e568d",
+      "parent_span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 28,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732954231,
+      "state": "running",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "26da41396b2d4bfcad03af44",
+      "parent_span_id": "f6074ae660ad4846b12e568d",
+      "seq": 29,
+      "chapter": 1,
+      "at_ms": 1796732954231,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "26da41396b2d4bfcad03af44",
+      "parent_span_id": "f6074ae660ad4846b12e568d",
+      "seq": 30,
+      "chapter": 1,
+      "at_ms": 1796732955311,
+      "duration_ms": 1080.13,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "blind_solve_course_questions",
+      "span_id": "f6074ae660ad4846b12e568d",
+      "parent_span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 31,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732955311,
+      "duration_ms": 1080.22,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "audit_original_course_evidence",
+      "span_id": "fcacc374a2e145fc8f957065",
+      "parent_span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 32,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732955311,
+      "state": "running",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "7b352204662d415a818c6cc7",
+      "parent_span_id": "fcacc374a2e145fc8f957065",
+      "seq": 33,
+      "chapter": 1,
+      "at_ms": 1796732955311,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "7b352204662d415a818c6cc7",
+      "parent_span_id": "fcacc374a2e145fc8f957065",
+      "seq": 34,
+      "chapter": 1,
+      "at_ms": 1796732958217,
+      "duration_ms": 2905.93,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "audit_original_course_evidence",
+      "span_id": "fcacc374a2e145fc8f957065",
+      "parent_span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 35,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732958217,
+      "duration_ms": 2906.04,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "review_course_chapter",
+      "span_id": "425f76abc2404f82a8bb4c61",
+      "seq": 36,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732958217,
+      "duration_ms": 3987.06,
+      "state": "succeeded",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {
+        "accepted_nodes": 2,
+        "failed_nodes": 1,
+        "passed": false,
+        "issue_codes": [
+          "invalid_source_reference"
+        ]
+      },
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "1338ac5fa3fb4b91a4340b60",
+      "seq": 37,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732958217,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "1338ac5fa3fb4b91a4340b60",
+      "seq": 38,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732958653,
+      "duration_ms": 435.89,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "repair_course_chapter",
+      "span_id": "1df2779bbcd34dc1a372bab7",
+      "seq": 39,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796732958653,
+      "state": "running",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      }
+    },
+    {
+      "tool": "model_response",
+      "span_id": "e4fe115ad23344fab350bef7",
+      "parent_span_id": "1df2779bbcd34dc1a372bab7",
+      "seq": 40,
+      "chapter": 1,
+      "at_ms": 1796732958653,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "model_response",
+      "span_id": "e4fe115ad23344fab350bef7",
+      "parent_span_id": "1df2779bbcd34dc1a372bab7",
+      "seq": 41,
+      "chapter": 1,
+      "at_ms": 1796733459524,
+      "duration_ms": 500870.51,
+      "state": "succeeded",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    },
+    {
+      "tool": "repair_course_chapter",
+      "span_id": "1df2779bbcd34dc1a372bab7",
+      "seq": 42,
+      "chapter": 1,
+      "repair_round": 0,
+      "at_ms": 1796733459524,
+      "duration_ms": 500870.73,
+      "state": "failed",
+      "kind": "tool",
+      "origin": "model",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {
+        "sources": 2,
+        "images": 1
+      },
+      "code": "invalid_repair_scope"
+    },
+    {
+      "tool": "model_response",
+      "span_id": "e80e7e8ad92b45f7b39d29e5",
+      "seq": 43,
+      "chapter": 1,
+      "repair_round": 1,
+      "at_ms": 1796733459524,
+      "state": "waiting",
+      "kind": "model",
+      "origin": "host",
+      "mode": "live",
+      "stage": "authoring",
+      "summary": {},
+      "input": {}
+    }
+  ],
+  "warnings": [],
+  "omissions": [],
+  "authoring_profile": {
+    "id": "preview",
+    "faction_id": "lumina",
+    "title_zh": "预习",
+    "title_en": "Preview",
+    "objective": "Introduce the supplied material to a learner seeing these concepts for the first time. Explain the necessary prerequisites and notation, build a concrete intuition, and use one-step examples whose premises are supported by the material.",
+    "question_focus": "Check recognition of the core concept and a simple one-step application. Use explicit givens and direct wording; require no unstated prior course knowledge.",
+    "difficulty_levels": [
+      "easy",
+      "medium"
+    ]
+  },
+  "created_at": 1796732944.1295605,
+  "updated_at": 1796732944.154477,
+  "chapters_requested": 1,
+  "generation_mode": "model",
+  "review_status": null,
+  "source_manifest": [],
+  "review_summary": {}
+}

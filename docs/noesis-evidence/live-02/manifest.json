@@ -1,0 +1,1719 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-08T09:18:05.734960+00:00",
+  "mode": "live",
+  "live_attempted": true,
+  "git": {
+    "commit": "76c138ecaf0db0cb6a72b49aaa95ef5f1ca22243",
+    "branch": "codex/noesis-course-readiness",
+    "dirty": true,
+    "status": "M .env.example\n M README.md\n M backend/cleanup.py\n M backend/db.py\n M backend/main.py\n M backend/rpg/noesis_engine.py\n M backend/rpg/noesis_ingest.py\n M backend/rpg/noesis_routes.py\n M backend/schema.sql\n M public/rpg/noesis/app.js\n M public/rpg/noesis/index.html\n M tests/test_basketball_questions.py\n M tests/test_noesis.py\n M tests/test_noesis_ingest_language.py\n?? backend/noesis_storage.py\n?? backend/rpg/noesis_course_agent.py\n?? backend/rpg/noesis_profiles.py\n?? backend/rpg/noesis_provider.py\n?? docs/noesis-acceptance.md\n?? docs/noesis-evidence/\n?? public/rpg/noesis/course-care.css\n?? public/rpg/noesis/course-care.js\n?? scripts/court_readiness_evidence.py\n?? scripts/verify_noesis_readiness.py\n?? start-noesis-course-readiness.cmd\n?? tests/browser/noesis-readiness.spec.js\n?? tests/noesis-course-care.test.js\n?? tests/noesis_model_fixture.py\n?? tests/test_court_readiness_evidence.py\n?? tests/test_noesis_course_agent.py\n?? tests/test_noesis_personalization.py\n?? tests/test_noesis_privacy.py\n?? tests/test_noesis_readiness_harness.py",
+    "tracked_diff_sha256": "3f5b8e0e15689879476b7c6a52ad12412aff53ac0fefd9c6949f91c054929a02",
+    "tracked_diff_scope": "HEAD to working tree, including staged changes; credential paths excluded",
+    "code_files": [
+      {
+        "path": "PartA/pyproject.toml",
+        "sha256": "d9d510101cf9d78352b169234cbe688bef498e0174d286d12026d4d7cd80a7eb",
+        "bytes": 721
+      },
+      {
+        "path": "PartA/requirements.lock.txt",
+        "sha256": "6c7988940f05f35bc7052ae4548bd2b433cb98d3c5e4d9954ce60b8a9d343bb0",
+        "bytes": 432
+      },
+      {
+        "path": "PartA/src/matching_agent/__init__.py",
+        "sha256": "72534d0e8c823095e2792349122044ef137bd5b6134efdc3756c25736a37d4ee",
+        "bytes": 478
+      },
+      {
+        "path": "PartA/src/matching_agent/__main__.py",
+        "sha256": "c13eb66970ae37b8b044f428b309e67868814b90a8bb408806f3316ce4dfbc5b",
+        "bytes": 33
+      },
+      {
+        "path": "PartA/src/matching_agent/agent.py",
+        "sha256": "fef334f782d53387bda8eb26fe3786c485e6f45f95244ee23dfcb30e14606dc5",
+        "bytes": 25215
+      },
+      {
+        "path": "PartA/src/matching_agent/cli.py",
+        "sha256": "36602d57f53ab033d97c1e9f7957b0671695db95990eac69ffd963948e7617cd",
+        "bytes": 13158
+      },
+      {
+        "path": "PartA/src/matching_agent/errors.py",
+        "sha256": "68366ad0e648f9de25078add204eaa5eb1f6eb4abdb4888e9ba208502b4e5f48",
+        "bytes": 587
+      },
+      {
+        "path": "PartA/src/matching_agent/llm.py",
+        "sha256": "12655ecf381ebaef32703423fea5209d14abd30be23ce741b6ef606050f26c89",
+        "bytes": 6177
+      },
+      {
+        "path": "PartA/src/matching_agent/models.py",
+        "sha256": "a60b337c3a4d58f69ddc3485e21978550d971c816bc0dc7f42112641fa97a35e",
+        "bytes": 9105
+      },
+      {
+        "path": "PartA/src/matching_agent/offline.py",
+        "sha256": "06839e58d70522aa4b044f09398fd7ae03f1fa56fac3e5436d8d1b30a5ab79ce",
+        "bytes": 6275
+      },
+      {
+        "path": "PartA/src/matching_agent/prompts.py",
+        "sha256": "3e29a6c165ead26e8dcb647f66cbae80bbeb72158994f3027d468a6ec7ae4aff",
+        "bytes": 4804
+      },
+      {
+        "path": "PartA/src/matching_agent/source_client.py",
+        "sha256": "91e8b8cd29c1d02b53050642c4da247be567c56342aea455e2101ec338f03eb0",
+        "bytes": 7861
+      },
+      {
+        "path": "PartA/src/matching_agent/tools.py",
+        "sha256": "a35c581a4c908183b7630563ad151688000614762b7f2701c5be6fd12f013e2a",
+        "bytes": 7248
+      },
+      {
+        "path": "PartA/src/matching_agent/validation.py",
+        "sha256": "5ef32e552289e4f8f663ef1a43b30d691d4e439032223e3ca094bc46ffde5d84",
+        "bytes": 11692
+      },
+      {
+        "path": "PartA/src/matching_agent/wording.py",
+        "sha256": "eed399aad382501b1d888db3ae58062ac2d827410cb22fd029f54b72b9fc1da4",
+        "bytes": 738
+      },
+      {
+        "path": "backend/__init__.py",
+        "sha256": "2cc4db4af332b77856fb3d4682b9fbd692e7d7948429d1de5f79150857bf7726",
+        "bytes": 60
+      },
+      {
+        "path": "backend/agent_adapter.py",
+        "sha256": "166d6c416943e5f83e95087bb89c8cab905dc522aac2919f72cf3b82ef2ec6c3",
+        "bytes": 12985
+      },
+      {
+        "path": "backend/basketball_questions.py",
+        "sha256": "015f799b9aff932dc8a6043df850eeeeffb38fc5c615d517553d3aaa68015f9e",
+        "bytes": 29531
+      },
+      {
+        "path": "backend/cleanup.py",
+        "sha256": "56f3b9e435df6ddf33e06aa70765bac9534c5a9351b241669dd495f813ab84fc",
+        "bytes": 4558
+      },
+      {
+        "path": "backend/course_metadata.py",
+        "sha256": "63922e8d455a67076556c9b760572e21fddb2b68f98a3a01abf2501188cfa27c",
+        "bytes": 1044
+      },
+      {
+        "path": "backend/court_choices.py",
+        "sha256": "6e2be753be984dba0274c2b762e0e2d4b28ad72be2a9c1ca9859ffc2a98b117a",
+        "bytes": 24848
+      },
+      {
+        "path": "backend/court_warmup.py",
+        "sha256": "0ae0d9a4865945dbe29815ec9ac08921707e6c0078b16dc8953f987f21e8f392",
+        "bytes": 3614
+      },
+      {
+        "path": "backend/db.py",
+        "sha256": "74d1e8b6c206c163875a00f71ee050034dfcbfaf48a1605b212a4f667c0c78b1",
+        "bytes": 5146
+      },
+      {
+        "path": "backend/exam_answers.py",
+        "sha256": "a88a6992aadd3d0a33c6e0b421004f02430aef70faff78152fb641b01247b729",
+        "bytes": 3645
+      },
+      {
+        "path": "backend/exam_material.py",
+        "sha256": "96e258660795877644c10fa505417406c990089b4ff04c2e90aa943ff99247d2",
+        "bytes": 11197
+      },
+      {
+        "path": "backend/exam_provider.py",
+        "sha256": "86d07aac9dc6d24be678265e29f9276e07d46e91143b180dd59ea5ded6db2d6d",
+        "bytes": 15010
+      },
+      {
+        "path": "backend/fixtures/court-en.json",
+        "sha256": "fe310d87fd326f5140e21d5a7c33af6152fd3332efcdf4a43cf05ee2672dc617",
+        "bytes": 3181
+      },
+      {
+        "path": "backend/fixtures/court-zh.json",
+        "sha256": "5900aed2c3858194fbe79b9ccd28ce5a5ca6e5e949b949a0f630fac03ef0eb4a",
+        "bytes": 2822
+      },
+      {
+        "path": "backend/games.py",
+        "sha256": "dbeddddd09a77a50635ce16eeff9c88ca030322201ef5d420e3bc6918702d877",
+        "bytes": 5062
+      },
+      {
+        "path": "backend/integration.py",
+        "sha256": "21f8f2dc91a8238473e30d83e40cf15687409f236d24bfd2626e0d8fe71634c8",
+        "bytes": 1109
+      },
+      {
+        "path": "backend/legacy_exam.py",
+        "sha256": "c03a26b32821eaff89a4dcf3eba23ad68b6189ed12c5d84c42e7fb4dc14f3ad7",
+        "bytes": 1601
+      },
+      {
+        "path": "backend/main.py",
+        "sha256": "58a8f69a7faaa7ed7c61587f0d7c00e72d718dab4a8dfca522851433e8ab0e64",
+        "bytes": 9257
+      },
+      {
+        "path": "backend/material_adapter.py",
+        "sha256": "d8770722f23e3687252e82bb5cfba18398721c6b78801c1d1517e4f6ee2c2a9c",
+        "bytes": 22645
+      },
+      {
+        "path": "backend/material_processing.py",
+        "sha256": "3a207f379e667f2e3453b3213059e7e6563daae7f0f5c5d498a042aa263e5338",
+        "bytes": 13671
+      },
+      {
+        "path": "backend/materials.py",
+        "sha256": "c8bd3b19ef3e1126a946dee6a634a676705f80e2c9b2724134353021d15b7ecc",
+        "bytes": 9767
+      },
+      {
+        "path": "backend/metrics.py",
+        "sha256": "a452f0d40cc090af420488d19365495c326258d768422bcd4c6d49d84d58b66d",
+        "bytes": 3724
+      },
+      {
+        "path": "backend/models.py",
+        "sha256": "c95845e91c07e75b10d6b593fa6b909f407ef3ba2192dd6ae06df0c2c9914377",
+        "bytes": 7035
+      },
+      {
+        "path": "backend/noesis_storage.py",
+        "sha256": "74dd04d6cc613b652bb8e1822d08809a706fb9166b727a46aacbe97a22956d47",
+        "bytes": 2080
+      },
+      {
+        "path": "backend/office_math.py",
+        "sha256": "277d7c13a25d796b533a676fc5df23511fdf995a1eb11882fc12bfc0334ae435",
+        "bytes": 5996
+      },
+      {
+        "path": "backend/physics_exam.py",
+        "sha256": "681d2b93f28049eb9d59fc074efbffe5ee1264972fe5fb158a9897d3ed7a9d25",
+        "bytes": 47774
+      },
+      {
+        "path": "backend/pipeline.py",
+        "sha256": "47e3019dd5153b2d2858d45c8b4db281fd2e839818acc06e40f8c7c76f0f44d7",
+        "bytes": 21891
+      },
+      {
+        "path": "backend/provider.py",
+        "sha256": "168211553544fad0aff1fe8a6cdd22c5c6a680d8daa1322a7a1c86128e49cd09",
+        "bytes": 2277
+      },
+      {
+        "path": "backend/question_identity.py",
+        "sha256": "5aad504f7aa4562736be8358c8d2cd97b5b0e36d775f07037a1021f27e5be74f",
+        "bytes": 644
+      },
+      {
+        "path": "backend/question_language.py",
+        "sha256": "33605b9b99152bd74fe9a74f504446743defe1ef4808cd922f5e58946c8dee9e",
+        "bytes": 7433
+      },
+      {
+        "path": "backend/rpg/__init__.py",
+        "sha256": "65669a9e2ca3a401a0ebb3e5f6ea00af060644faa6a736f13bb79be88fda4301",
+        "bytes": 80
+      },
+      {
+        "path": "backend/rpg/agent.py",
+        "sha256": "112d2cb61ae4ede59c8e3aeaa6fdd5cdef7994d9e3811b3332ea0b912d40dd56",
+        "bytes": 15268
+      },
+      {
+        "path": "backend/rpg/authoring.py",
+        "sha256": "d943ae3c44782d40e7017051ed60ffcb0e53c16b7ef22c4d5411a452b84b1648",
+        "bytes": 15133
+      },
+      {
+        "path": "backend/rpg/backpack.py",
+        "sha256": "ce16ef79305d70234b05046c24b871d9fcf81e5a8eae3ff45503386a8f36feef",
+        "bytes": 3597
+      },
+      {
+        "path": "backend/rpg/battle_content.py",
+        "sha256": "465bb81e7d888bd69b6fae7eac7b0d294b83fc1f47f87bff7fdf1ec74a9f99d6",
+        "bytes": 14517
+      },
+      {
+        "path": "backend/rpg/battle_models.py",
+        "sha256": "f037589d8e2d32501cb6cd0871e39f43cbc2c2eebe4e443b14fa9c84ffa076ac",
+        "bytes": 7854
+      },
+      {
+        "path": "backend/rpg/battle_reports.py",
+        "sha256": "5c0b46e7459c32fe615cec92e77211393fa01b591cb812f309ffa91242eadee8",
+        "bytes": 5553
+      },
+      {
+        "path": "backend/rpg/battle_routes.py",
+        "sha256": "b2e7550d6827440eb052bd706200aaa91c037e8da763c93b473bd7679906b8f9",
+        "bytes": 5256
+      },
+      {
+        "path": "backend/rpg/battle_rules.py",
+        "sha256": "e2310bcccef09a392060577022db9057e40400610737cc6f9479be2b9eaa9fe3",
+        "bytes": 27202
+      },
+      {
+        "path": "backend/rpg/companions.py",
+        "sha256": "e00bd3c555cfca4cd806c1653ee537ab354635a29382abcf8c4e296989b41416",
+        "bytes": 2126
+      },
+      {
+        "path": "backend/rpg/course_notes.py",
+        "sha256": "e1a6df1cb4656cbbcf42fa0c1a9064868f4b03e13982f6862314faf123049612",
+        "bytes": 4394
+      },
+      {
+        "path": "backend/rpg/encounter_cards.py",
+        "sha256": "3847e6d9197f19a00222b3de45b09aac33668ad57dde2af0e2df3a1095ce5fb1",
+        "bytes": 1282
+      },
+      {
+        "path": "backend/rpg/encounter_drills.py",
+        "sha256": "fd033d684bda00cf7486c7aa1537cc3f201647c34d9c17d07bd7924236bf9e18",
+        "bytes": 8284
+      },
+      {
+        "path": "backend/rpg/expedition.py",
+        "sha256": "12115fd1c29d8d01758da0b2e55b2e7185b0b49f90174c80b2b78a1d9b194301",
+        "bytes": 30827
+      },
+      {
+        "path": "backend/rpg/expedition_combat.py",
+        "sha256": "961d4b559aaf4fcba6173242619f140049af50981c853ca5510c5047d554ae77",
+        "bytes": 9377
+      },
+      {
+        "path": "backend/rpg/expedition_models.py",
+        "sha256": "de1bc500644d17bdcc4ece5e40acde6f80334e50352fc8efb52e2963c35c3506",
+        "bytes": 8709
+      },
+      {
+        "path": "backend/rpg/expedition_planning.py",
+        "sha256": "9fedd59e70bdda261e4c48ed523eaca9cd6c91924ed234cb56f2bff98984e643",
+        "bytes": 5568
+      },
+      {
+        "path": "backend/rpg/expedition_routes.py",
+        "sha256": "da20baca0bd0fe6bd023882ac6b861b90a9dc8ad017fce9f761583a4f1936168",
+        "bytes": 13196
+      },
+      {
+        "path": "backend/rpg/expedition_world.py",
+        "sha256": "25bb14271bd50da46b949e86b30d7e979dba3678139f9c5461a8d118ad626166",
+        "bytes": 25014
+      },
+      {
+        "path": "backend/rpg/fieldbook_drills.py",
+        "sha256": "06703afedbca3ca8285389eddc6fa8e8cea653481dea82fe5a6a57a2f7f14ab4",
+        "bytes": 59009
+      },
+      {
+        "path": "backend/rpg/formula_check.py",
+        "sha256": "d83d1c11d489c0bc53c650a0e22fb21434e3c10513f976d4df27ef92190b022d",
+        "bytes": 1178
+      },
+      {
+        "path": "backend/rpg/games.py",
+        "sha256": "dca6d5d1e6dab77ad569b7b0e5c7d56c2fd0c9dc3e4923b8931f36a9ebb76d58",
+        "bytes": 5983
+      },
+      {
+        "path": "backend/rpg/hero_catalog.py",
+        "sha256": "aeb60b29f3d45d87861178b942bcd0bc9f30101b465952b81310f68552f2f5f6",
+        "bytes": 7473
+      },
+      {
+        "path": "backend/rpg/lesson_author.py",
+        "sha256": "9429f88d62eef19bb780911fd8d54d44a46fc38db6b0f9de205ecfbaf5b6aed7",
+        "bytes": 25257
+      },
+      {
+        "path": "backend/rpg/lesson_provider.py",
+        "sha256": "6c66fa698ccb6f6c97731608b55f118dc68fd11c06e3f2ec582ac356547dbe3a",
+        "bytes": 497
+      },
+      {
+        "path": "backend/rpg/lesson_text.py",
+        "sha256": "56b9f13308bd5ffeb494787fdc77ef4ddbef65716e0ce2702aa932dc0e64133c",
+        "bytes": 6324
+      },
+      {
+        "path": "backend/rpg/models.py",
+        "sha256": "23d6f560370cdb6cc5f14b9b60a37913dedb960884c7708560d35dd6c5163a47",
+        "bytes": 14630
+      },
+      {
+        "path": "backend/rpg/noesis_catalog.py",
+        "sha256": "079d3b0aabfb37d9a0ad081456a89a661e6d98c4aae6d9995d67b114d2279458",
+        "bytes": 158735
+      },
+      {
+        "path": "backend/rpg/noesis_course_agent.py",
+        "sha256": "a404c2d9e7346d8888f32aa05cc2bbfaec7efd1df451e4bd77f8615d052576a6",
+        "bytes": 24416
+      },
+      {
+        "path": "backend/rpg/noesis_course_language.py",
+        "sha256": "f012c3557629b2aac6a9d218b12b0cc70140951c0396b16674bf3c5e5db4e95d",
+        "bytes": 10194
+      },
+      {
+        "path": "backend/rpg/noesis_engine.py",
+        "sha256": "8f020fa34160b13cd21a7b6134118b7829d038f2021b14377547d413fd1a6f64",
+        "bytes": 111524
+      },
+      {
+        "path": "backend/rpg/noesis_i18n.py",
+        "sha256": "7853c8726db2e327d597e67297fa2da5c61307e62993b4253aca68599752f809",
+        "bytes": 144770
+      },
+      {
+        "path": "backend/rpg/noesis_ingest.py",
+        "sha256": "6f2506e3c7ecf260b1e907016eb63ecae985c97a491a23b8028c1912f635cbce",
+        "bytes": 45515
+      },
+      {
+        "path": "backend/rpg/noesis_profiles.py",
+        "sha256": "06b542e69ce8127e63fcf088f22f8519dc31d45767b41a00e69a72b1fef7a8d2",
+        "bytes": 2687
+      },
+      {
+        "path": "backend/rpg/noesis_provider.py",
+        "sha256": "a0882d7e8c52e37ebe055fd4cc140c7589fe6c44cdaaa8fd093097b786f8a034",
+        "bytes": 6767
+      },
+      {
+        "path": "backend/rpg/noesis_routes.py",
+        "sha256": "1975f46361c7a45497fa963451a775b6d68e46afffb7a7e1a9117d319689544d",
+        "bytes": 20128
+      },
+      {
+        "path": "backend/rpg/offline.py",
+        "sha256": "3a4576ddcefceff17bef09a22e3a92ef0c7a3a38d3bb0d969f1e02fdf0c4a50e",
+        "bytes": 16477
+      },
+      {
+        "path": "backend/rpg/physics_drills.py",
+        "sha256": "ee9a7ddea5fd2474a71bad58afad6c2d5129c6f792fdb3f42f4589cfdf913d9d",
+        "bytes": 25865
+      },
+      {
+        "path": "backend/rpg/prompts.py",
+        "sha256": "27a48e4d71b144e711a21c2a3d37c86f91de42de599adae7157e27f0fb72da98",
+        "bytes": 6594
+      },
+      {
+        "path": "backend/rpg/quest_story.py",
+        "sha256": "a06c8d449709a920bf0e98223f683058753700377b27c122f51f2a901fad4913",
+        "bytes": 2333
+      },
+      {
+        "path": "backend/rpg/reports.py",
+        "sha256": "b26353579bc9cb22d2d39be7342754fa908c9f4fc669077812aa9272f9363508",
+        "bytes": 4425
+      },
+      {
+        "path": "backend/rpg/reviewer.py",
+        "sha256": "159a6c4dc16e0c4945d7d46b9327cbc136a9416eea15ea3ba5a0d5bd642a2c20",
+        "bytes": 3123
+      },
+      {
+        "path": "backend/rpg/router.py",
+        "sha256": "366819468e781fffdafacd7d0e4fbe1e0e8446318e67b678143035231f7c3a77",
+        "bytes": 11930
+      },
+      {
+        "path": "backend/rpg/service.py",
+        "sha256": "95cf172ec0d33517fe4381ab991e93e1eed90d0b8460b15be10fe3cc790e3335",
+        "bytes": 2660
+      },
+      {
+        "path": "backend/rpg/session_routes.py",
+        "sha256": "ee545a55e57b85a6499ac44fc833f11021460d47a86132e0c75f731d82887433",
+        "bytes": 1898
+      },
+      {
+        "path": "backend/rpg/sessions.py",
+        "sha256": "ba66fb6a3bbf9407513c71a330d0f94eed52f8b32e7167db97f54b740cef471d",
+        "bytes": 9484
+      },
+      {
+        "path": "backend/rpg/tower.py",
+        "sha256": "bab38e76edfe6f6a17fddb04932aea475f2ee668812eac5fff654b2108ec8484",
+        "bytes": 6092
+      },
+      {
+        "path": "backend/rpg/validation.py",
+        "sha256": "0d040867fcb918ccbc448017e41b9f056015c004235b2bf7f70a7ab378f2e506",
+        "bytes": 13898
+      },
+      {
+        "path": "backend/schema.sql",
+        "sha256": "bf1a8df053409b161b2a2c41ddf6b88e88e52bc6db5fc869eea7c5b3d4b61d8f",
+        "bytes": 7137
+      },
+      {
+        "path": "backend/services.py",
+        "sha256": "64a4c9d6fcfc96ceff9c766c425b0f0ca5050d736b856a72f086ec02b3ad5398",
+        "bytes": 13100
+      },
+      {
+        "path": "backend/sessions.py",
+        "sha256": "67d13e7c2adca6671c9bdc2b90c1508895b59f0a05092f6836c451216d26dad5",
+        "bytes": 13437
+      },
+      {
+        "path": "package-lock.json",
+        "sha256": "2bff8c2d2edec95acf82bdb697cfd2587e99644f4bf99c6ac2b28a4758fc3820",
+        "bytes": 17326
+      },
+      {
+        "path": "package.json",
+        "sha256": "f1a714121247027a9ba7b64a880f43d91652f01c32e4e5a830d157a671319cff",
+        "bytes": 633
+      },
+      {
+        "path": "public/examples/cell-notes-en.txt",
+        "sha256": "2dd52219506a46204eb7e84f7d3102359de52563653f55213084eec45631884e",
+        "bytes": 594
+      },
+      {
+        "path": "public/examples/cell-notes.txt",
+        "sha256": "bdb65300d73a2e3c9eb500d5c6b39ecacb1cf9fc88b06c90a74a31dd4fedb5db",
+        "bytes": 538
+      },
+      {
+        "path": "public/index.html",
+        "sha256": "cfbe89ded7e7fe0b8d25f7db6f7738e051dd80b3ec9029252b4df92ef96c9d94",
+        "bytes": 19254
+      },
+      {
+        "path": "public/js/api.js",
+        "sha256": "aed5b746849233e1e4d99a09a5f248854823a2d74af595e0672e8a4e6be79231",
+        "bytes": 5920
+      },
+      {
+        "path": "public/js/app.js",
+        "sha256": "a8b232fd863d368a531e95f0d3ebbffb013abb01da1826bbd0bffb66938949ad",
+        "bytes": 30724
+      },
+      {
+        "path": "public/js/engine.js",
+        "sha256": "eccfdb8557d8e57cc539b59ce2f83ebb06f39e0298c5d9108b22bd6039e6e98e",
+        "bytes": 8973
+      },
+      {
+        "path": "public/js/locale.js",
+        "sha256": "bbf374c84286c74fc6e871007cf871adff7af13b9a1412903653269675d12b11",
+        "bytes": 1107
+      },
+      {
+        "path": "public/js/material-library.js",
+        "sha256": "3440a94a114ed5beb95862619a79cec57a4286105ed86fa8ebd0218812677a96",
+        "bytes": 709
+      },
+      {
+        "path": "public/js/studio-copy.js",
+        "sha256": "a28730ada4378beb28aadd26784e797f081834f74faa78186abcbe5a322868a5",
+        "bytes": 31105
+      },
+      {
+        "path": "public/js/study.js",
+        "sha256": "ed29479c999b34d2b694088de70a893635fa488da8bed3ae27edb3f400adbb62",
+        "bytes": 6234
+      },
+      {
+        "path": "public/js/utils.js",
+        "sha256": "3b487cd192a298bf14da200c3727cc88a119f6b9a97f621c28a5af932512214b",
+        "bytes": 4962
+      },
+      {
+        "path": "public/js/views.js",
+        "sha256": "5eaf8974d70abb34a3b7147db0f9faa5596cccd34f15869d0bed7ffe26928021",
+        "bytes": 5834
+      },
+      {
+        "path": "public/matching/arena.css",
+        "sha256": "120859febced87f288390085ea03f3b0bb29cd024605cb2a94169c0ef41b7f0f",
+        "bytes": 13909
+      },
+      {
+        "path": "public/matching/court-audio.js",
+        "sha256": "2418df99edfc01f99f0c1fdc0601d1eeeae5022b49a6b2e4ecfa3d5090863241",
+        "bytes": 4136
+      },
+      {
+        "path": "public/matching/court.css",
+        "sha256": "e0104fbd26c07a818429d3458e4658709404ef947d7f9c73cdc729bab1096b1e",
+        "bytes": 2542
+      },
+      {
+        "path": "public/matching/court.js",
+        "sha256": "437afafaf7469cc67358779a71e4d2803abc9643a877902d5c7e2a22017716ea",
+        "bytes": 23386
+      },
+      {
+        "path": "public/matching/fallback.js",
+        "sha256": "8097fa9250692fa6d4b7286de0548a09ec9ee65d9d272af025fd97b1ad485ec1",
+        "bytes": 5041
+      },
+      {
+        "path": "public/matching/gym.js",
+        "sha256": "fb7eea32abe1282cf58c93bf51e382472f19dda6c686a222573a9f4e3078979d",
+        "bytes": 18097
+      },
+      {
+        "path": "public/matching/physics.js",
+        "sha256": "87b80461bea0813dcf6264b6f968dbb6a0de2bdd268956f9ca22c1bc1fcb99b7",
+        "bytes": 5434
+      },
+      {
+        "path": "public/matching/session.js",
+        "sha256": "6ca7f7c12d35584b0b9c21af68e57819db5499963c7bd21a7b215d53f80faf1e",
+        "bytes": 16805
+      },
+      {
+        "path": "public/rpg/battle/art/CC0-1.0.txt",
+        "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328",
+        "bytes": 7169
+      },
+      {
+        "path": "public/rpg/battle/battle.css",
+        "sha256": "2a5a115be0a518c1b4cedf4627e1565e18fd0b10a941bd82887376b4db950d3d",
+        "bytes": 36899
+      },
+      {
+        "path": "public/rpg/battle/battle.js",
+        "sha256": "9cd6c68aab868e2ef1bcfe13c32a4ac7d10e2c96ff0c0bf13800f2b3b5d9048f",
+        "bytes": 20888
+      },
+      {
+        "path": "public/rpg/battle/cargo.js",
+        "sha256": "99a3410989754b7be21ac10300dc2878790fe59a5864ab5d0ca510b95175c18d",
+        "bytes": 7216
+      },
+      {
+        "path": "public/rpg/battle/controller.js",
+        "sha256": "f3d7d3de8e7befe6583e012621aa5ea72069fa333d85f39dd7db1af12798a15a",
+        "bytes": 4711
+      },
+      {
+        "path": "public/rpg/battle/demo.js",
+        "sha256": "47879cbc1750ed2697c3dfea2e504e0201c3c46e28ea0a234d550bc6fef9f794",
+        "bytes": 6750
+      },
+      {
+        "path": "public/rpg/battle/effects/actor-poses.js",
+        "sha256": "9c408ea0f3a8c14e9c60ba274b6821fe2bda05407d679aed5f703201d719d3a0",
+        "bytes": 5833
+      },
+      {
+        "path": "public/rpg/battle/effects/audio.js",
+        "sha256": "ceea6dfa964622c2ea77573a40cdd3807a5661363affb64139563b79f5900069",
+        "bytes": 4123
+      },
+      {
+        "path": "public/rpg/battle/effects/ferry-light.js",
+        "sha256": "7d9be63b8c1ae3374916add0d4ed60119074b5b2d6596a23b6fe9af4d29d4251",
+        "bytes": 2696
+      },
+      {
+        "path": "public/rpg/battle/effects/ferry-palette.js",
+        "sha256": "5823d2054ab3eafccdb83dd068e520fdb1ad722e9aef1c1ed9fb8147feb79353",
+        "bytes": 4729
+      },
+      {
+        "path": "public/rpg/battle/effects/foreground.js",
+        "sha256": "fa3287b9b971d8c2751b0524ed145e60672e53c7fbcc4abf213146c6bdea2d08",
+        "bytes": 3172
+      },
+      {
+        "path": "public/rpg/battle/effects/hero-effects.js",
+        "sha256": "ac89aea65f29c22d3e1715cff816b2241c7e3ceb059fb9fc659b1ff1760dd99b",
+        "bytes": 18396
+      },
+      {
+        "path": "public/rpg/battle/effects/impact-effects.js",
+        "sha256": "f33e9243ae40754d870f7d67449c979cd8917593080d8d35e46548d063d7a003",
+        "bytes": 16462
+      },
+      {
+        "path": "public/rpg/battle/effects/living-ferry.js",
+        "sha256": "23f36590b469e3a00ff887a9bf450003011fc6e0e01e35bd0f92233d711c894b",
+        "bytes": 16064
+      },
+      {
+        "path": "public/rpg/battle/entry.js",
+        "sha256": "de8bedd0ff33ceaeca2bbdac42e4af74e69b6ec48d27540873bc47127dad9203",
+        "bytes": 332
+      },
+      {
+        "path": "public/rpg/battle/field-notes.css",
+        "sha256": "fef33eab4583083acb59be07cd87edc1a3b53d4f0d78196ce7c5e63c94858a45",
+        "bytes": 3639
+      },
+      {
+        "path": "public/rpg/battle/field-notes.js",
+        "sha256": "5b7b69b92a203700c6285b0aad37329b5abf775bfa13a4197c525b3d9461fe60",
+        "bytes": 3779
+      },
+      {
+        "path": "public/rpg/battle/index.html",
+        "sha256": "44d995be940e29e55af7e1c68e2e4d6c42261b3b528b8841a57e91f315c0ea9b",
+        "bytes": 716
+      },
+      {
+        "path": "public/rpg/battle/panels.js",
+        "sha256": "52de23810b8133fb0e3d38706535f3892cfb14b05d4e0afcb7437a9b3a8385c4",
+        "bytes": 22352
+      },
+      {
+        "path": "public/rpg/battle/stage.css",
+        "sha256": "8e0a564f58e8fb07a97070bd8d37d9eee2c4d80e285eac386c47f27aa3e44621",
+        "bytes": 9292
+      },
+      {
+        "path": "public/rpg/battle/stage.js",
+        "sha256": "ce583660f5b0178df10e7f7f03167fd75cd994627c8d379374a6f554986229e9",
+        "bytes": 22965
+      },
+      {
+        "path": "public/rpg/battle/words.js",
+        "sha256": "a0ff6c5f3fdfeee1f86a378f2bf8d08321ec8afc8b0f8ff5ccd72830d557033c",
+        "bytes": 10359
+      },
+      {
+        "path": "public/rpg/coursebook.css",
+        "sha256": "976e03fb059c7beaa1b2758da2e916ffb4d266c8ab4b9e6bec34da48fc2eebd6",
+        "bytes": 2462
+      },
+      {
+        "path": "public/rpg/coursebook.js",
+        "sha256": "a7bc7652f63daf0e6f224beeedf7db3daed670b7159a891546e616bf0c4a645e",
+        "bytes": 4638
+      },
+      {
+        "path": "public/rpg/feedback.js",
+        "sha256": "a1013113b4df4c1faf11da9bce4de97c4d5810233fb6c257434f4a04aa22350c",
+        "bytes": 422
+      },
+      {
+        "path": "public/rpg/index.html",
+        "sha256": "6e9aac247b82b8888c49c85ad8d399254c5cac697e5d7780bd14c867edc4e99c",
+        "bytes": 1700
+      },
+      {
+        "path": "public/rpg/noesis/app.js",
+        "sha256": "1979af9bc7d6f604b92ae9b07402f7c7a110b22fdb2cf630fe5a7424c725db74",
+        "bytes": 104930
+      },
+      {
+        "path": "public/rpg/noesis/course-care.css",
+        "sha256": "576ffe42c672fb35d688a4f70b6dabedc3ea3a71f0e246e81a3c33b51bf3ae3f",
+        "bytes": 1315
+      },
+      {
+        "path": "public/rpg/noesis/course-care.js",
+        "sha256": "bf7f6e22d8359bf1528cc7879cd9fe79de1d980141de525af65050495194c9ee",
+        "bytes": 11926
+      },
+      {
+        "path": "public/rpg/noesis/fonts/game-fonts.css",
+        "sha256": "d129c930eadb355a552f26f4a1a3ac2bc99d20ab5d2daa1d998d76f5e9d122fd",
+        "bytes": 666
+      },
+      {
+        "path": "public/rpg/noesis/index.html",
+        "sha256": "c6df9ead6e0a6f3a12979fe4711248950a03b3628fd2405f069a198280e9f473",
+        "bytes": 12550
+      },
+      {
+        "path": "public/rpg/noesis/models3d.js",
+        "sha256": "ced14910ffecef4a4f4b016d682574fea406f856d3ac4abbac14fc608d5fb4e1",
+        "bytes": 31594
+      },
+      {
+        "path": "public/rpg/noesis/scene3d.js",
+        "sha256": "55c7837ab33c1ca0c9f751a877d52a23a120f83c79be30e98d114910b2869084",
+        "bytes": 30255
+      },
+      {
+        "path": "public/rpg/noesis/shaders.js",
+        "sha256": "6e67dbdbe248d598e4234f9abe4f1d21544161ea282adc5226f84ad0a68d46d4",
+        "bytes": 22300
+      },
+      {
+        "path": "public/rpg/noesis/spine2d.js",
+        "sha256": "5bcc689f747c8925808ee15bd623ec2b964ee11f08216ec14544c8b0bf473acc",
+        "bytes": 18741
+      },
+      {
+        "path": "public/rpg/noesis/styles.css",
+        "sha256": "a00eaa43d987ec8bda56364f3af3ef30abf7cc0f7e07153be4e5533b91c759bc",
+        "bytes": 38808
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/environments/DebugEnvironment.js",
+        "sha256": "d4f6930405d570047a505ba26f720e14d65a37548828368a113b8089bc279175",
+        "bytes": 2723
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/environments/RoomEnvironment.js",
+        "sha256": "24b53e835e0415496787b769a145189e18f3d6d4421f95dfa74176ecd0e89eb7",
+        "bytes": 5081
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/Line2.js",
+        "sha256": "dcaa92e3de9f72b6b407bb3429196c23503fa5a06f80c0b8093c90ec16605ce5",
+        "bytes": 1542
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/LineGeometry.js",
+        "sha256": "3bce816cc3774fca429c257a76e4a63ac36807a012e4e405bff9ac11675d0533",
+        "bytes": 3636
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/LineMaterial.js",
+        "sha256": "79d0babbd4b16cab1062c56df8eab4c31e0a25ad0d1518b2c60413a06d72a840",
+        "bytes": 13925
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/LineSegments2.js",
+        "sha256": "078b0f57d590f1e861098d7ca1a27b382c849de4c367f4197f93b66a4a56faf0",
+        "bytes": 11703
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/LineSegmentsGeometry.js",
+        "sha256": "4c11a4fe9eeb30f4db920c16d623b2826d226d94530be66465e561c3feab02cd",
+        "bytes": 7191
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/Wireframe.js",
+        "sha256": "f3d1845528a73921a17da7967cddc6088e111b17d6cba489c92a1840971e09d0",
+        "bytes": 3089
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/WireframeGeometry2.js",
+        "sha256": "73af0ce62fe94a1bec1c58a6029ef6f0007ac4a23dbf11bc340896cdc58f183e",
+        "bytes": 1130
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/webgpu/Line2.js",
+        "sha256": "f06a74858c6364690037a598e428fd502a6b41d62ac301103475e477e0499985",
+        "bytes": 1258
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/webgpu/LineSegments2.js",
+        "sha256": "686dcad8cbaeeadd0897e70c0aa67416eddff3791575475be2591af178d3d2c7",
+        "bytes": 11244
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/lines/webgpu/Wireframe.js",
+        "sha256": "359fd9ed563f4621583e34b4736625ea306396f5b4a4aa7a0d8dfa5b81c91fa7",
+        "bytes": 2541
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/AfterimagePass.js",
+        "sha256": "13aa2dec44bf55abf1fd6dc50d7bafff3729c37ccebb73c0c7412c5a8c457358",
+        "bytes": 4527
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/BloomPass.js",
+        "sha256": "a9934607a36d1c26de8f30bf9c1b405220922f57ed2b83742f60441c174fd12b",
+        "bytes": 6679
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/BokehPass.js",
+        "sha256": "83f5b2e2d88299de7421a2d45ba2e1161de030e3e3cda952dede955a5df1ea57",
+        "bytes": 5749
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/ClearPass.js",
+        "sha256": "254707d087749411206691eb9b5fa27f4b7224c8c8ffd42ba87bafbe2267ec75",
+        "bytes": 2264
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/CubeTexturePass.js",
+        "sha256": "dc9a1c29017c0676329065bc7a98e202e4bf0249deea50049e890f2742b500f4",
+        "bytes": 3665
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/DotScreenPass.js",
+        "sha256": "03d5fb2115ed1715ac9831c0f8b8f69f795f0c0e982b68e0794ce3a69cff8fcc",
+        "bytes": 3055
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/EffectComposer.js",
+        "sha256": "f7b8492de995d0b424d92ed8d02df05b4a135acecef209aef498893e569c8ee8",
+        "bytes": 8840
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/FXAAPass.js",
+        "sha256": "e86957617e9dd1a259a1dd67327ae31a666db26a3a415aecfd835ba0415afedf",
+        "bytes": 778
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/FilmPass.js",
+        "sha256": "fa27ee6cdc1c434e03c52fbfab9c88843a23818224aaa9668e32f41270477b38",
+        "bytes": 2797
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/GTAOPass.js",
+        "sha256": "06ae7c7183bca0fb4798c490f71d8e37d56f091ffa610fcfbe528361b531a3aa",
+        "bytes": 20617
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/GlitchPass.js",
+        "sha256": "29ee20c3facb6dd11a7b26fe4c1f26e42f6becdaf99cabf8f88fa3251eb01b04",
+        "bytes": 4480
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/HalftonePass.js",
+        "sha256": "52920fb26d25078a5bfcbc9cd9051d7240fe81abdcc23da73fd777d4fd965646",
+        "bytes": 3016
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/LUTPass.js",
+        "sha256": "6d9e03e8d9f481880c1f557fcd0ffb5099a56ac659bd7163168dc0c792c73d34",
+        "bytes": 2368
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/MaskPass.js",
+        "sha256": "69320db4496d38bf39678641faed2380c3b7a5385f890e7ebf7f5931d7c962bb",
+        "bytes": 4889
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/OutlinePass.js",
+        "sha256": "7e9d43360dc393c87139f20432685ff3349e798185502fa96bcc648bc9617c03",
+        "bytes": 23948
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/OutputPass.js",
+        "sha256": "950a64ce9cac3145b0b7cb1d27565b74acc528a1805829da3e6ca253fc713ffa",
+        "bytes": 4168
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/Pass.js",
+        "sha256": "eff21980a81726073dc6bc8fe7682919ca9e07b7ef3494923c3fb7d4ae41ab4b",
+        "bytes": 4409
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/RenderPass.js",
+        "sha256": "281db26081bdf2c766cb278ad1aeb2764e65218ff5d8a441cb93da346f50b423",
+        "bytes": 4295
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/RenderPixelatedPass.js",
+        "sha256": "9e7fb11fa5a274b1c50bb501de8f4a8e657216e723321b7b891d155662e7ab38",
+        "bytes": 8465
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/RenderTransitionPass.js",
+        "sha256": "15f97d4433be71171acadfde4f791432af5cd3f449ebd9fe454e8535e722d8e0",
+        "bytes": 6114
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/SAOPass.js",
+        "sha256": "e31ae477496526d19332cfb610c835edd7aa32fcb60ca989d0713029b39cf7f7",
+        "bytes": 13492
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/SMAAPass.js",
+        "sha256": "608375a1efde93fa96fd20ed35d4a6a9e36925b3f7850a7de027509c24f27863",
+        "bytes": 50609
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/SSAARenderPass.js",
+        "sha256": "4db1b3c036b641a8a3298c41f918e7a73d7dd2c38761534a00d469e8b338babd",
+        "bytes": 8463
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/SSAOPass.js",
+        "sha256": "4135f87fbca619e1d879118560429c1bcde69f10e14f98a6c6ebb70c2facb4c1",
+        "bytes": 13970
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/SSRPass.js",
+        "sha256": "007534a331129866d5629145ed6405f5033cc10c0047fa032ecf146d6c5e8e89",
+        "bytes": 24110
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/SavePass.js",
+        "sha256": "d345cde7d724981f232e86ba4b8f8a25ec360fb76b43910268726e19e5c51249",
+        "bytes": 3110
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/ShaderPass.js",
+        "sha256": "f20b9c20d93fdd4bd708b38732e8acfe3acd4441b3f510f5d47d11e6bfe3c689",
+        "bytes": 3363
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/TAARenderPass.js",
+        "sha256": "bc6691eb770d652c15d34b4fe6f8267bcd02e47cc4e3206e1b7429b5adb1cd6e",
+        "bytes": 6710
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/TexturePass.js",
+        "sha256": "79fb45852c58756aa0d2097bd9e62816c1070b0e862d1ccf11055d139091e1de",
+        "bytes": 3051
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/postprocessing/UnrealBloomPass.js",
+        "sha256": "31cbb1de3ffe581deab4abb61f2291eaafb8fbe53e6f9fe5e215e5985f33fdaa",
+        "bytes": 14880
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/ACESFilmicToneMappingShader.js",
+        "sha256": "f59a22cdabeb84a8c499ac74dd3f97317c6f3707fe4d22d6b4e99ac29fb4ecf5",
+        "bytes": 2243
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/AfterimageShader.js",
+        "sha256": "cfc310c1635331d09cd0c773515526b449c38acfe3c6dd1772147d248758b389",
+        "bytes": 1117
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/BasicShader.js",
+        "sha256": "a10b215d9822231aff3ce37a28fb1e056783cac785ebe34e0c17dd807988fedf",
+        "bytes": 559
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/BleachBypassShader.js",
+        "sha256": "3c86f858d1a7feb56c05b6b6291b8ef0f9b2b87c06cd045b97f92f2b62a4b844",
+        "bytes": 1430
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/BlendShader.js",
+        "sha256": "f4577976548f82c158ace88e569eb4021131c203829efb989dbcad2b3524b20f",
+        "bytes": 976
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/BokehShader.js",
+        "sha256": "c70937f0df00820416c140b04ba369e57969f7f78038e7dcff177ad4d732730d",
+        "bytes": 6091
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/BokehShader2.js",
+        "sha256": "4294120cd85890fbf6745e14f40707cc67aa5dfb71ab6054af441e909c2adee4",
+        "bytes": 10275
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/BrightnessContrastShader.js",
+        "sha256": "4a59bbe599cbadbf5c827714e0a26db508ba3aec72e13c21c546d130f91407c5",
+        "bytes": 1337
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/ColorCorrectionShader.js",
+        "sha256": "4fa38003ad4da7a81e418f94325d81d08b283768fb7f64c0a7d5721a2634e0c3",
+        "bytes": 1083
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/ColorifyShader.js",
+        "sha256": "662aa8c86470ba0f2344442d575fcfeb6ed0a1f6b8af73c5b50bb2445e7865fc",
+        "bytes": 891
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/ConvolutionShader.js",
+        "sha256": "b47b1f025c8d24ea031120c47685863e69d4771ced1b71f216b5645af0f2aaf9",
+        "bytes": 1355
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/CopyShader.js",
+        "sha256": "4f5f4144609b0e4f8e3b5775723e743dbc3b89a7f945321f77801658b5b94baa",
+        "bytes": 781
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/DOFMipMapShader.js",
+        "sha256": "d68acd3efde0b326b1b8940a11112834c965acf52da5061ef83fb990c36c5bf5",
+        "bytes": 1155
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/DepthLimitedBlurShader.js",
+        "sha256": "f55feb684a58e1525f0b334ac25e0c2217d94b09419a5a2923204d55134ce844",
+        "bytes": 4132
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/DigitalGlitch.js",
+        "sha256": "cba9071fec817d30981a182b9c093dc96ca3826b65e73bd1df505ae1643cde32",
+        "bytes": 2629
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/DotScreenShader.js",
+        "sha256": "daf25c2de0ec647aaaa92287d85430b4183d01ddeb54be09cf2d48023eb2ab9a",
+        "bytes": 1459
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/ExposureShader.js",
+        "sha256": "dc0e760f236646e598a164aa484b02ea0714b3be5eed0aa9adafb6e0dfa4bf01",
+        "bytes": 780
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/FXAAShader.js",
+        "sha256": "a499dbfa95868ac68d480c264a44ba01b0e6c1cf41c67b8d8b14f092a9337b4c",
+        "bytes": 7113
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/FilmShader.js",
+        "sha256": "78deffb41fddc7838b2c8188419e4651895264c5d70adc2dbf9abbde547cb135",
+        "bytes": 1205
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/FocusShader.js",
+        "sha256": "5c9808e364a50675f02f63cac696def7a5e7f1732599c72c827a557857d90c4f",
+        "bytes": 2567
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/FreiChenShader.js",
+        "sha256": "e149bd8ee3089911b504f28e3ee7052dfe905c4af37bbe670d2207e51c98039a",
+        "bytes": 3256
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/GTAOShader.js",
+        "sha256": "9ff8f3145f0047c67e3e56209d0bcaa85588743e21131c6ff303327b32cb60bb",
+        "bytes": 12331
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/GammaCorrectionShader.js",
+        "sha256": "4134a86b082577c77b7e1643ebd6a2c1d3541f9badb53aed2de34959e2bd956a",
+        "bytes": 870
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/GodRaysShader.js",
+        "sha256": "35cec9a6005d249b531cec444a636a47538a1702e421cbb3f13fe42b06883b09",
+        "bytes": 7468
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/HalftoneShader.js",
+        "sha256": "a89a1642dd1ae2bed47137529533d7bc39a746512d899254e25e92585240352e",
+        "bytes": 9092
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/HorizontalBlurShader.js",
+        "sha256": "bca441b098fe1dc6f67db6705659ba55c57bc7623f09284729e336cb50e60559",
+        "bytes": 1735
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/HorizontalTiltShiftShader.js",
+        "sha256": "5ba9570ed68ed4d90b25f63739254f480510f1a268461d5cd4696aa7be4eeaa1",
+        "bytes": 1862
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/HueSaturationShader.js",
+        "sha256": "171664a36e6c2b41e85dc28a80ed2bc757b7e2b6fb404308068e6d4df339c211",
+        "bytes": 1752
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/KaleidoShader.js",
+        "sha256": "3b4b00164f7218ab6bf1663e5b9e572ce6cbb000edfaeb8500e22c690276d1e8",
+        "bytes": 1265
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/LuminosityHighPassShader.js",
+        "sha256": "defd5558ebf217de21275573c7e4365cbe62da34e46bd7f86ca2517a909536b6",
+        "bytes": 1359
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/LuminosityShader.js",
+        "sha256": "f75bbcddcc88bd8f50e7e3fc6699dc9af52688b818afd0ad5c2f4c6bec3faee2",
+        "bytes": 822
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/MirrorShader.js",
+        "sha256": "97c8f7f3c71d11718038e4ed4f683bf815aa4f3ae022fa9717bec51fae8830fb",
+        "bytes": 1128
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/NormalMapShader.js",
+        "sha256": "380cd375a13617b3752535d0ab0e1f6c1f9a5438832b1c4e2f314f7db76e914f",
+        "bytes": 1225
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/OutputShader.js",
+        "sha256": "7dca689f87a98cfafc24221cc854fd68821ff04fbcfacd0e4e4a8867b8515350",
+        "bytes": 1979
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/PoissonDenoiseShader.js",
+        "sha256": "c5c739fbe7778e7de596e996e0a5c3ff1442c3827d57f218c4c76351ea279f49",
+        "bytes": 7180
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/RGBShiftShader.js",
+        "sha256": "e361b038aea62b615f3a9584f55c060012a3b949f926192d4e0893543332121c",
+        "bytes": 1349
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SAOShader.js",
+        "sha256": "4a47c196747f532c35b5f5737aa54dfabe938ddc19315f5f108e1f1da8a5baff",
+        "bytes": 5263
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SMAAShader.js",
+        "sha256": "61f2affa117ae5d72e108035138cc5fd9d57f0e21f668bee81c6ecc64b0feb19",
+        "bytes": 15491
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SSAOShader.js",
+        "sha256": "53e4e543d79e3e322d30e22163acd919ecfc3f459b147263d675f1237cdced7e",
+        "bytes": 7147
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SSRShader.js",
+        "sha256": "916b35215a9204e4eb8268e0d6b9a1308d72eb2c4e097be88dff61005d4dba92",
+        "bytes": 10251
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SepiaShader.js",
+        "sha256": "13fa2bb5183493b55c415f777a7221357346639880c769267b7c9c9995643628",
+        "bytes": 1161
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SobelOperatorShader.js",
+        "sha256": "80d574916f3e31568f3b3a15aeb49272385a9232f84f747d8f153d1301aabe85",
+        "bytes": 2644
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/SubsurfaceScatteringShader.js",
+        "sha256": "904dd3dac42b6140a75a0981f63679389136b6dac5d585074c2e8f2589fea365",
+        "bytes": 3365
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/TechnicolorShader.js",
+        "sha256": "19cb55d0b221fdc095233e230a957fe05721cc6182ffe0dd3b1ca1ffcaa260f2",
+        "bytes": 1094
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/ToonShader.js",
+        "sha256": "7136608f0634956bd918f46981f25485755cdba38cd7bb2d491287eac8676079",
+        "bytes": 7496
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/TriangleBlurShader.js",
+        "sha256": "3c87aca054f1d79a9fc3e6fa413b06213577638cf61bb9dfcd69f312b57af353",
+        "bytes": 1546
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/UnpackDepthRGBAShader.js",
+        "sha256": "528461b3433fd3cfd7c3c304fc6c1e0419c19ea33d481cd178f9f7cd0178e93a",
+        "bytes": 1079
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/VelocityShader.js",
+        "sha256": "5960f43dfc3d1cabb6effefe58da5bbbce55d7f78c3da235fc7a1bd8f3a2742c",
+        "bytes": 3310
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/VerticalBlurShader.js",
+        "sha256": "8f0921d93db8ec35337552e7b1d399904100c65e90e3581ab5c62b84923bb335",
+        "bytes": 1705
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/VerticalTiltShiftShader.js",
+        "sha256": "58330c106b4e03cbbb351385180e342e7fcf8e1250cf0123f8ba2b3dbb3a4745",
+        "bytes": 1849
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/VignetteShader.js",
+        "sha256": "108720e62da9eaa40ccbbb3c244011dc77d6346728b1f92d99e45e8e2b21f27f",
+        "bytes": 1110
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/VolumeShader.js",
+        "sha256": "001f6c4b5ed5cbb59d8af8717557d52aa5f5c84b1d903683377997425554d172",
+        "bytes": 10248
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/shaders/WaterRefractionShader.js",
+        "sha256": "2cf5b5826d9752ffeb544678a9aa1d04118c535de4c87102ac880589a369adf7",
+        "bytes": 2152
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/BufferGeometryUtils.js",
+        "sha256": "3c791672cadb6796d633adc62445a10357da3ad2f816abda928dafd29817b514",
+        "bytes": 36974
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/CameraUtils.js",
+        "sha256": "8ac7bb045983b50698a76f5f5f66a92d7ea1c20dec4db060dd604e948de31917",
+        "bytes": 3286
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/GeometryCompressionUtils.js",
+        "sha256": "93efb22e611b94dce5fcc2aa99aeb1673045e42743513261f64ae60b7ce7a915",
+        "bytes": 13557
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/GeometryUtils.js",
+        "sha256": "bdece871a09c47676f83af6bf554838486b0330e9791bf7deb2c8d29902b8553",
+        "bytes": 5819
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/LDrawUtils.js",
+        "sha256": "da2704ea727804e90b055a8c84c998e08b098fb298b113cc1fde2cf38ba87fa9",
+        "bytes": 6265
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/SceneOptimizer.js",
+        "sha256": "2052dcdf6d20039663fc44248cbeba50d0f3c7d1fa79332e609365ec8bada812",
+        "bytes": 10711
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/SceneUtils.js",
+        "sha256": "ac1a8b425b258d40835ecfcdb1470552eef9356fd364b2d5dbce507154e577d1",
+        "bytes": 8997
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/ShadowMapViewer.js",
+        "sha256": "d82c15036076006855d70d8c4b2529bf1ae9d9ceca29b9d415f4f44ff07df74b",
+        "bytes": 6155
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/ShadowMapViewerGPU.js",
+        "sha256": "3797cabc08c2838da9016e0b7501620ea2c2bc1f73467eceed95a969cd8719de",
+        "bytes": 6207
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/SkeletonUtils.js",
+        "sha256": "a64e78273ee3abb45ed618b72c504acf424e15e4d77e7b5a07b2469486306f80",
+        "bytes": 11552
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/SortUtils.js",
+        "sha256": "2f3baaf7bc311739f85a484ee3cbb7c721afa1db449c32c9271b097e8271baf5",
+        "bytes": 3529
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/UVsDebug.js",
+        "sha256": "96413c49fb280bb466d4f386a87a56f4e6d11a87a5fca15aa6ed14d48501df9a",
+        "bytes": 3600
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/WebGLTextureUtils.js",
+        "sha256": "4c1778d652881472e69124a241787df3ad7a496771e5d26c78463834e8e4a856",
+        "bytes": 3183
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/WebGPUTextureUtils.js",
+        "sha256": "2d4963a64311525f7922e8d9cc2efb850047599a61db33cf347525f8a0781ffe",
+        "bytes": 2347
+      },
+      {
+        "path": "public/rpg/noesis/vendor/addons/utils/WorkerPool.js",
+        "sha256": "989ce70b268e2848626f48a43b9934d4f764aa92cb2d64bc4f6ce8c602449f3b",
+        "bytes": 3277
+      },
+      {
+        "path": "public/rpg/noesis/vendor/three.core.min.js",
+        "sha256": "4183cee05f0aa093682fdf551363a16bb20bd92b68e14f7576905f45c461ba82",
+        "bytes": 381130
+      },
+      {
+        "path": "public/rpg/noesis/vendor/three.module.min.js",
+        "sha256": "852c06b9fe936cf8ebc2870c86370d1015c310b04de98cdfc07f4efaf6afd2af",
+        "bytes": 338914
+      },
+      {
+        "path": "public/rpg/noesis/vfx2d.js",
+        "sha256": "10587771ea5d24c258796f1b9f016543899bd721dd7a64b11797ecda8358d765",
+        "bytes": 16469
+      },
+      {
+        "path": "public/rpg/tower/panel.js",
+        "sha256": "3d0751c7ef402fc2080e0ed340aa9e3c74e2427e081f085c0e43cb785d4d91c8",
+        "bytes": 2677
+      },
+      {
+        "path": "public/rpg/tower/party.js",
+        "sha256": "b1ffada515bf81f60612a62d54926feaf1492577746bab5ccdb3f9a9fb1374c9",
+        "bytes": 3772
+      },
+      {
+        "path": "public/rpg/tower/tower.css",
+        "sha256": "5a7fe497114629157cd594cadd4c55cf3281dac52e582f8479b0e6e38bf01bcd",
+        "bytes": 5662
+      },
+      {
+        "path": "public/rpg/tower/tower.js",
+        "sha256": "9c343d0c797fbdaeb814b0d4d5629286910283e32402a632134f8c9517ef65ea",
+        "bytes": 5541
+      },
+      {
+        "path": "public/rpg/world/atlas.js",
+        "sha256": "723debcf0a8b14c51dbe84840514377e64af6712db13237f7404c0999b9c528f",
+        "bytes": 26508
+      },
+      {
+        "path": "public/rpg/world/chapter-map.js",
+        "sha256": "67a98d8970efc9720c1dac7cc6f51c64935ddc53db18cf94e92736a926e7ae81",
+        "bytes": 6357
+      },
+      {
+        "path": "public/rpg/world/chapter-plans.js",
+        "sha256": "d00f8a697db72ec1e9c199dd2c1634f24251bf211ac413ef50db47114e94ce46",
+        "bytes": 10541
+      },
+      {
+        "path": "public/rpg/world/combat-viewport.css",
+        "sha256": "397cb0691a857a1ec6356a1f16a42357f524dc573c0e0c285f40a90b949b02e7",
+        "bytes": 21514
+      },
+      {
+        "path": "public/rpg/world/district-art.js",
+        "sha256": "52674e6a7d700fa7942e2913e407ae392ab606c49a6fc5029b144464e2f5a961",
+        "bytes": 10899
+      },
+      {
+        "path": "public/rpg/world/district-tools.js",
+        "sha256": "976c43085045fb447f16391494326151f0d1d4cfeabb00da0fe3949d74a9a7b2",
+        "bytes": 8455
+      },
+      {
+        "path": "public/rpg/world/exam-recovery.js",
+        "sha256": "65b06d7c677586ecbff4ea182f69c10530ce30ca37bc4c738ce44fce9678e6a1",
+        "bytes": 382
+      },
+      {
+        "path": "public/rpg/world/fieldbook.js",
+        "sha256": "44c0b502582816b1c0a44624ba139badc2f9e6d2f433f8e9e3f886ca894e943c",
+        "bytes": 5895
+      },
+      {
+        "path": "public/rpg/world/fullscreen.js",
+        "sha256": "6bad50d155c780862bcf4f6f28a3b5d86172f0a15ae89ecb9e9377c505f821e9",
+        "bytes": 3431
+      },
+      {
+        "path": "public/rpg/world/interface.js",
+        "sha256": "9f42ed5bf93627d8ccfadb83e31eded224db9041317f9148a2f136a4085dced2",
+        "bytes": 30857
+      },
+      {
+        "path": "public/rpg/world/music.js",
+        "sha256": "de76ef56539652671d65998197f8a4811325da87a7bd1464ea6a8445a977fd1e",
+        "bytes": 4068
+      },
+      {
+        "path": "public/rpg/world/notice.js",
+        "sha256": "2543c995caa1631dd4bc7aa54c79e947dc53af0c86097215f76314d8be1196f1",
+        "bytes": 865
+      },
+      {
+        "path": "public/rpg/world/overland-art.js",
+        "sha256": "39ead6998a216d44257ced2157673717087dba9acff78c71a5057695d85f554d",
+        "bytes": 28396
+      },
+      {
+        "path": "public/rpg/world/overland-districts.js",
+        "sha256": "8b03cb061373d35ae08886a1965b58e90dd4a866cddc5ec3c90299913ef0c9ec",
+        "bytes": 8361
+      },
+      {
+        "path": "public/rpg/world/overland-grid.js",
+        "sha256": "598e1e47d002c84717cd5790889ee887584b3c9521b5c26860b8fa9ce2973aa2",
+        "bytes": 1707
+      },
+      {
+        "path": "public/rpg/world/overland-map.js",
+        "sha256": "94ab2f18d942c608e739e648590b56827e2090a57c05053ea88051edbdc3f2ed",
+        "bytes": 13806
+      },
+      {
+        "path": "public/rpg/world/overland.css",
+        "sha256": "b600d070a3f2bf2a234860bb2ee6e79ebcac12c42eee49ff611c187b2d0f8608",
+        "bytes": 11591
+      },
+      {
+        "path": "public/rpg/world/overland.js",
+        "sha256": "06f7a634a500ae482b350777796376faa06b0b652a2f4cdd0deeb1b0a4627b96",
+        "bytes": 15239
+      },
+      {
+        "path": "public/rpg/world/pack-content.js",
+        "sha256": "d915cba55af4e3c29fd58cc4aef01d326bbc0313bcb36655ba1c25c80e27b0d8",
+        "bytes": 11320
+      },
+      {
+        "path": "public/rpg/world/pack.css",
+        "sha256": "f27dceb2db465ec77038e91aa2145d012a3673944cae2d983b2198319d95f06f",
+        "bytes": 12493
+      },
+      {
+        "path": "public/rpg/world/pack.js",
+        "sha256": "9d2b147e8b3beef81e6e28628b60741a15876cb8951a163e7af66d9d341b0a66",
+        "bytes": 9073
+      },
+      {
+        "path": "public/rpg/world/provision.js",
+        "sha256": "1f2e70a0766aa227ab8141cca7ba90d550564abf6e7625c96a0aa97f7c3d72ce",
+        "bytes": 5000
+      },
+      {
+        "path": "public/rpg/world/saga/chapters.js",
+        "sha256": "c7b9028f46bf1f03f0d7f5c553e40b93b1dd383605d47abae2ff75816147cd89",
+        "bytes": 38380
+      },
+      {
+        "path": "public/rpg/world/saga/story.js",
+        "sha256": "c953ea6d23f439200de148557898a5e082829751b1f2016b72e51225b8efb7e1",
+        "bytes": 13949
+      },
+      {
+        "path": "public/rpg/world/station-tools.js",
+        "sha256": "c13e0a79bb3e8196f7a5d62f6b8f947da930e58389a4337bab8a5dc00abe1ad3",
+        "bytes": 3941
+      },
+      {
+        "path": "public/rpg/world/theater.css",
+        "sha256": "bacb1f35f84475d8a460858309def4271bc98d5dbcff4005aabc8f9793c916bb",
+        "bytes": 9285
+      },
+      {
+        "path": "public/rpg/world/wayfinder.css",
+        "sha256": "6e7b0cfe1555f3eff061cfbfd1c0235c68bc178f473cb7fb8a73efb796bc232c",
+        "bytes": 2431
+      },
+      {
+        "path": "public/rpg/world/wayfinder.js",
+        "sha256": "c4d109630e36c5415b0f92ad3181001c5c72024667bf6ff05cb1e27b8ee77dd7",
+        "bytes": 2802
+      },
+      {
+        "path": "public/rpg/world/weather.js",
+        "sha256": "8c0ce7efdc5463068b8491b458b512c5a5b2eefe4fe0e493535359e586421e94",
+        "bytes": 4648
+      },
+      {
+        "path": "public/rpg/world/world.css",
+        "sha256": "9bd300b2358080b2a5fc005f1a6057f9a5d8e7f658d3da39417c1c42c1fbafaa",
+        "bytes": 17387
+      },
+      {
+        "path": "public/rpg/world/world.js",
+        "sha256": "09b50a6fc06c4e47ecdc8293751590a69635ade71b32f8a130aa43d0a09d0886",
+        "bytes": 26725
+      },
+      {
+        "path": "public/study/katex/katex.min.css",
+        "sha256": "a1cbba0e44cc4a3cd95c459d5ec3b033654dc361af7c8a5fe7a241bdad26aaaa",
+        "bytes": 22660
+      },
+      {
+        "path": "public/study/study.css",
+        "sha256": "515db4e6f8dff6ec8852ec23f0487b64bad59d7a4651e38b0591e6e7dcbabf4f",
+        "bytes": 1968
+      },
+      {
+        "path": "public/styles.css",
+        "sha256": "9bdadad0f8f84991104445fc6fd75aa3b1b67654f9d723646088e840e1e99cef",
+        "bytes": 30646
+      },
+      {
+        "path": "requirements.txt",
+        "sha256": "2722cc1c9b51e5b09af2a19a8094eb87aac026f678b65b2836c316de1f3e900a",
+        "bytes": 309
+      },
+      {
+        "path": "scripts/check.js",
+        "sha256": "1d1f1f78431d9100bc4cc9b967b1d01ac784acd6b3a16e8ae6a5d70f96208f73",
+        "bytes": 1732
+      },
+      {
+        "path": "scripts/check_battle_balance.py",
+        "sha256": "889d605729486560c0eb7e1454ea6f5289b6ca53c996118498fc1a849ba6f2ad",
+        "bytes": 4096
+      },
+      {
+        "path": "scripts/check_expedition_balance.py",
+        "sha256": "1a4ad48958b0b8c4d4b94bcce4a8ddea9ac0616c01f27b47fc438bb590bacb9b",
+        "bytes": 12078
+      },
+      {
+        "path": "scripts/court_readiness_evidence.py",
+        "sha256": "29ca718945e76d2928204970eda5d0fed1cd08affb17a978010c3ee06a245a1b",
+        "bytes": 9656
+      },
+      {
+        "path": "scripts/export_rpg_schemas.py",
+        "sha256": "bc1a2da509744eb06c9ceb2e055634a6cc159a11fbb800547dbb11cad2ef604f",
+        "bytes": 2179
+      },
+      {
+        "path": "scripts/install_question_translation.py",
+        "sha256": "d6f1d5004f10884ce333131aca6bc7b78d7c5482f39b1a21a0970bca3104a3dc",
+        "bytes": 2670
+      },
+      {
+        "path": "scripts/prepare_expedition.py",
+        "sha256": "6dd6fc8e53e21a6ebdbf3bca3fb30a0664b61205a4cb467030e077101a00246b",
+        "bytes": 4035
+      },
+      {
+        "path": "scripts/verify_noesis_readiness.py",
+        "sha256": "b65151f3082092eb124e71140353fa1e4b19ef09a2c4887423b65ca2c15d6f93",
+        "bytes": 23127
+      }
+    ],
+    "code_files_sha256": "33bbed2fcdcb379d00bb09bd669db8ad53f5ae81ad1977532e735b200300f28b"
+  },
+  "inputs": {
+    "files": [
+      {
+        "filename": "bounded-containers.zh.md",
+        "sha256": "c0c1ea9207ecee9d255419dfdaee88605df6f56e07db3c8e33747989e27feea8",
+        "bytes": 903
+      },
+      {
+        "filename": "queue-state.png",
+        "sha256": "8075015bcb42216a185eebf2efb2a10ed3065f4d7f245aa37657cd64a60f079c",
+        "bytes": 26216
+      }
+    ],
+    "parser_units": 2,
+    "chapter_windows": 1,
+    "contains_text": true,
+    "contains_image": true
+  },
+  "environment": {
+    "explicit_file_loaded": true,
+    "source": ".env",
+    "existing_environment_takes_precedence": true
+  },
+  "live_limits": {
+    "cases": 2,
+    "requests_per_case": 12,
+    "total_requests": 24,
+    "poll_timeout_seconds_per_case": 1200
+  },
+  "case_design": [
+    {
+      "case_id": "preview_zh",
+      "faction_id": "lumina",
+      "lang": "zh"
+    },
+    {
+      "case_id": "review_zh",
+      "faction_id": "arbiter",
+      "lang": "zh"
+    }
+  ],
+  "human_review_status": "pending",
+  "human_participants": 0,
+  "limitations": [
+    "Two self-authored cases do not measure general accuracy or learning gains.",
+    "Model review is fallible; manual question/source review remains required.",
+    "Identical input bytes isolate the goal setting but stochastic generation remains a confound."
+  ],
+  "cases": [
+    {
+      "case_id": "preview_zh",
+      "faction_id": "lumina",
+      "lang": "zh",
+      "status": "completed",
+      "job_id": "ing-d90287b9d3ac",
+      "elapsed_seconds": 56.042,
+      "usage": {
+        "requests": 8,
+        "request_limit": 12,
+        "per_chapter_limit": 24,
+        "chapters": {
+          "1": 8
+        },
+        "prompt_tokens": 10420,
+        "completion_tokens": 11057,
+        "responses_with_usage": 8
+      },
+      "human_review_status": "pending",
+      "synthetic_round_status": "passed",
+      "campaign_id": "nm-2164a48fdac7",
+      "generation_mode": "model",
+      "review_status": "passed",
+      "source_count": 2,
+      "image_tool_completed": true,
+      "accepted_image_references": 2
+    },
+    {
+      "case_id": "review_zh",
+      "faction_id": "arbiter",
+      "lang": "zh",
+      "status": "failed",
+      "job_id": "ing-ab392bc51c88",
+      "elapsed_seconds": 8.014,
+      "usage": {
+        "requests": 4,
+        "request_limit": 12,
+        "per_chapter_limit": 24,
+        "chapters": {
+          "1": 4
+        },
+        "prompt_tokens": 4138,
+        "completion_tokens": 970,
+        "responses_with_usage": 4
+      },
+      "human_review_status": "pending",
+      "synthetic_round_status": "not_run"
+    }
+  ],
+  "offline_noesis": {
+    "case_id": "offline_noesis",
+    "faction_id": "lumina",
+    "lang": "zh",
+    "status": "completed",
+    "job_id": "ing-3b430c064ac0",
+    "elapsed_seconds": 2.011,
+    "usage": {
+      "requests": 0,
+      "request_limit": 12,
+      "per_chapter_limit": 24,
+      "chapters": {},
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "responses_with_usage": 0
+    },
+    "human_review_status": "pending",
+    "synthetic_round_status": "passed",
+    "campaign_id": "nm-0e59ac756878",
+    "generation_mode": "offline",
+    "review_status": "rule_checked",
+    "source_count": 1,
+    "image_tool_completed": false,
+    "accepted_image_references": 0,
+    "evidence_type": "local_rule_integration",
+    "uses_profile_specific_model": false,
+    "annotation": "Local glossary rules only; no model, image understanding or profile-specific authoring."
+  },
+  "capabilities": {
+    "mode": "live",
+    "available": true,
+    "external_models": true,
+    "provider": "deepseek",
+    "provider_host": "api.deepseek.com",
+    "text_model": "deepseek-flash",
+    "vision_model": "deepseek-flash"
+  },
+  "finished_at": "2026-12-08T09:19:15.129935+00:00",
+  "model_requests": 12
+}

@@ -1,16 +1,17 @@
 """Bound the time D waits for A/B, even if a provider's SDK stalls."""
 
 from concurrent.futures import Future
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from re import fullmatch
-from threading import Thread
+from threading import Thread, Event
 from time import perf_counter
 from typing import Literal
 
 from pydantic import Field
 
 from .models import StrictModel
+from . import activity
 
 
 class ToolCall(StrictModel):
@@ -30,7 +31,10 @@ def trace_tool(name: str):
     started = perf_counter()
     outcome = "failed"
     try:
-        yield
+        parent = activity.current()
+        duplicate = parent and parent.record["tool"] == name and parent.record["kind"] == "tool"
+        with nullcontext(parent) if duplicate else activity.Span(name) as span:
+            yield span
         outcome = "ok"
     finally:
         entries = _trace.get()
@@ -39,17 +43,23 @@ def trace_tool(name: str):
                             "duration_ms": round(1000 * (perf_counter() - started), 3)})
 
 
-def call_service(app, method_name, *args, tool_trace=None):
+def call_service(app, method_name, *args, tool_trace=None, activity_sink=None, activity_stage=None):
     slots = app.state.service_slots
     if not slots.acquire(blocking=False):
         raise RuntimeError("All provider slots are busy.")
     future = Future()
     entries = []
+    closed = Event()
+
+    def sink(record):
+        if not closed.is_set() and activity_sink:
+            activity_sink(record)
 
     def invoke():
         token = _trace.set(entries)
         try:
-            result = getattr(app.state.services, method_name)(*args)
+            with activity.context(sink, mode=getattr(app.state, "mode", "offline"), stage=activity_stage):
+                result = getattr(app.state.services, method_name)(*args)
         except Exception as exc:
             future.set_exception(exc)
         else:
@@ -69,5 +79,6 @@ def call_service(app, method_name, *args, tool_trace=None):
     try:
         return future.result(timeout=app.state.service_timeout)
     finally:
+        closed.set()
         if tool_trace is not None:
             tool_trace.extend(entries[:])

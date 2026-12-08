@@ -15,6 +15,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from ..models import KnowledgeItem
+from ..activity import public_events
 from ..question_language import LanguageError, accepts, localized_items
 from .noesis_catalog import (
     ALLIES,
@@ -32,6 +33,7 @@ from .noesis_i18n import (
     localize_faction,
     normalize_lang,
 )
+from .noesis_profiles import authoring_profile
 
 
 class NoesisError(Exception):
@@ -115,6 +117,112 @@ def _public_question(q: dict[str, Any], *, node: dict[str, Any] | None = None) -
     if node is not None:
         out.update(node_id=node["id"], chapter_id=node["chapter_id"], topic=node["topic"], archetype=node["archetype"])
     return out
+
+
+def _public_text(value: Any, limit: int = 1000) -> str:
+    return value[:limit] if isinstance(value, str) else ""
+
+
+def _public_code(value: Any, default: str) -> str:
+    return value if isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,47}", value) else default
+
+
+_OMISSION_CODES = {
+    "text_budget", "image_budget", "image_limit", "page_limit", "unreadable_image", "offline_image_not_analyzed",
+    "insufficient_reviewed_nodes", "insufficient_local_source_pairs", "chapter_processing_failed",
+    "invalid_image_observations", "invalid_chapter_structure", "invalid_repair_scope",
+    "invalid_source_reference", "invalid_lesson_fields", "duplicate_topic", "insufficient_valid_questions",
+    "incomplete_review", "question_review_failed", "source_audit_failed", "some_questions_rejected", "profile_mismatch",
+    "review_not_completed", "missing_tool_call", "invalid_tool_call", "invalid_tool_arguments",
+    "tool_step_limit", "request_budget_exhausted", "invalid_model_json", "model_output_truncated",
+    "invalid_model_response", "model_request_rejected", "model_unavailable", "unavailable",
+}
+
+
+def _public_reason_codes(value: Any) -> list[str]:
+    if not isinstance(value, str):
+        return ["unavailable"]
+    return list(dict.fromkeys(code if code in _OMISSION_CODES else "unavailable"
+                              for code in (part.strip() for part in value.split(",")[:8]))) or ["unavailable"]
+
+
+def _public_sources(value: Any, *, references: bool = False) -> list[dict[str, Any]]:
+    """Keep source locators/quotes, never raw documents, pixels or answer keys."""
+    fields = {"source_id", "quote", "kind"} if references else {
+        "source_id", "label", "filename", "page", "kind", "sha256",
+    }
+    result = []
+    for row in value if isinstance(value, list) else []:
+        if not isinstance(row, dict) or not isinstance(row.get("source_id"), str):
+            continue
+        item = {}
+        for field in fields:
+            value = row.get(field)
+            if field == "page":
+                if type(value) is int and value >= 1:
+                    item[field] = value
+            elif isinstance(value, str):
+                if field == "kind" and value not in {"text", "image"}:
+                    continue
+                item[field] = value[:2000 if field == "quote" else 400]
+        result.append(item)
+    return result
+
+
+def _public_course_metadata(state: dict[str, Any]) -> dict[str, Any]:
+    profile = state.get("authoring_profile")
+    profile_id = profile.get("id") if isinstance(profile, dict) else None
+    profile_faction = {"preview": "lumina", "study": "axiom", "review": "arbiter"}.get(profile_id)
+    # Profile text is owned by the host; an authored payload cannot smuggle extra fields.
+    public_profile = authoring_profile(profile_faction) if profile_faction else None
+    traces = []
+    for row in state.get("tool_calls", []) if isinstance(state.get("tool_calls"), list) else []:
+        if not isinstance(row, dict) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", str(row.get("name", ""))):
+            continue
+        trace = {"name": row["name"], "origin": _public_code(row.get("origin"), "host"),
+                 "status": _public_code(row.get("status"), "failed")}
+        duration = row.get("duration_ms")
+        if type(duration) in {int, float} and math.isfinite(duration) and duration >= 0:
+            trace["duration_ms"] = duration
+        for field in ("chapter", "repair_round"):
+            if type(row.get(field)) is int and row[field] >= 0:
+                trace[field] = row[field]
+        traces.append(trace)
+    omissions = []
+    for row in state.get("omissions", []) if isinstance(state.get("omissions"), list) else []:
+        if not isinstance(row, dict):
+            continue
+        reasons = _public_reason_codes(row.get("reason"))
+        item = {"scope": _public_code(row.get("scope"), "source"),
+                "label": _public_text(row.get("label"), 400),
+                "reason": reasons[0], "reason_codes": reasons}
+        if isinstance(row.get("source_id"), str):
+            item["source_id"] = row["source_id"][:400]
+        omissions.append(item)
+    raw_summary = state.get("review_summary")
+    summary = {}
+    if isinstance(raw_summary, dict):
+        for field in ("nodes_reviewed", "questions_reviewed", "nodes_accepted", "questions_accepted",
+                      "nodes_rejected", "questions_rejected", "repair_rounds"):
+            if type(raw_summary.get(field)) is int and raw_summary[field] >= 0:
+                summary[field] = raw_summary[field]
+        if "status" in raw_summary:
+            summary["status"] = _public_code(raw_summary["status"], "legacy_unreviewed")
+        codes = raw_summary.get("issue_codes")
+        if isinstance(codes, list):
+            summary["issue_codes"] = [_public_code(code, "unknown_issue") for code in codes[:100]]
+    warnings = state.get("warnings")
+    return {
+        "generation_mode": _public_code(state.get("generation_mode"), "legacy"),
+        "review_status": _public_code(state.get("review_status"), "legacy_unreviewed"),
+        "authoring_profile": public_profile,
+        "warnings": [_public_text(item) for item in warnings if isinstance(item, str)] if isinstance(warnings, list) else [],
+        "omissions": omissions,
+        "tool_calls": traces,
+        "activity_events": public_events(state.get("activity_events", [])),
+        "source_manifest": _public_sources(state.get("source_manifest")),
+        "review_summary": summary,
+    }
 
 
 # =============================================================================
@@ -626,14 +734,16 @@ def build_campaign_from_materials(
 # CAMPAIGN INITIALIZATION & ANTI-COLLAPSE STATS
 # =============================================================================
 
-def _make_rift_entry(chapter_id: str, node: dict[str, Any], question: dict[str, Any]) -> dict[str, Any]:
+def _make_rift_entry(chapter_id: str, node: dict[str, Any], question: dict[str, Any],
+                     *, origin: str = "incorrect") -> dict[str, Any]:
     return {
         "id": f"rift-{node['id']}-{question['id']}",
         "node_id": node["id"],
         "chapter_id": chapter_id,
         "question_id": question["id"],
         "topic": node["topic"],
-        "missed_at": _now_iso(),
+        "origin": origin,
+        "missed_at": _now_iso() if origin == "incorrect" else None,
     }
 
 
@@ -642,6 +752,7 @@ def _record_weakness_rift(state: dict[str, Any], chapter_id: str, node: dict[str
     rifts = state["weakness_rifts"]
     for existing in rifts:
         if existing["node_id"] == node["id"] and existing["question_id"] == question["id"]:
+            existing["origin"] = "incorrect"
             existing["missed_at"] = _now_iso()
             return False
     rifts.append(_make_rift_entry(chapter_id, node, question))
@@ -709,13 +820,20 @@ def create_campaign(
             chapter_status[resolved_chapters[1]["id"]] = "active"
         for nd in first_ch["nodes"][:2]:
             if nd["questions"]:
-                weakness_rifts.append(_make_rift_entry(first_ch["id"], nd, nd["questions"][0]))
+                weakness_rifts.append(_make_rift_entry(first_ch["id"], nd, nd["questions"][0], origin="starter"))
                 highlighted_nodes.append(nd["id"])
 
     return {
         "faction_id": faction_id,
         "course_title": resolved_title,
         "course_source": course_source,
+        "generation_mode": "built_in" if course_source == "builtin" else "offline",
+        "review_status": "original" if course_source == "builtin" else "legacy_unreviewed",
+        "authoring_profile": None,
+        "warnings": [],
+        "omissions": [],
+        "tool_calls": [],
+        "source_manifest": [],
         "content_lang": lang,
         "lang": lang,
         "material_ids": list(material_ids or []),
@@ -863,6 +981,72 @@ def _ensure_node_unlocked(state: dict[str, Any], chapter: dict[str, Any], node: 
         raise NoesisError(409, _t(_eff_lang(state), f"节点「{node['name']}」尚未解锁，请先研读或通关前置节点。", f"Study or clear the prerequisites to unlock {node['name']}."))
 
 
+def _rift_origin(rift: dict[str, Any]) -> str:
+    origin = rift.get("origin")
+    return origin if origin in {"starter", "incorrect", "legacy"} else "legacy"
+
+
+def next_recommendation(state: dict[str, Any]) -> dict[str, Any] | None:
+    """Explain one available next step from recorded errors and the current study goal."""
+    lang = _eff_lang(state)
+    ranked_rifts = sorted(state["weakness_rifts"], key=lambda r: {
+        "incorrect": 0, "legacy": 1, "starter": 2,
+    }[_rift_origin(r)])
+    for rift in ranked_rifts:
+        try:
+            chapter, node = _find_chapter_and_node(state, rift["chapter_id"], rift["node_id"])
+            question = _find_question(node, rift["question_id"], lang)
+        except NoesisError:
+            continue
+        origin = _rift_origin(rift)
+        reasons = {
+            "incorrect": _t(lang, "这道题有实际答错记录，先结合课程笔记复习。", "You answered this question incorrectly. Review its course notes first."),
+            "starter": _t(lang, "这是复习学派的起始练习，用于检查本次准备情况。", "This is starter revision practice. Use it to check your preparation."),
+            "legacy": _t(lang, "这是历史复习项，旧存档未记录加入原因。", "This is a saved review item. The older save did not record why it was added."),
+        }
+        return {"action": "review", "chapter_id": chapter["id"], "node_id": node["id"],
+                "question_id": question["id"], "rift_id": rift["id"], "origin": origin,
+                "reason": reasons[origin]}
+
+    candidates = [(ch, node) for ch in state["chapters"] for node in ch["nodes"]
+                  if _is_node_unlocked(state, ch, node) and node.get("questions")]
+    if not candidates:
+        return None
+    progress = state["node_progress"]
+    faction_id = state["faction_id"]
+    if faction_id == "lumina":
+        candidates.sort(key=lambda pair: (bool(progress[pair[1]["id"]]["comprehended"]),
+                                           pair[1]["role"] != "beacon", progress[pair[1]["id"]]["attempts"]))
+        ch, node = candidates[0]
+        action = "train" if progress[node["id"]]["comprehended"] else "read"
+        reason = (_t(lang, "先阅读尚未浏览的基础笔记，再用一道题检查理解。", "Read the foundation notes you have not viewed, then check your understanding with a question.")
+                  if action == "read" else _t(lang, "该节点已开放练习，现在用一道题检查理解。", "This node is ready for practice. Try a question to check your understanding."))
+    elif faction_id == "axiom":
+        candidates.sort(key=lambda pair: (progress[pair[1]["id"]]["mastery"] >= 2,
+                                           not is_formula_or_mechanism(pair[1]["archetype"]),
+                                           progress[pair[1]["id"]]["attempts"]))
+        ch, node = candidates[0]
+        action = "train"
+        reason = _t(lang, "按精学目标练习方法或机制，并对照笔记检查推理步骤。", "Practise the method or mechanism and check your reasoning against the notes.")
+    else:
+        candidates.sort(key=lambda pair: progress[pair[1]["id"]]["attempts"])
+        ch, node = candidates[0]
+        action = "train"
+        reason = _t(lang, "当前没有待处理的复习项，优先检查尝试较少的知识点。", "There are no pending review items. Check a topic with fewer recorded attempts.")
+    return {"action": action, "chapter_id": ch["id"], "node_id": node["id"],
+            "question_id": None if action == "read" else node["questions"][0]["id"],
+            "rift_id": None, "origin": "goal", "reason": reason}
+
+
+def learning_statistics(state: dict[str, Any]) -> dict[str, Any]:
+    """Recorded answer attempts are separate from purchased or gifted game levels."""
+    log = state.get("stats_log") or {}
+    total = max(0, int(log.get("total_answers", 0)))
+    correct = max(0, min(total, int(log.get("correct_answers", 0))))
+    return {"total_answers": total, "correct_answers": correct, "incorrect_answers": total - correct,
+            "attempt_accuracy_pct": round(100 * correct / total, 1) if total else None}
+
+
 # =============================================================================
 # DYNAMIC FACTION QUEST GENERATOR
 # =============================================================================
@@ -922,22 +1106,25 @@ def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
         ]
 
     if faction_id == "axiom":
+        training_target = min(3, len(progress))
+        has_mine = any(node["role"] == "mine" for chapter in state["chapters"] for node in chapter["nodes"])
         return [
             {
                 "id": "q-axiom-mastery",
                 "tag": _t(lang, "体系精研", "Training"),
-                "title": _t(lang, "推演精炼至 Lv.2", "Train three nodes to Level 2"),
-                "desc": _t(lang, "通过演武训练将至少 3 个核心知识点提升至 Lv.2，叠加矩阵攻击力。", "Train at three nodes until each reaches Level 2."),
-                "current": min(trained_lv2, 3),
-                "target": 3,
-                "completed": trained_lv2 >= 3,
+                "title": _t(lang, "推演精炼至 Lv.2", f"Train {training_target} nodes to Level 2"),
+                "desc": _t(lang, f"通过演武训练将 {training_target} 个核心知识点提升至 Lv.2，推进节点等级。", f"Train at {training_target} nodes until each reaches Level 2."),
+                "current": min(trained_lv2, training_target),
+                "target": training_target,
+                "completed": trained_lv2 >= training_target,
                 "reward": _t(lang, "ATK 成长 +1", "Attack growth +1"),
             },
             {
                 "id": "q-axiom-ally",
                 "tag": _t(lang, "阵列扩编", "Recruitment"),
-                "title": _t(lang, "开采矿场并招募战术盟友", "Recruit a squadmate"),
-                "desc": _t(lang, "在算力矿场采集资源，通过 2 题招募试炼将至少 1 位盟友编入小队。", "Collect credits at a mine and answer both trial questions to recruit an ally."),
+                "title": _t(lang, "开采矿场并招募战术盟友" if has_mine else "答题积累算力并招募盟友", "Recruit a squadmate"),
+                "desc": (_t(lang, "在算力矿场采集资源，通过 2 题招募试炼将至少 1 位盟友编入小队。", "Collect credits at a mine and answer both trial questions to recruit an ally.")
+                         if has_mine else _t(lang, "答对训练题积累算力，通过 2 题招募试炼将至少 1 位盟友编入小队。", "Earn credits by answering training questions and pass both trial questions to recruit an ally.")),
                 "current": min(len(state["unlocked_allies"]), 1),
                 "target": 1,
                 "completed": len(state["unlocked_allies"]) >= 1,
@@ -961,8 +1148,8 @@ def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "q-arbiter-rifts",
             "tag": _t(lang, "斩魔冲刺", "Rift Hunt"),
-            "title": _t(lang, "净化全部薄弱心魔裂隙", "Close every weakness rift"),
-            "desc": _t(lang, "清除错题心魔可获双倍声望（逆熵审理），彻底堵住考前失分点。", "Revisit missed questions in the rifts. Each cleared rift earns double reputation."),
+            "title": _t(lang, "完成全部复习裂隙", "Complete every review rift"),
+            "desc": _t(lang, "复习列表区分起始练习与实际错题，每次完成可获双倍声望。", "The review list distinguishes starter practice from recorded errors. Each cleared rift earns double reputation."),
             "current": rifts_cleared,
             "target": min(rift_target, rifts_cleared + max(0, rifts_count)),
             "completed": rifts_count == 0 and rifts_cleared >= 2,
@@ -972,7 +1159,7 @@ def compute_quests(state: dict[str, Any]) -> list[dict[str, Any]]:
             "id": "q-arbiter-lv3",
             "tag": _t(lang, "考场满级", "Mastery"),
             "title": _t(lang, "将核心考点推至 Lv.3 满级", "Master two nodes"),
-            "desc": _t(lang, "将至少 2 个高价值节点精修至 Lv.3 封顶，冲击考前满分掌控率。", "Train at least two nodes to Level 3."),
+            "desc": _t(lang, "将至少 2 个节点提升至游戏内 Lv.3 上限，继续用实际答题记录检查练习表现。", "Train at least two nodes to game Level 3 and use your recorded answers to check practice performance."),
             "current": min(trained_lv3, 2),
             "target": 2,
             "completed": trained_lv3 >= 2,
@@ -1200,6 +1387,7 @@ def clear_rift(
         state["node_progress"][nd["id"]]["attempts"] += 1
         state["stats_log"]["total_answers"] += 1
         if choice_index != q["correct"]:
+            _record_weakness_rift(state, ch["id"], nd, q)
             return {
                 "cleared": False,
                 "correct": False,
@@ -1335,7 +1523,7 @@ def switch_faction(state: dict[str, Any], faction_id: str) -> dict[str, Any]:
             ch0 = state["chapters"][0]
             for nd in ch0["nodes"][:2]:
                 if nd["questions"]:
-                    _record_weakness_rift(state, ch0["id"], nd, nd["questions"][0])
+                    state["weakness_rifts"].append(_make_rift_entry(ch0["id"], nd, nd["questions"][0], origin="starter"))
     elif faction_id == "lumina":
         ch0 = state["chapters"][0]
         state["highlighted_nodes"] = [nd["id"] for nd in ch0["nodes"] if nd["role"] == "beacon"]
@@ -2082,6 +2270,7 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
                 "rift_ids": node_rifts,
                 "recommended": nd["id"] in highlighted and not p["comprehended"],
                 "manual": deepcopy(nd["manual"]),
+                "source_refs": _public_sources(nd.get("source_refs"), references=True),
                 "question_count": len(nd["questions"]),
                 "questions": [_public_question(q, node=nd) for q in nd["questions"]],
             })
@@ -2123,9 +2312,11 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
             "chapter_id": r["chapter_id"],
             "question_id": r["question_id"],
             "topic": r["topic"],
-            "missed_at": r["missed_at"],
+            "origin": _rift_origin(r),
+            "missed_at": r.get("missed_at") if _rift_origin(r) == "incorrect" else None,
             "question": q_pub,
         })
+    rifts_view.sort(key=lambda item: {"incorrect": 0, "legacy": 1, "starter": 2}[item["origin"]])
 
     # Available allies roster view (hiding correct indices in trial questions)
     roster_view: list[dict[str, Any]] = []
@@ -2191,4 +2382,7 @@ def build_campaign_view(campaign_id: str, state: dict[str, Any]) -> dict[str, An
         "last_answer": last_answer,
         "last_battle_summary": deepcopy(state.get("last_battle_summary")),
         "stats_log": deepcopy(state["stats_log"]),
+        "learning_statistics": learning_statistics(state),
+        "next_recommendation": next_recommendation(state),
+        **_public_course_metadata(state),
     }

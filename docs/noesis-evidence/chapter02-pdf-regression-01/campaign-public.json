@@ -1,0 +1,1524 @@
+{
+  "campaign_id": "nm-0aa407b474fc",
+  "lang": "en",
+  "content_lang": "en",
+  "faction_id": "lumina",
+  "faction": {
+    "id": "lumina",
+    "name": "Lumina Vanguard",
+    "en_name": "LUMINA VANGUARD",
+    "mode_label": "Preview // Zero-Prerequisite Primer",
+    "tagline": "Build clear mental models first, then enter tactical combat",
+    "commander": "Linsi",
+    "portrait": "./assets/cmd-lumina.png",
+    "theme": "#38bdf8",
+    "core_shape": "prism",
+    "passive_name": "Foresight Shield",
+    "passive_desc": "Foresight Shield (+3 Shield on your first battle at any unmastered node)",
+    "ultimate_name": "Omni-Insight",
+    "ultimate_en": "OMNI-INSIGHT",
+    "ultimate_desc": "Omni-Insight (2 EN: on correct answer, heal 3 HP, deal +2 DMG, reveal intuition & eliminate 1 wrong option)",
+    "base_hp": 14,
+    "base_atk": 2,
+    "starting_credits": 100
+  },
+  "course_title": "Chapter 02 PDF regression",
+  "course_source": "uploaded",
+  "material_ids": [],
+  "credits": 100,
+  "reputation": 0,
+  "stats": {
+    "atk": 2,
+    "max_hp": 14,
+    "base_atk": 2,
+    "base_hp": 14,
+    "mastery_atk_bonus": 0,
+    "ally_bonus_atk": 0,
+    "ally_bonus_hp": 0,
+    "mastered_nodes": 0,
+    "full_mastery_nodes": 0,
+    "comprehended_nodes": 0,
+    "total_nodes": 4,
+    "captured_chapters": 0,
+    "total_chapters": 1,
+    "overall_mastery_pct": 0.0,
+    "accuracy_pct": 100.0
+  },
+  "unlocked_allies": [],
+  "equipped_ally": null,
+  "equipped_ally_info": null,
+  "allies": [
+    {
+      "id": "sora",
+      "name": "Sora",
+      "portrait": "./assets/ally-sora.png",
+      "role": "Bio-Quantum & Cross-Disciplinary Analyst",
+      "cost": 80,
+      "talent_name": "Cross-Domain Triage",
+      "talent_en": "CROSS-DOMAIN TRIAGE",
+      "assist_desc": "On a correct answer, restore 4 HP and immediately purify 1 Weakness Rift",
+      "bonus_atk": 0,
+      "bonus_hp": 2,
+      "faction_origin": "neutral",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-sora-1",
+          "difficulty": "easy",
+          "prompt": "In cross-disciplinary LLM-assisted research, why must verifiable source citations be preserved alongside generated answers?",
+          "options": [
+            "To shorten output length and save GPU memory",
+            "To verify factual claims against primary sources and prevent fluent hallucinations",
+            "To replace all wet-lab and empirical experiments",
+            "To force model outputs into raw binary encoding"
+          ],
+          "hint": "Think about the biggest scientific risk when an LLM writes fluent, confident prose."
+        },
+        {
+          "id": "trial-sora-2",
+          "difficulty": "medium",
+          "prompt": "Compared with using dense vector search or keyword search alone, what is the core advantage of Hybrid Search?",
+          "options": [
+            "It keeps only the single most frequent word in a document",
+            "It combines semantic paraphrase recall with exact matching on technical terms, IDs, and symbols",
+            "It eliminates the need to chunk long documents",
+            "It directly increases the physical clock speed of the GPU"
+          ],
+          "hint": "Semantic similarity and exact lexical matching have complementary strengths."
+        }
+      ]
+    },
+    {
+      "id": "orion",
+      "name": "Orion",
+      "portrait": "./assets/ally-orion.png",
+      "role": "Frontline Heavy Tactical Architect",
+      "cost": 100,
+      "talent_name": "Aegis Phalanx",
+      "talent_en": "AEGIS PHALANX",
+      "assist_desc": "On a correct answer, gain 5 Logic Shield and counter for 2 piercing DMG",
+      "bonus_atk": 1,
+      "bonus_hp": 2,
+      "faction_origin": "neutral",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-orion-1",
+          "difficulty": "easy",
+          "prompt": "In deep neural architectures, what core bottleneck does a residual connection \\(y = F(x) + x\\) solve?",
+          "options": [
+            "It prevents vanishing gradients and optimization degradation so very deep networks train stably",
+            "It crops every input image down to a 1x1 pixel",
+            "It removes all nonlinearity from activation functions",
+            "It eliminates backpropagation during training"
+          ],
+          "hint": "Consider what happens to gradients multiplied across dozens of layers without an identity highway."
+        },
+        {
+          "id": "trial-orion-2",
+          "difficulty": "medium",
+          "prompt": "During autoregressive Transformer decoding, what is the primary benefit of deploying a KV Cache?",
+          "options": [
+            "It doubles the size of the pretraining dataset",
+            "It caches past tokens' Keys and Values so each new token avoids recomputing prefix representations",
+            "It reduces GPU memory consumption to zero",
+            "It allows the decoder to peek at future ground-truth tokens"
+          ],
+          "hint": "When generating token t, have the K and V vectors for tokens 1..t-1 already been computed?"
+        }
+      ]
+    },
+    {
+      "id": "vera",
+      "name": "Vera",
+      "portrait": "./assets/ally-vera.png",
+      "role": "Neutral Special-Ops Inquisitor Blade",
+      "cost": 110,
+      "talent_name": "Scarlet Flash",
+      "talent_en": "SCARLET FLASH",
+      "assist_desc": "On a correct answer, deal +3 piercing DMG and immediately refund 1 Energy",
+      "bonus_atk": 1,
+      "bonus_hp": 1,
+      "faction_origin": "neutral",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-vera-1",
+          "difficulty": "medium",
+          "prompt": "During Transformer Decoder training, what is the essential role of Causal Masking?",
+          "options": [
+            "To block each position from attending to future tokens, keeping parallel training consistent with autoregressive inference",
+            "To cut input sequence length in half",
+            "To remove all LayerNorm operations",
+            "To force every attention head to share identical weights"
+          ],
+          "hint": "When predicting word t+1, may the model peek at words t+1..L in the ground-truth target?"
+        },
+        {
+          "id": "trial-vera-2",
+          "difficulty": "medium",
+          "prompt": "In an industrial RAG pipeline, what is the primary value of adding a Cross-Encoder Reranking stage?",
+          "options": [
+            "It performs deep token-level cross-attention over top-K retrieved candidates and the query, sharply boosting top-context precision",
+            "It replaces the tokenizer to process raw audio waveforms directly",
+            "It runs the entire million-document corpus through the LLM on every query",
+            "It compresses every embedding down to a single 1D scalar"
+          ],
+          "hint": "Bi-encoder vector search is fast but shallow; Cross-Encoder is slower but deeply interactive."
+        }
+      ]
+    },
+    {
+      "id": "cmd_lumina",
+      "name": "Linsi",
+      "portrait": "./assets/cmd-lumina.png",
+      "role": "Lumina Vanguard Guest Commander",
+      "cost": 140,
+      "talent_name": "Aurora Veil",
+      "talent_en": "AURORA VEIL",
+      "assist_desc": "On a correct answer, heal 3 HP, gain 3 Shield, and reveal intuition on the next turn",
+      "bonus_atk": 0,
+      "bonus_hp": 2,
+      "faction_origin": "lumina",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": true,
+      "recruitable": false,
+      "trial_questions": [
+        {
+          "id": "trial-lumina-1",
+          "difficulty": "easy",
+          "prompt": "When previewing LLM fundamentals, which statement best describes the relationship between a Token and a natural-language word?",
+          "options": [
+            "One token always equals exactly one complete English word",
+            "A token is the minimal unit produced by a tokenizer—it may be a whole word, subword root, punctuation mark, or character",
+            "Tokens can represent numbers only",
+            "Tokens exist only in computer vision tasks"
+          ],
+          "hint": "Think about how BPE splits rare or compound words into smaller pieces."
+        },
+        {
+          "id": "trial-lumina-2",
+          "difficulty": "medium",
+          "prompt": "Why must a Transformer inject Positional Encoding into token embeddings?",
+          "options": [
+            "Because pure self-attention is permutation-invariant and cannot distinguish word order without position signals",
+            "To inject random Gaussian noise into the weights",
+            "To cut vocabulary size in half",
+            "Because GPUs cannot read matrix row indices in parallel"
+          ],
+          "hint": "Without position cues, how would self-attention tell 'dog bites man' apart from 'man bites dog'?"
+        }
+      ]
+    },
+    {
+      "id": "cmd_axiom",
+      "name": "Lucian",
+      "portrait": "./assets/cmd-axiom.png",
+      "role": "Axiom Array Guest Chief Architect",
+      "cost": 140,
+      "talent_name": "Matrix Breaker",
+      "talent_en": "MATRIX BREAKER",
+      "assist_desc": "On a correct answer, shatter 4 enemy Shield and deal 3 precision DMG",
+      "bonus_atk": 1,
+      "bonus_hp": 1,
+      "faction_origin": "axiom",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-axiom-1",
+          "difficulty": "medium",
+          "prompt": "What is the mathematical reason for dividing by \\(\\sqrt{d_k}\\) in Scaled Dot-Product Attention?",
+          "options": [
+            "To force every output vector to have unit norm 1",
+            "To prevent dot-product variance from growing with \\(d_k\\), keeping softmax out of flat-gradient saturation",
+            "To turn matrix multiplication into elementwise addition",
+            "To force all attention weights to be strictly equal"
+          ],
+          "hint": "What is the variance of the dot product of two independent d-dimensional unit-variance vectors?"
+        },
+        {
+          "id": "trial-axiom-2",
+          "difficulty": "medium",
+          "prompt": "When CLIP trains on a batch of \\(N\\) paired image-text samples, how many positive pairs exist in the \\(N \\times N\\) similarity matrix?",
+          "options": [
+            "Only 1 pair",
+            "\\(N\\) matched pairs along the main diagonal, with the remaining \\(N^2 - N\\) off-diagonal entries serving as negatives",
+            "All \\(N^2\\) entries are positive pairs",
+            "2 randomly sampled pairs"
+          ],
+          "hint": "Picture the N-by-N grid aligning image i with caption j."
+        }
+      ]
+    },
+    {
+      "id": "cmd_arbiter",
+      "name": "Karn",
+      "portrait": "./assets/cmd-arbiter.png",
+      "role": "Aegis Arbiter Guest Marshal",
+      "cost": 140,
+      "talent_name": "Crimson Verdict",
+      "talent_en": "CRIMSON VERDICT",
+      "assist_desc": "On a correct answer, deal +4 piercing DMG and grant +1 Combo",
+      "bonus_atk": 1,
+      "bonus_hp": 1,
+      "faction_origin": "arbiter",
+      "unlocked": false,
+      "equipped": false,
+      "is_active_commander": false,
+      "recruitable": true,
+      "trial_questions": [
+        {
+          "id": "trial-arbiter-1",
+          "difficulty": "hard",
+          "prompt": "Which statement most accurately distinguishes when to use RAG versus Fine-tuning?",
+          "options": [
+            "RAG excels at injecting dynamic, citeable external facts; fine-tuning excels at adapting style, output format, and domain reasoning habits",
+            "Fine-tuning synchronizes second-by-second stock prices in real time whereas RAG cannot",
+            "RAG permanently overwrites every neural weight inside the LLM",
+            "Fine-tuning requires zero training examples"
+          ],
+          "hint": "Contrast an updatable external knowledge index against internal parameter behavior."
+        },
+        {
+          "id": "trial-arbiter-2",
+          "difficulty": "hard",
+          "prompt": "Which diagnosis regarding visual hallucinations in multimodal LLMs (such as LLaVA) is accurate?",
+          "options": [
+            "Downsampling every image to 32x32 completely eliminates hallucinations",
+            "They often stem from strong language priors overriding visual evidence or fine details lost during visual token compression",
+            "Hallucinations occur only in text-only models, never in vision-language models",
+            "Raising sampling temperature guarantees 100% hallucination-free answers"
+          ],
+          "hint": "What happens when statistical text habits outweigh blurry or compressed visual tokens?"
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "id": "up-ch-1",
+      "index": 1,
+      "code": "SECTOR 01",
+      "name": "Vertical Motion Under Constant Acceleration",
+      "subtitle": "A ball thrown straight up: acceleration, timing, height, and graphs",
+      "discipline": "Physics",
+      "boss_id": "cipher",
+      "boss": {
+        "id": "cipher",
+        "name": "Cipher Warden CIPHER-01",
+        "title": "Representation & Neural Bastion Warden",
+        "portrait": "./assets/boss-cipher.png",
+        "theme": "#38bdf8",
+        "quote": "Until you master input spaces and gradient flow, none shall pass this sector."
+      },
+      "boss_hp": 10,
+      "pos3d": [
+        -4.69,
+        0.35,
+        -3.81
+      ],
+      "prereq_chapters": [],
+      "status": "active",
+      "captured": false,
+      "invasion_active": false,
+      "mastered_count": 0,
+      "node_count": 4,
+      "progress_pct": 0.0,
+      "nodes": [
+        {
+          "id": "up-ch-1-n1",
+          "code": "C1-01",
+          "chapter_id": "up-ch-1",
+          "name": "Acceleration at the Highest Point",
+          "topic": "Constant acceleration throughout the flight",
+          "archetype": "Concept & Distinction",
+          "role": "beacon",
+          "prereq": [],
+          "pos2d": [
+            -0.78,
+            -0.52
+          ],
+          "unlocked": true,
+          "comprehended": false,
+          "cleared": false,
+          "mastery": 0,
+          "has_rift": false,
+          "rift_ids": [],
+          "recommended": true,
+          "manual": {
+            "intuition": "A ball leaves the pitcher's hand and travels up, stops for an instant at the top, then falls back down. The speed changes, yet the rate at which velocity changes stays the same the whole time the ball is in the air.",
+            "core": "Once the ball leaves the pitcher and before it returns to his hand, its acceleration is always constant. With +y chosen vertically up, a = -g = -9.8 m/s2. This value holds at every instant of the flight, including the highest point.",
+            "example": "At the highest point the velocity is 0, and the acceleration there is still a = -9.8 m/s2, pointing downward.",
+            "pitfall": "A common mistake is to set the acceleration to zero at the highest point because the velocity is zero there. Velocity and acceleration are separate quantities; the velocity is zero at the top while the acceleration keeps the value -9.8 m/s2.",
+            "source": "Chapter 02.pdf, p. 15"
+          },
+          "source_refs": [
+            {
+              "kind": "text",
+              "quote": "a) What is the acceleration at the highest\npoint?\nSOLUTION: Once the ball leaves the pitcher\nand before it returns to his hand, its\nacceleration is always constant.\nAs +y is vertically up\na = -g = -9.8 m/s2",
+              "source_id": "src-f1e0cbd280ac5c0685532b37"
+            }
+          ],
+          "question_count": 2,
+          "questions": [
+            {
+              "id": "up-ch-1-n1-q1",
+              "difficulty": "easy",
+              "prompt": "A ball is thrown straight up and +y is chosen vertically up. What is the ball's acceleration at the highest point of its flight, before it returns to the pitcher's hand?",
+              "options": [
+                "a = 0 m/s2",
+                "a = -9.8 m/s2",
+                "a = -12 m/s2",
+                "a = +9.8 m/s2"
+              ],
+              "hint": "The source states the acceleration stays constant for the whole flight, and the sign convention is +y up.",
+              "node_id": "up-ch-1-n1",
+              "chapter_id": "up-ch-1",
+              "topic": "Constant acceleration throughout the flight",
+              "archetype": "Concept & Distinction"
+            },
+            {
+              "id": "up-ch-1-n1-q2",
+              "difficulty": "medium",
+              "prompt": "During the interval 0 < t < 1.2 s the ball moves upward with positive velocity while a = -g. Which statement describes the ball's speed in this interval?",
+              "options": [
+                "The speed stays constant because the acceleration is constant.",
+                "The speed is zero because the ball has not yet reached the top.",
+                "The speed increases because the acceleration is constant.",
+                "The speed decreases because velocity and acceleration point in opposite directions."
+              ],
+              "hint": "Compare the direction of the velocity with the direction of the acceleration.",
+              "node_id": "up-ch-1-n1",
+              "chapter_id": "up-ch-1",
+              "topic": "Constant acceleration throughout the flight",
+              "archetype": "Concept & Distinction"
+            }
+          ]
+        },
+        {
+          "id": "up-ch-1-n2",
+          "code": "C1-02",
+          "chapter_id": "up-ch-1",
+          "name": "Rise Time from Velocity Change",
+          "topic": "Time to reach maximum height",
+          "archetype": "Concept & Distinction",
+          "role": "mine",
+          "prereq": [
+            "up-ch-1-n1"
+          ],
+          "pos2d": [
+            0.47,
+            -0.52
+          ],
+          "unlocked": false,
+          "comprehended": false,
+          "cleared": false,
+          "mastery": 0,
+          "has_rift": false,
+          "rift_ids": [],
+          "recommended": false,
+          "manual": {
+            "intuition": "The ball starts fast and slows steadily. The time to reach the top is the time needed for the upward velocity to shrink from its starting value to zero.",
+            "core": "At the maximum height the velocity v is 0. The initial velocity v0 points up and is taken as positive. Using t = (v - v0)/a with a = -9.8 m/s2 gives t = (0 - 12 m/s)/(-9.8 m/s2) = 1.2 s.",
+            "example": "With v0 = 12 m/s and a = -9.8 m/s2, the rise time is 1.2 s.",
+            "pitfall": "A common mistake is to drop the sign of the acceleration when dividing. The acceleration is negative under the +y-up convention, and the subtraction (0 - 12 m/s) is also negative, so the quotient is a positive time.",
+            "source": "Chapter 02.pdf, p. 16"
+          },
+          "source_refs": [
+            {
+              "kind": "text",
+              "quote": "b) How long does it take to reach\nthe maximum height?\nSOLUTION:\n• The velocity v at the maximum \nheight is 0.\n• Initial velocity v0 pointing up, +ve\nt =\nv\nv\n0\n-\n=\n=  1.2 s\n2s\n/\nm\n8.9\ns\n/\nm\n12\n0\n-\na",
+              "source_id": "src-96f2fd891ae6dcd06ecc6269"
+            }
+          ],
+          "question_count": 2,
+          "questions": [
+            {
+              "id": "up-ch-1-n2-q1",
+              "difficulty": "easy",
+              "prompt": "A ball is thrown straight up with v0 = 12 m/s, and +y is vertically up with a = -9.8 m/s2. Using t = (v - v0)/a with v = 0 at the maximum height, what is the time to reach the maximum height?",
+              "options": [
+                "7.3 s",
+                "0.53 s",
+                "2.4 s",
+                "1.2 s"
+              ],
+              "hint": "Substitute v = 0, v0 = 12 m/s, and a = -9.8 m/s2 into the formula.",
+              "node_id": "up-ch-1-n2",
+              "chapter_id": "up-ch-1",
+              "topic": "Time to reach maximum height",
+              "archetype": "Concept & Distinction"
+            },
+            {
+              "id": "up-ch-1-n2-q2",
+              "difficulty": "medium",
+              "prompt": "At the maximum height of the ball's flight, which pair of values is correct under the +y-up convention?",
+              "options": [
+                "v = 0 and a = 0",
+                "v = 0 and a = -9.8 m/s2",
+                "v = 12 m/s and a = -9.8 m/s2",
+                "v = -12 m/s and a = -9.8 m/s2"
+              ],
+              "hint": "The source states the velocity at maximum height and the constant acceleration separately.",
+              "node_id": "up-ch-1-n2",
+              "chapter_id": "up-ch-1",
+              "topic": "Time to reach maximum height",
+              "archetype": "Concept & Distinction"
+            }
+          ]
+        },
+        {
+          "id": "up-ch-1-n3",
+          "code": "C1-03",
+          "chapter_id": "up-ch-1",
+          "name": "Height from Velocity and Acceleration",
+          "topic": "Maximum height above the release point",
+          "archetype": "Concept & Distinction",
+          "role": "mine",
+          "prereq": [
+            "up-ch-1-n1"
+          ],
+          "pos2d": [
+            0.0,
+            0.52
+          ],
+          "unlocked": false,
+          "comprehended": false,
+          "cleared": false,
+          "mastery": 0,
+          "has_rift": false,
+          "rift_ids": [],
+          "recommended": false,
+          "manual": {
+            "intuition": "The height gained depends on how fast the ball starts and how strongly gravity slows it. Setting the release point at zero makes the displacement equal to the height above release.",
+            "core": "Take the release point as y0 = 0, so y - y0 = y, and take v = 0 at the maximum height. Then y = (v2 - v02)/(2a) = (0 - (12 m/s)2)/(2(-9.8 m/s2)) = 7.3 m. The same result follows from y = v0t + 1/2 at2 = 12 m/s x 1.2 s + 1/2 x (-9.8 m/s2) x (1.2 s)2 = 7.3 m.",
+            "example": "For v0 = 12 m/s and a = -9.8 m/s2, the maximum height above the release point is 7.3 m.",
+            "pitfall": "A common mistake is to forget the factor of 2 in the denominator of (v2 - v02)/(2a). Leaving it out doubles the computed height.",
+            "source": "Chapter 02.pdf, p. 17"
+          },
+          "source_refs": [
+            {
+              "kind": "text",
+              "quote": "c) What is the ball's maximum height above \nits release point?\nSOLUTION:\n• Take the ball’s release point to be y0 = 0\n• y - y0 = y and v = 0 (at the maximum height)\nm\n3.7\n)\ns/\nm\n8.9\n(\n2\n)s/\nm\n12\n(\n0\na\n2\nv\nv\ny\n2\n2\n2\n0\n2\n=\n-\n-\n=\n-\n=\nor\ny = v0t + ½at2\n= 12 m/s x 1.2 s + ½ x (-9.8 m/s2) x (1.2 s)2\n= 7.3 m",
+              "source_id": "src-55e40c6635a8e1398f0cf9d5"
+            }
+          ],
+          "question_count": 2,
+          "questions": [
+            {
+              "id": "up-ch-1-n3-q1",
+              "difficulty": "easy",
+              "prompt": "A ball is released at y0 = 0 with v0 = 12 m/s upward and a = -9.8 m/s2. Using y = (v2 - v02)/(2a) with v = 0 at the maximum height, what is the maximum height above the release point?",
+              "options": [
+                "14.6 m",
+                "3.7 m",
+                "7.3 m",
+                "1.2 m"
+              ],
+              "hint": "Square the initial velocity, then divide by twice the acceleration.",
+              "node_id": "up-ch-1-n3",
+              "chapter_id": "up-ch-1",
+              "topic": "Maximum height above the release point",
+              "archetype": "Concept & Distinction"
+            },
+            {
+              "id": "up-ch-1-n3-q2",
+              "difficulty": "medium",
+              "prompt": "Using y = v0t + 1/2 at2 with v0 = 12 m/s, t = 1.2 s, and a = -9.8 m/s2, what height results?",
+              "options": [
+                "0 m",
+                "14.4 m",
+                "3.7 m",
+                "7.3 m"
+              ],
+              "hint": "Compute the two terms separately and add them, keeping the negative sign on the second term.",
+              "node_id": "up-ch-1-n3",
+              "chapter_id": "up-ch-1",
+              "topic": "Maximum height above the release point",
+              "archetype": "Concept & Distinction"
+            }
+          ]
+        },
+        {
+          "id": "up-ch-1-n4",
+          "code": "C1-04",
+          "chapter_id": "up-ch-1",
+          "name": "Passing a Point Twice",
+          "topic": "Two crossings of a given height and the motion graph",
+          "archetype": "Concept & Distinction",
+          "role": "fortress",
+          "prereq": [
+            "up-ch-1-n2",
+            "up-ch-1-n3"
+          ],
+          "pos2d": [
+            0.84,
+            0.0
+          ],
+          "unlocked": false,
+          "comprehended": false,
+          "cleared": false,
+          "mastery": 0,
+          "has_rift": false,
+          "rift_ids": [],
+          "recommended": false,
+          "manual": {
+            "intuition": "A point below the peak is visited on the way up and again on the way down. The velocity graph is a straight line that crosses zero at the peak, and the area under it gives the change in position.",
+            "core": "For a point 5.0 m above release, y = v0t + 1/2 at2 gives 5.0 m = 12 m/s x t + 1/2 x (-9.8 m/s2) x t2, a quadratic with roots t = 0.53 s and t = 1.9 s. The source describes the motion as: at t = 0, y0 = 0 and v0 = 12 m/s; for 0 < t < 1.2 s, positive velocity with a = -g, decelerating; at t = 1.2 s, v = 0 at y = 7.3 m; for 1.2 s < t < 2.4 s, negative velocity with a = -g, accelerating; at t = 2.4 s, y = 0 with v = -12 m/s. The area in the v vs. t curve is the change in position, and the area in the a vs. t curve is the change in velocity.",
+            "example": "The ball passes 5.0 m above release at t = 0.53 s on the way up and at t = 1.9 s on the way down.",
+            "pitfall": "A common mistake is to report only one time for a height below the peak. The ball passes such a point twice, once rising and once falling, so the quadratic has two positive roots.",
+            "source": "Chapter 02.pdf, p. 18; Chapter 02.pdf, p. 19; Chapter 02.pdf, p. 20"
+          },
+          "source_refs": [
+            {
+              "kind": "text",
+              "quote": "d) How long does the ball take to reach \na point 5.0 m above its release point?\nSOLUTION: The ball passes the point\ntwice, once on the way up and once \non the way down\ny = v0t + ½at2\n5.0 m = 12 m/s x t + ½ x (-9.8 m/s2)x t2\nt = 0.53 s or 1.9 s\n𝑥= −𝑏±\n𝑏! −4𝑎𝑐\n2𝑎",
+              "source_id": "src-b3aed4f95df0bf93c3c86e28"
+            },
+            {
+              "kind": "text",
+              "quote": "e) Describe the motion\nSOLUTION:\n• t = 0 s, the particle at y0 = 0, with initial v0\n= 12 m/s\n• 0 < t <1.2 s, the particle has a +ve velocity,\nwith constant a = –g. Decelerating\n• t = 1.2 s, v = 0, the particle reaches its\nhighest point y = 7.3 m\n• 1.2 s < t < 2.4 s, -ve velocity with a = -g.\nAccelerating\n• t = 2.4 s, y = 0, the ball returns back to the\npitcher with v = -12 m/s",
+              "source_id": "src-71fafc579e258d9aecbe8918"
+            },
+            {
+              "kind": "text",
+              "quote": "Graphical Analysis\nVelocity VS. Time\nPosition VS. Time\nv (m/s)\ny (m)\n0\n0.2 0.4 0.6 0.8\n1\n1.2 1.4 1.6 1.8\n2\n2.2 2.4\ntime (s)\n0\n0.2 0.4 0.6 0.8\n1\n1.2 1.4 1.6 1.8\n2\n2.2 2.4\nAcceleration VS. Time\ntime (s)\ntime (s)\n0\n0\n0.2 0.4 0.6 0.8\n1\n1.2 1.4 1.6 1.8\n2\n2.2 2.4\na (m/s2)\n•\nArea in v vs. t curve: \nChanging in Position\n•\nArea in a vs. t curve: \nChanging in Velocity",
+              "source_id": "src-790c8f9718601e54b18b0c2b"
+            }
+          ],
+          "question_count": 2,
+          "questions": [
+            {
+              "id": "up-ch-1-n4-q1",
+              "difficulty": "medium",
+              "prompt": "A ball is released at y0 = 0 with v0 = 12 m/s upward and a = -9.8 m/s2. Solving 5.0 m = 12 m/s x t + 1/2 x (-9.8 m/s2) x t2 gives which pair of times?",
+              "options": [
+                "t = 0.53 s or 1.9 s",
+                "t = 0.53 s only",
+                "t = 7.3 s or 5.0 s",
+                "t = 1.2 s or 2.4 s"
+              ],
+              "hint": "The source notes the ball passes this point once on the way up and once on the way down.",
+              "node_id": "up-ch-1-n4",
+              "chapter_id": "up-ch-1",
+              "topic": "Two crossings of a given height and the motion graph",
+              "archetype": "Concept & Distinction"
+            },
+            {
+              "id": "up-ch-1-n4-q2",
+              "difficulty": "medium",
+              "prompt": "According to the source's graphical analysis, what does the area under the velocity vs. time curve represent?",
+              "options": [
+                "The constant acceleration",
+                "The change in velocity",
+                "The change in position",
+                "The time to reach maximum height"
+              ],
+              "hint": "The source pairs each area statement with one quantity.",
+              "node_id": "up-ch-1-n4",
+              "chapter_id": "up-ch-1",
+              "topic": "Two crossings of a given height and the motion graph",
+              "archetype": "Concept & Distinction"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "weakness_rifts": [],
+  "rival_invasions": [],
+  "quests": [
+    {
+      "id": "q-lumina-prestudy",
+      "tag": "Preview",
+      "title": "Light the beacons in SECTOR 01",
+      "desc": "Study all 1 beacons in Vertical Motion Under Constant Acceleration to open the route to the hub.",
+      "current": 0,
+      "target": 1,
+      "completed": false,
+      "reward": "25 credits per beacon"
+    },
+    {
+      "id": "q-lumina-overview",
+      "tag": "Field Study",
+      "title": "Survey SECTOR 01",
+      "desc": "Read the field manual at 4 nodes in this sector.",
+      "current": 0,
+      "target": 4,
+      "completed": false,
+      "reward": "3 shield on first contact"
+    },
+    {
+      "id": "q-lumina-fortress",
+      "tag": "Sector Assault",
+      "title": "Capture the fortress in SECTOR 01",
+      "desc": "Use Omni-Insight to eliminate an option. Defeat the boss to open the next sector.",
+      "current": 0,
+      "target": 1,
+      "completed": false,
+      "reward": "90 credits and +1 max HP"
+    }
+  ],
+  "active_battle": null,
+  "last_answer": null,
+  "last_battle_summary": null,
+  "stats_log": {
+    "battles_won": 0,
+    "battles_lost": 0,
+    "total_answers": 0,
+    "correct_answers": 0,
+    "rifts_cleared": 0,
+    "mines_harvested": 0,
+    "comprehended_count": 0,
+    "invasions_repelled": 0
+  },
+  "learning_statistics": {
+    "total_answers": 0,
+    "correct_answers": 0,
+    "incorrect_answers": 0,
+    "attempt_accuracy_pct": null
+  },
+  "next_recommendation": {
+    "action": "read",
+    "chapter_id": "up-ch-1",
+    "node_id": "up-ch-1-n1",
+    "question_id": null,
+    "rift_id": null,
+    "origin": "goal",
+    "reason": "Read the foundation notes you have not viewed, then check your understanding with a question."
+  },
+  "generation_mode": "model",
+  "review_status": "passed",
+  "authoring_profile": {
+    "id": "preview",
+    "faction_id": "lumina",
+    "title_zh": "预习",
+    "title_en": "Preview",
+    "objective": "Introduce the supplied material to a learner seeing these concepts for the first time. Explain the necessary prerequisites and notation, build a concrete intuition, and use one-step examples whose premises are supported by the material.",
+    "question_focus": "Check recognition of the core concept and a simple one-step application. Use explicit givens and direct wording; require no unstated prior course knowledge.",
+    "difficulty_levels": [
+      "easy",
+      "medium"
+    ]
+  },
+  "warnings": [
+    "Some source content or questions were omitted. Check the import record."
+  ],
+  "omissions": [
+    {
+      "scope": "chapter",
+      "label": "1",
+      "reason": "invalid_repair_scope",
+      "reason_codes": [
+        "invalid_repair_scope"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "One-dimensional motion and the particle model",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Idealized model of a moving object",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Position, origin, and displacement",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "chapter",
+      "label": "1",
+      "reason": "insufficient_reviewed_nodes",
+      "reason_codes": [
+        "insufficient_reviewed_nodes"
+      ]
+    },
+    {
+      "scope": "chapter",
+      "label": "2",
+      "reason": "invalid_repair_scope",
+      "reason_codes": [
+        "invalid_repair_scope"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Average Velocity and Average Speed",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Instantaneous Velocity and Speed",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Acceleration",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "chapter",
+      "label": "2",
+      "reason": "insufficient_reviewed_nodes",
+      "reason_codes": [
+        "insufficient_reviewed_nodes"
+      ]
+    },
+    {
+      "scope": "chapter",
+      "label": "4",
+      "reason": "invalid_repair_scope",
+      "reason_codes": [
+        "invalid_repair_scope"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Acceleration as the derivative of velocity and the integral form of velocity change",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Velocity and position from integration with initial conditions at t = 0",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "node",
+      "label": "Finding the maximum velocity and the position at that time",
+      "reason": "invalid_source_reference",
+      "reason_codes": [
+        "invalid_source_reference"
+      ]
+    },
+    {
+      "scope": "chapter",
+      "label": "4",
+      "reason": "insufficient_reviewed_nodes",
+      "reason_codes": [
+        "insufficient_reviewed_nodes"
+      ]
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.01,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 4142.57,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 10473.79,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 1.47,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "blind_solve_course_questions",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 2183.55,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "audit_original_course_evidence",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 4590.73,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 6776.08,
+      "chapter": 3,
+      "repair_round": 0
+    },
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.04,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 5643.96,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 9029.18,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 1.52,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 1.57,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 6336.13,
+      "chapter": 1,
+      "repair_round": 1
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 6599.86,
+      "chapter": 1,
+      "repair_round": 2
+    },
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.03,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 5755.74,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 12504.22,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0.89,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "blind_solve_course_questions",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 696.2,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "audit_original_course_evidence",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 2182.96,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 2880.19,
+      "chapter": 2,
+      "repair_round": 0
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 4984.55,
+      "chapter": 2,
+      "repair_round": 1
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 7683.77,
+      "chapter": 2,
+      "repair_round": 2
+    },
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.02,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 4950.7,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "author_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 10490.86,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "check_course_structure_and_quotes",
+      "origin": "host",
+      "status": "ok",
+      "duration_ms": 0.62,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "review_course_chapter",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.64,
+      "chapter": 4,
+      "repair_round": 0
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 7196.61,
+      "chapter": 4,
+      "repair_round": 1
+    },
+    {
+      "name": "repair_course_chapter",
+      "origin": "model",
+      "status": "failed",
+      "duration_ms": 7158.38,
+      "chapter": 4,
+      "repair_round": 2
+    }
+  ],
+  "source_manifest": [
+    {
+      "source_id": "src-f1e0cbd280ac5c0685532b37",
+      "sha256": "d9255def3083fb27a1f243d3790b62e51a9bcf8c76691b900cc0bb90c71b89ae",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 15",
+      "page": 15
+    },
+    {
+      "source_id": "src-5b29cba3a62cebdf1d710bda",
+      "sha256": "8d6906901f02e5a7f94b50664743775e6ffa70ea1a34a3794c930b8412b187dd",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 15 / image 1",
+      "page": 15
+    },
+    {
+      "source_id": "src-96f2fd891ae6dcd06ecc6269",
+      "sha256": "9356f543f681c66792d8c47c065ed9fe70c89a18116abc53b52e8476d3df27df",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 16",
+      "page": 16
+    },
+    {
+      "source_id": "src-7fc54fb8df84b84634402f75",
+      "sha256": "85db5e3a0972600cd5d12774ae278eaeb53c72edbc5707e2493ec5325d646d01",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 16 / image 1",
+      "page": 16
+    },
+    {
+      "source_id": "src-55e40c6635a8e1398f0cf9d5",
+      "sha256": "1a4ba3c3c586ee8daf2881ba3f45d179d077b838524246334a53f92d2499e94b",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 17",
+      "page": 17
+    },
+    {
+      "source_id": "src-2a1d40dcf6bd96b1fbb9b8c4",
+      "sha256": "c290f0cac0c6cf07327be62a9231daacf8ca0ab3488f98442751e4650d816701",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 17 / image 1",
+      "page": 17
+    },
+    {
+      "source_id": "src-b3aed4f95df0bf93c3c86e28",
+      "sha256": "802433c87cbd15d096817cea678c0a007e887acc9511ccf028944f335dcbe294",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 18",
+      "page": 18
+    },
+    {
+      "source_id": "src-00710846bc5a14a36342c0e0",
+      "sha256": "5ee7383d0dee00a6e027404b3af6e06d62b2e84c6f59a16d08376663c7b282a5",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 18 / image 1",
+      "page": 18
+    },
+    {
+      "source_id": "src-71fafc579e258d9aecbe8918",
+      "sha256": "2ef3af905da43f1c7b6bffff5c97cec5a159c2c37bc76a6289b6ab1fafa27882",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 19",
+      "page": 19
+    },
+    {
+      "source_id": "src-8a37c05c9b3f65b8206d76ca",
+      "sha256": "a5116d8c54cf9ad44818f59033a3386a787cf2a272a859752f8b03de8fe27338",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 19 / image 1",
+      "page": 19
+    },
+    {
+      "source_id": "src-790c8f9718601e54b18b0c2b",
+      "sha256": "e149ccdba4c56368bbf6430482b90cb3c50f28236d51a9bbe9d4b183f01abbf1",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 20",
+      "page": 20
+    },
+    {
+      "source_id": "src-9167c06a025bb1f9b773768c",
+      "sha256": "57d93241965e950afe956a68efd5d5417dba516634b227c7463154a20eef5c4c",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 20 / image 1",
+      "page": 20
+    },
+    {
+      "source_id": "src-2ac75564e7ac76990c509936",
+      "sha256": "db172486c2811616a82fedc6c1412561529f123e1c10f89942e310d14abcae56",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 1",
+      "page": 1
+    },
+    {
+      "source_id": "src-d9d66bb8d50b6c56291d4bb2",
+      "sha256": "0d861c2d813cad749c479443314f030df6bc5beaafec80dc3f6d445f8ac407d1",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 1 / image 1",
+      "page": 1
+    },
+    {
+      "source_id": "src-0175c957c890a0f41e92ad9e",
+      "sha256": "74e6cfcb58864003b48ea91b816e7fa511890201dd297080c9a6c008c78918c6",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 2",
+      "page": 2
+    },
+    {
+      "source_id": "src-e0a4c046a448bf0635a0fbfc",
+      "sha256": "04d28a3f2b68adecef4a4fccf1021d6490b9c0aed6f50757e77bc4b35796d65e",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 2 / image 1",
+      "page": 2
+    },
+    {
+      "source_id": "src-c0cd10260417dc5694290bbe",
+      "sha256": "cce06250e57f4f1e5a5fef0f28f0820407e29397b6da21e2feb27e22682afdff",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 3",
+      "page": 3
+    },
+    {
+      "source_id": "src-35522e273c7dd029cd770178",
+      "sha256": "9a34186d07eed095d1a70444937840e192d5b436cb2666c5f20c05d5e5d1d425",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 3 / image 1",
+      "page": 3
+    },
+    {
+      "source_id": "src-1d5c577dc6b321966ed46801",
+      "sha256": "ee8a7eb783d1b75f5fbbd16ec7d810a87b4299d67fe932e44113c84826946d8e",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 4",
+      "page": 4
+    },
+    {
+      "source_id": "src-613343d85bcde8e20d163da0",
+      "sha256": "c2a60a6e6d30734b1598cde3e13b04c5ae5e9bdac53575f7fdd0aefc7b96644b",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 4 / image 1",
+      "page": 4
+    },
+    {
+      "source_id": "src-812e5a6e06d0bf0cd2a97c8a",
+      "sha256": "13c59478fcb8ec354a3150d85a630705ac59f48a5e60643fa55a7a5861dd9490",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 5",
+      "page": 5
+    },
+    {
+      "source_id": "src-4fd3813e146a4944cf4bbb5d",
+      "sha256": "6892ca4e58292475d63fc172cb1e50842abc9637475bfb827870555c8aafa7c5",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 5 / image 1",
+      "page": 5
+    },
+    {
+      "source_id": "src-6eb8ba5a2f5ffaa68d4261db",
+      "sha256": "7572d3c6a5fbb6e97da4657dd86ffcbbf3e32f368479e56fb0502b5c1d23a1be",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 6",
+      "page": 6
+    },
+    {
+      "source_id": "src-2d3d53c0157b753087fed1d5",
+      "sha256": "b56590c22357cd37fc4ee12adcf242c2ef9efba01ef6aa02e2ffb1e33b20e59a",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 6 / image 1",
+      "page": 6
+    },
+    {
+      "source_id": "src-a61c418016d4073bb39db040",
+      "sha256": "b7710987bb1a299b5d4c5913cf4961fc6c21baee4b47a3a639b0dd3747b31beb",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 7",
+      "page": 7
+    },
+    {
+      "source_id": "src-f814f4d24561bbc7c9fb62f6",
+      "sha256": "7a7267b7da3ef4c87f6b1a4b27ae6c6fb5864a6203131895c0c696b00f1a9da1",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 7 / image 1",
+      "page": 7
+    },
+    {
+      "source_id": "src-25851eb05b5bc41dccee1dff",
+      "sha256": "0cfe7b433dd6882a087a1ef5fa559213ccc86525bd840d49dea27c54a6f50e49",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 8",
+      "page": 8
+    },
+    {
+      "source_id": "src-4ee12bb5ee4bc2f447746838",
+      "sha256": "2ce5cc0f245d938980819a7934c5ea213bbc126b55a3b799bbac774cefad035f",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 8 / image 1",
+      "page": 8
+    },
+    {
+      "source_id": "src-ff46aea488f3bc4f605b09af",
+      "sha256": "82da0bfe9a1c94175273b7c67439398b99a4d756952add664ed40284f30cab8b",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 9",
+      "page": 9
+    },
+    {
+      "source_id": "src-1ba5001401dd0e2aff73522a",
+      "sha256": "79e382697069e6632309d1c2665ea5b0435b79adeea021996ee7f2f7a147406d",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 9 / image 1",
+      "page": 9
+    },
+    {
+      "source_id": "src-dc25bca247f7ae363089999b",
+      "sha256": "5c97ca28b4ca454e083ebb6d85d7ce5aa05a9e7b7ce0cb386bdfb40959e69774",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 10",
+      "page": 10
+    },
+    {
+      "source_id": "src-67caf0b8a5bba206b13b8725",
+      "sha256": "e4d2611a0eec89ec9473002126f7c9c44f53312971eae57abc6ce1e40f138008",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 10 / image 1",
+      "page": 10
+    },
+    {
+      "source_id": "src-b47e5306bcd59fe887d226c6",
+      "sha256": "c9aec7a34f1aa6baae21974226f373752be16e0aecbf19dd96d2f98572910b26",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 11",
+      "page": 11
+    },
+    {
+      "source_id": "src-4dc484fc5a5faabe473525fa",
+      "sha256": "1aeb1adf7d5355d2642b08d11bd2882278e5bf2ae140c425933173dbe709212e",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 11 / image 1",
+      "page": 11
+    },
+    {
+      "source_id": "src-903b9ba23df199c685dcb7f9",
+      "sha256": "7f7a840368cf1cf06599b10d0a98425746ecb07af99049ad0948b34b6728efce",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 12",
+      "page": 12
+    },
+    {
+      "source_id": "src-7afecd61106e65c04bdef72f",
+      "sha256": "92c3b9e889c750ee790687954c1c9e846992ade77c7c70e4b0c86ef463a520ce",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 12 / image 1",
+      "page": 12
+    },
+    {
+      "source_id": "src-b4a02ad315c16ec4a8233560",
+      "sha256": "e3b7c6e8649020a6c0965b51a527c4b6df800e2a49fb1548860307f833e7be5b",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 13",
+      "page": 13
+    },
+    {
+      "source_id": "src-372f14ef9ec3bd1dcbe91025",
+      "sha256": "41f61d65053af7db798ed29d6e30eaec61e484b5d456dd6ac9bacf18e1eb2315",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 13 / image 1",
+      "page": 13
+    },
+    {
+      "source_id": "src-30ed42b4520892bdfb3625d7",
+      "sha256": "37fcf7b83f252637b8cced85c58ed7d8275435f6a3b9f88014004ec7f1eec93d",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 14",
+      "page": 14
+    },
+    {
+      "source_id": "src-6fda6bf54913bc54ce61b9da",
+      "sha256": "67b2feb89e002996bee73d1782ed6caa40b75c1248ed99fc87ee9df1128643ff",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 14 / image 1",
+      "page": 14
+    },
+    {
+      "source_id": "src-b501050e2db875a9ae9d1e37",
+      "sha256": "82e3805fcbb0ea93d424e9eb320fb67f8dd4d77530505bdc4de2a162293ba68e",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 21",
+      "page": 21
+    },
+    {
+      "source_id": "src-744b14e06787830cb0ef6e10",
+      "sha256": "603b950880b2ba1ab1f544da1f0fde15cd3e576cd01dcacfde10c1fbe8927436",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 21 / image 1",
+      "page": 21
+    },
+    {
+      "source_id": "src-e343861fbf1a6808afacc1dc",
+      "sha256": "b62aa970952a7c33f6f180934a9e02a6e6e1207284a4da58a4e67ff222f35775",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 22",
+      "page": 22
+    },
+    {
+      "source_id": "src-4d9da39dd0c88cf5bd672745",
+      "sha256": "58690f7b6ac415b279cce2add9f71ba480f72bf5da9863dd5b8abd14cb588f25",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 22 / image 1",
+      "page": 22
+    },
+    {
+      "source_id": "src-b41df0b8d681acb07e172436",
+      "sha256": "71b9463de4baa63ce5e578e6f4c4a5c7bd04595101e567e3c1a2d91e5b0c86f1",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 23",
+      "page": 23
+    },
+    {
+      "source_id": "src-d0d5beb265d96c2d5f8c5cdc",
+      "sha256": "122775c97c4a4bfa6ab7450490f89525b5cb8811e3d3b8344299abc93472764c",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 23 / image 1",
+      "page": 23
+    },
+    {
+      "source_id": "src-638faa597c181219c16d1f4a",
+      "sha256": "afc8267d49b8f21fdab2d84622f2a1d0ffd4ff9532704868b6399ba9aed7be59",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 24",
+      "page": 24
+    },
+    {
+      "source_id": "src-2f6c04475cc1837fca68c0a2",
+      "sha256": "e61cdd78fffa1d4ca56d224850d4b3342ddaaa4a89741b76cd440f1beaaa36ae",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 24 / image 1",
+      "page": 24
+    },
+    {
+      "source_id": "src-cd1f1ffe2dc720e7bcdbd29f",
+      "sha256": "4dec55b122e297e326af5118231afe8043937cefeac849efad6086002cf1dfc0",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 25",
+      "page": 25
+    },
+    {
+      "source_id": "src-ea7dfab47e25e3c7faf0b5c8",
+      "sha256": "a6c337751bcd8f599d1808557df243d8a5cda0eefcd4cf183faa23e39076ead5",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 25 / image 1",
+      "page": 25
+    },
+    {
+      "source_id": "src-2797038b3e8c8c39cccaf528",
+      "sha256": "a0e99e616d081fe1f7e80fc04d0585c6da2471504f1308218e603db229c068e1",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 26 / image 1",
+      "page": 26
+    },
+    {
+      "source_id": "src-5c35e49fbf813bfb59961593",
+      "sha256": "7f430a722211fa0466baf0949b1e4d04399e8e8a92fe0589a610b0de9b8278bf",
+      "kind": "text",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 27",
+      "page": 27
+    },
+    {
+      "source_id": "src-9f0ed452c61c89a0b87bca49",
+      "sha256": "c7e01e7729b0e9d78056ea4f0d6eff757e17ed856b15ce1a6f21d7db160b07da",
+      "kind": "image",
+      "filename": "Chapter 02.pdf",
+      "label": "Chapter 02.pdf, p. 27 / image 1",
+      "page": 27
+    }
+  ],
+  "review_summary": {
+    "nodes_reviewed": 14,
+    "questions_reviewed": 10,
+    "nodes_accepted": 5,
+    "questions_accepted": 10,
+    "nodes_rejected": 9,
+    "questions_rejected": 0,
+    "repair_rounds": 6,
+    "status": "passed",
+    "issue_codes": [
+      "invalid_repair_scope",
+      "invalid_source_reference"
+    ]
+  }
+}

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from filelock import FileLock, Timeout
 
+from .noesis_storage import backfill_material_links
+
 
 @contextmanager
 def exclusive_store(data_dir: Path):
@@ -70,6 +72,12 @@ def initialize(app):
             db.execute("ALTER TABLE materials ADD COLUMN options_json TEXT NOT NULL DEFAULT '{}'")
         if "delete_token_hash" not in columns:
             db.execute("ALTER TABLE materials ADD COLUMN delete_token_hash TEXT")
+        noesis_columns = {row[1] for row in db.execute("PRAGMA table_info(noesis_campaigns)")}
+        if "delete_token_hash" not in noesis_columns:
+            # A legacy save remains playable. Only the local administrator can
+            # delete it until it is replaced by a save with a browser receipt.
+            db.execute("ALTER TABLE noesis_campaigns ADD COLUMN delete_token_hash TEXT")
+        backfill_material_links(db)
         typed = "TEXT NOT NULL DEFAULT 'matching' CHECK(game_type IN ('matching','rpg_quest'))"
         for table in ("plans", "games"):
             columns = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
@@ -78,6 +86,8 @@ def initialize(app):
             if table == "plans" and "confirmed_at" not in columns:
                 db.execute("ALTER TABLE plans ADD COLUMN confirmed_at TEXT")
         job_columns = {row[1] for row in db.execute("PRAGMA table_info(jobs)")}
+        if "activity_json" not in job_columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN activity_json TEXT NOT NULL DEFAULT '[]'")
         if "game_type" not in job_columns:
             db.execute("ALTER TABLE jobs ADD COLUMN game_type TEXT CHECK(game_type IN ('matching','rpg_quest'))")
             # Only pre-RPG planning jobs were guaranteed to be Matching-specific.

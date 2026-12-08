@@ -331,8 +331,8 @@ const servicePhrases = {
     'The translated language, formula or numerical values failed verification. Use a model service or upload a bilingual copy.',
   '这份资料缺少可核对的学科内容。请选取含原理、例题、论证或清晰图注的正文页。':
     'Choose pages containing a principle, worked example, argument or a clear figure caption.',
-  '请在服务端配置 DASHSCOPE_API_KEY，或填写资料读取服务的 LLM_API_KEY。':
-    'Configure DASHSCOPE_API_KEY on the server or set LLM_API_KEY for the material reader.',
+  '请在本地 .env 中设置 DEEPSEEK_API_KEY（platform.deepseek.com）；如使用其他兼容服务，再填写 LLM_API_KEY。':
+    'Set DEEPSEEK_API_KEY from platform.deepseek.com in the local .env file, or set LLM_API_KEY for another compatible service.',
   '资料分析已达时间上限，请缩小本次选页范围。': 'Analysis timed out. Select fewer pages.',
   '资料读取请求被拒绝，请检查模型名称、服务地区和密钥。':
     'The provider rejected the request. Check the model name, service region and API key.',

@@ -1,0 +1,62 @@
+
+> learning2game@1.0.0 test
+> node --test tests/*.test.js
+
+✔ send D wire fields and read authoritative snapshot (21.7493ms)
+✔ a failed extraction surfaces the safe server message (1.1921ms)
+✔ page ranges are unique, bounded and valid (0.5359ms)
+✔ presentation rules withhold whole clauses and escape HTML (1.3972ms)
+✔ shuffle is a permutation and does not mutate source cards (8.0183ms)
+✔ rapid clicks send one attempt and completed cards stay locked (6.0607ms)
+✔ a failed request retries the same event ID rather than recounting it (0.8943ms)
+✔ an old session response cannot overwrite a restarted game (0.5878ms)
+✔ refresh restores a pending event and its independent card order (0.4769ms)
+✔ public configuration rejects duplicate IDs and leaked answer fields (0.4061ms)
+✔ clearing a game removes the old route state and ignores a delayed result (0.3424ms)
+✔ a hoop belongs to the held question and remains usable after another ball scores (0.7442ms)
+✔ migrating a retired pending board resumes the ball and preserves server progress (0.5479ms)
+✔ each question needs three or four distinct, known, readable options (0.9974ms)
+✔ the assisted throw physically clears each of four rims from either side of the court (174.306ms)
+✔ the ball must descend through the ring; passing upward alone gives no goal (3.6787ms)
+✔ metal rim, glass board and parquet are independent colliders; a miss returns once (18.4856ms)
+✔ import receipt becomes a campaign deletion credential and the job credential is removed (0.9435ms)
+✔ processing disclosure follows actual capability and never promises offline for unavailable service (0.459ms)
+✔ legacy and starter items never claim observed mistakes (0.371ms)
+✔ source notices and tool labels cannot inject HTML or disclose a receipt (0.4059ms)
+✔ omissions retain location and all reasons, while image quotes identify visual interpretation (1.2215ms)
+✔ a validated opening view can send the first turn without another GET (11.1499ms)
+✔ two clicks share a single request, using the expedition revision (1.0398ms)
+✔ a refresh retries an undelivered command with the original id and choice (0.6406ms)
+✔ a lost receipt followed by progress in another tab restores the newest server view (0.6779ms)
+✔ a 409 fetches current state, and a 422 allows a new choice (0.4682ms)
+✔ demo requires offline expedition support before uploading anything (0.4591ms)
+✔ standalone sample resumes existing jobs, recovers stale game IDs and opens fresh runs (31.4172ms)
+✔ every regional keeper, mechanism, ghost ship, sentry and trap is reachable on foot (103.821ms)
+✔ the swept footprint slides along buildings, stops at water, and crosses all bridges (9.8757ms)
+✔ all eight maps connect the outer districts, field exit and four rotating encounter sites (209.5122ms)
+✔ each chapter has a distinct coastline, trail network and approach to its first objective (13.155ms)
+✔ armor replacement previews the loss of old bonuses and the gain from the new equipment (2.532ms)
+✔ worn weapons remain protected, armor can be removed and unworn gear can be discarded (2.3607ms)
+✔ the bandage preview caps healing and stock controls constrain discards and full-health use (0.2937ms)
+✔ tower supplies and equipment give contextual English instructions (0.3599ms)
+✔ a moving cart must cool and stop before the axle will take the safety hook (2.2166ms)
+✔ the timber rope carries the scouts’ reply, the bridge pin lifts on the third signal (0.2409ms)
+✔ the orrery sight must face east with zero elevation, including after a full turn (0.1699ms)
+✔ the tools have bilingual readings and an explicit commit, legacy saves keep the dial (0.8248ms)
+✔ every chapter guides players to its actual story, landmark, exit or battle in both languages (1.4617ms)
+✔ both choices from each earlier post carry forward by saved ID (0.422ms)
+✔ guard, trap and boss panels offer the available next action in each chapter (4.9233ms)
+✔ the quest arrow follows the camera and pins the destination when it comes into view (0.9039ms)
+✔ edge directions and labels fit portrait and landscape screens at map boundaries (0.2734ms)
+✔ course math, chemistry and native Unicode survive safe mixed-text formatting (12.6987ms)
+✔ fenced code, prices and escaped delimiters remain literal; tables keep math within its cell (2.8419ms)
+✔ legacy unmarked functions and numerical fractions render within prose while code stays literal (0.8439ms)
+✔ locale uses only the two supported values (0.147ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 577.2537

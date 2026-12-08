@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Shanghai",
+  "python": {"passed": 546, "deselected_live": 4, "warnings": 1, "elapsed_seconds": 107.11},
+  "javascript": {"passed": 50, "failed": 0},
+  "browser": {"passed": 16, "failed": 0, "browser": "Windows Edge", "phone_viewport": [390, 844]},
+  "model_acceptance": {"preview": "blocked_missing_configuration", "revision": "blocked_missing_configuration", "requests": 0, "limit_per_case": 12},
+  "synthetic_court": "passed",
+  "synthetic_noesis": "passed",
+  "human_participants": 0,
+  "manual_content_review": "pending",
+  "old_rpg_business_logic_changed": false,
+  "github_push": false
+}
