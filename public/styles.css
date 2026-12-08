@@ -1504,3 +1504,46 @@
     .game-matrix img { object-position: 85% 25%; }
   }
 }
+
+@layer components {
+  #game-spotlight { scroll-margin-block-start: 16px; }
+  .game-slot { position: relative; min-width: 0; }
+  .game-tile.is-previewed { outline: 2px solid #477f71; outline-offset: 2px; }
+  .game-tile:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
+  .tile-preview { display: none; }
+  .rpg-banner {
+    min-height: clamp(260px, 24vw, 335px); position: relative; isolation: isolate;
+    display: grid; align-items: center; overflow: hidden;
+    margin-bottom: 24px; padding: clamp(25px, 4vw, 52px); border-radius: 20px; color: #fff;
+  }
+  .banner-copy { z-index: 1; max-width: min(47%, 42ch); }
+  .banner-copy h2 { margin: 0 0 14px; font: 700 clamp(32px, 4vw, 58px)/1.12 Georgia, 'Microsoft YaHei', serif; }
+  .banner-copy p { font-size: clamp(14px, 1.3vw, 18px); line-height: 1.65; }
+  .banner-copy .button { display: inline-flex; margin-top: 20px; padding: 9px 18px; text-decoration: none; }
+  .lantern-banner {
+    background: linear-gradient(90deg, #151824f2, #171822d9 32%, #201e2120 78%),
+                #222330 url('/rpg/chronicle/cover.webp') center 8% / cover;
+  }
+  .lantern-banner h2 { color: #fff0cd; font-family: 'STKaiti', 'KaiTi', Georgia, serif; }
+  .lantern-banner .button { color: #2e2419; background: #f4d396; }
+  .matrix-banner { background: radial-gradient(ellipse at 78% 60%, #315e76, #192637 50%, #121c30 86%); }
+  .matrix-banner h2 { color: #e5fbff; }
+  .matrix-banner .button { color: #102736; background: #b7eafb; }
+  .matrix-guide { position: absolute; inset: 0 3% 0 auto; height: 100%; width: 47%; object-fit: contain; object-position: center top; }
+  .matrix-orbits { position: absolute; right: 6%; width: 45%; height: 70%; top: 18%; transform: rotate(-16deg); border: 1px solid #9fd7ed50; border-radius: 50%; }
+  .matrix-orbits::after { content: ''; position: absolute; inset: 14% -8%; transform: rotate(33deg); border: 1px solid #9fd7ed40; border-radius: 50%; }
+  @media (any-pointer: coarse), (hover: none) {
+    .tile-preview {
+      display: block; position: absolute; inset: 8px 8px auto auto;
+      min-height: 44px; padding: 6px 13px; border: 1px solid #ffffff70;
+      border-radius: 22px; color: #fff; background: #112028e8; font: inherit; font-size: 13px;
+    }
+  }
+  @media (max-width: 620px) {
+    .banner-copy { max-width: 77%; }
+    .rpg-banner { min-height: 230px; }
+    .matrix-guide { right: -9%; width: 60%; opacity: .65; }
+    .matrix-banner .banner-copy { text-shadow: 0 1px 6px #101b2c; }
+    .matrix-banner .button { text-shadow: none; }
+  }
+}

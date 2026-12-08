@@ -292,10 +292,38 @@ function reset() {
   controls();
   persist();
 }
+const spotlight = $('game-spotlight');
+const gameLibrary = $('game-library');
+
+function previewGame(game) {
+  spotlight.dataset.game = game;
+  for (const panel of spotlight.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== game;
+  for (const card of gameLibrary.querySelectorAll('.game-tile')) {
+    card.classList.toggle('is-previewed', card.dataset.game === game);
+  }
+  $('court-workspace').hidden = game !== 'court';
+  $('page-create').setAttribute('aria-labelledby', game === 'court' ? 'create-title' : game + '-banner-title');
+}
+
+for (const card of gameLibrary.querySelectorAll('.game-tile')) {
+  card.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'touch') previewGame(card.dataset.game);
+  });
+  card.addEventListener('focus', () => previewGame(card.dataset.game));
+}
+
+for (const control of gameLibrary.querySelectorAll('[data-preview]')) {
+  control.addEventListener('click', () => {
+    previewGame(control.dataset.preview);
+    spotlight.scrollIntoView({ block: 'start' });
+  });
+}
+
 function navigate(route, focus = true) {
   const showLibrary = !sharedCourt && (!route || route === 'games');
   $('game-library').hidden = !showLibrary;
   if (!showLibrary) $('classic-edition').open = false;
+  previewGame(showLibrary ? spotlight.dataset.game : 'court');
   if (!['create', 'play', 'report'].includes(route)) route = 'create';
   for (const name of ['create', 'play', 'report']) $('page-' + name).hidden = name !== route;
   document.querySelectorAll('[data-route]').forEach((a) => {
