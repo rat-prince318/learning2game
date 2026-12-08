@@ -15,6 +15,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from ..models import KnowledgeItem
+from ..activity import public_events
 from ..question_language import LanguageError, accepts, localized_items
 from .noesis_catalog import (
     ALLIES,
@@ -218,6 +219,7 @@ def _public_course_metadata(state: dict[str, Any]) -> dict[str, Any]:
         "warnings": [_public_text(item) for item in warnings if isinstance(item, str)] if isinstance(warnings, list) else [],
         "omissions": omissions,
         "tool_calls": traces,
+        "activity_events": public_events(state.get("activity_events", [])),
         "source_manifest": _public_sources(state.get("source_manifest")),
         "review_summary": summary,
     }

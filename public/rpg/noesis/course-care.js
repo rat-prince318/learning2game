@@ -158,7 +158,9 @@ export function courseMetadataHTML(campaign, lang) {
     Number(stats.total_answers || 0) + ' recorded answers, ' + Number(stats.correct_answers || 0) + ' correct (including repeated attempts). Game levels and resources do not measure learning mastery.') + '</p>';
   if (campaign.review_status === 'passed') html += '<p>' + t(lang, '模型复核仍可能出错，请结合出处核对重要内容。', 'Model review can miss errors. Check important content against its sources.') + '</p>';
   if (warnings.length) html += '<ul data-course-omissions>' + warnings.map(w => '<li>' + escapeHtml(w) + '</li>').join('') + '</ul>';
-  if (calls.length) {
+  if (campaign.activity_events?.length) {
+    html += '<div data-course-activity></div>';
+  } else if (calls.length) {
     html += '<details><summary>' + t(lang, '查看处理记录', 'View processing record') + '</summary><ol class="course-tool-log">';
     for (const call of calls) {
       const origin = call.origin || call.caller || call.invoked_by || call.initiator;

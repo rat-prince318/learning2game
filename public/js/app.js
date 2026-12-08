@@ -4,6 +4,7 @@ import { studyMarkup } from './study.js';
 import { msg, getLocale, setLocale } from './locale.js';
 import { ui, bindStudioChrome, currentCopy } from './studio-copy.js';
 import { ApiClient, JOB_LABELS } from './api.js';
+import { createActivityView } from './tool-activity.js';
 import { MatchingEngine, validatePublicGame } from './engine.js';
 import {
   readLocal,
@@ -24,6 +25,8 @@ const renderChrome = bindStudioChrome();
 const sharedCourt = new URLSearchParams(location.search).get('court');
 const STORAGE = sharedCourt ? 'learning2game-court-v1:' + sharedCourt : 'learning2game-workspace-v2';
 const api = new ApiClient();
+const studioActivity = createActivityView($('studio-activity'));
+const reportActivity = createActivityView($('report-activity'));
 const engine = new MatchingEngine(api);
 const court = createCourtSession({
   engine,
@@ -46,6 +49,7 @@ const initial = () => ({
   startedAt: null,
   limit: 0,
   traces: {},
+  activityJobs: {},
   preferences: null,
 });
 let state = initial(),
@@ -239,6 +243,14 @@ function workflow(stage, label) {
 }
 function traces(job) {
   if (job?.job_id) state.traces[job.job_id] = job.tool_calls || [];
+  state.activityJobs ||= {};
+  if (job?.job_id) {
+    state.activityJobs[job.job_id] = {job_id:job.job_id, kind:job.kind, status:job.status,
+      mode:job.mode, activity_events:job.activity_events || [], tool_calls:job.tool_calls || []};
+  }
+  const jobs = Object.entries(state.traces).map(([id,calls]) => state.activityJobs[id] || {job_id:id,tool_calls:calls,status:'completed',mode:health?.mode});
+  studioActivity.update({jobs,lang:getLocale()});
+  reportActivity.update({jobs,lang:getLocale()});
   const all = Object.values(state.traces).flat();
   $('trace-note').textContent = all.length
     ? msg(`本次制作已记录 ${all.length} 次工具调用。`, `${all.length} tool calls recorded.`)

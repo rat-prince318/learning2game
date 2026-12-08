@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     game_type TEXT CHECK(game_type IN ('matching','rpg_quest')),
     result_json TEXT, error TEXT, stages_json TEXT NOT NULL DEFAULT '{}',
     tools_json TEXT NOT NULL DEFAULT '[]', mode TEXT NOT NULL DEFAULT 'unconfigured',
+    activity_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );

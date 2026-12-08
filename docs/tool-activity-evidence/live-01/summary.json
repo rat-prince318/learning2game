@@ -1,0 +1,53 @@
+{
+  "mode": "live",
+  "human_participants": 0,
+  "purpose": "Tool-activity smoke verification only",
+  "noesis_inputs": [
+    {
+      "name": "bounded-containers.zh.md",
+      "sha256": "c0c1ea9207ecee9d255419dfdaee88605df6f56e07db3c8e33747989e27feea8"
+    },
+    {
+      "name": "queue-state.png",
+      "sha256": "8075015bcb42216a185eebf2efb2a10ed3065f4d7f245aa37657cd64a60f079c"
+    }
+  ],
+  "noesis": {
+    "status": "running",
+    "events": 43,
+    "executed_tools": 11,
+    "waiting_events": 11,
+    "failed_tools": 1,
+    "observed_tool_before_completion": true,
+    "http_attempts": null,
+    "observation_status": "observation_timeout",
+    "request_limit": 12,
+    "note": "The saved job snapshot was still running at the observation deadline. Its usage counter had not been refreshed. Final generation status and final HTTP attempt count were not captured. The original job snapshot is preserved."
+  },
+  "basketball": {
+    "status": "completed",
+    "stages": [
+      {
+        "status": "completed",
+        "events": 11,
+        "executed_tools": 4,
+        "waiting_events": 1,
+        "failed_tools": 0
+      },
+      {
+        "status": "awaiting_confirmation",
+        "events": 8,
+        "executed_tools": 2,
+        "waiting_events": 2,
+        "failed_tools": 0
+      },
+      {
+        "status": "completed",
+        "events": 20,
+        "executed_tools": 6,
+        "waiting_events": 4,
+        "failed_tools": 0
+      }
+    ]
+  }
+}

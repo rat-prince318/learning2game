@@ -86,6 +86,8 @@ def initialize(app):
             if table == "plans" and "confirmed_at" not in columns:
                 db.execute("ALTER TABLE plans ADD COLUMN confirmed_at TEXT")
         job_columns = {row[1] for row in db.execute("PRAGMA table_info(jobs)")}
+        if "activity_json" not in job_columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN activity_json TEXT NOT NULL DEFAULT '[]'")
         if "game_type" not in job_columns:
             db.execute("ALTER TABLE jobs ADD COLUMN game_type TEXT CHECK(game_type IN ('matching','rpg_quest'))")
             # Only pre-RPG planning jobs were guaranteed to be Matching-specific.

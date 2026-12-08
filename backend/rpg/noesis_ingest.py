@@ -21,6 +21,7 @@ from uuid import uuid4
 from PIL import Image, ImageOps
 
 from ..db import connection
+from .. import activity
 from ..noesis_storage import store_campaign
 from ..material_processing import MaterialError, validate_office_archive
 from ..office_math import paragraph_text
@@ -564,6 +565,23 @@ def _update_job(job_id: str, **fields: Any) -> None:
         timer.start()
 
 
+def _record_activity(job_id, record):
+    with _JOBS_LOCK:
+        job = _INGEST_JOBS.get(job_id)
+        if job is None or job["status"] in activity.TERMINAL:
+            return
+        events = job.setdefault("activity_events", [])
+        item = activity.public_event({**record, "seq": len(events) + 1})
+        if item and len(events) < activity.MAX_EVENTS:
+            events.append(item)
+
+
+def _observed_window(job_id, mode, *args, **kwargs):
+    with activity.context(lambda record: _record_activity(job_id, record), mode=mode,
+                          stage="authoring", chapter=args[1]):
+        return _author_window(*args, **kwargs)
+
+
 def _expire_terminal_job(job_id: str, updated_at: float) -> None:
     """Release a finished result even when no subsequent requests arrive."""
     with _JOBS_LOCK:
@@ -640,7 +658,7 @@ def start_ingest_job(
             "campaign": None,
             "error": None,
             "usage": budget.snapshot(),
-            "tool_calls": [], "warnings": [], "omissions": [],
+            "tool_calls": [], "activity_events": [], "warnings": [], "omissions": [],
             "authoring_profile": authoring_profile(faction_id),
             "created_at": time.time(),
             "updated_at": time.time(),
@@ -718,7 +736,12 @@ def _author_window(cfg: dict | None, index: int, total: int, units: list[dict], 
                    *, profile: dict | None = None, budget: RequestBudget | None = None) -> dict:
     profile = profile or authoring_profile("lumina")
     if cfg is None:
-        chapter = _offline_glossary(index, units, lang)
+        images = sum(len(u.get("images", [])) for u in units)
+        activity.skipped("analyze_course_figure", "offline_image_not_analyzed" if images else "no_images", chapter=index)
+        with activity.Span("build_source_glossary", chapter=index, input={"sources": len(units)}) as span:
+            chapter = _offline_glossary(index, units, lang)
+            span.summary.update(node_count=len(chapter["nodes"]),
+                                question_count=sum(len(n["questions"]) for n in chapter["nodes"]))
         used = {ref["source_id"] for n in chapter["nodes"] for ref in n["source_refs"]}
         # A local glossary has no model context budget. Its manifest must cover the actual quoted units.
         records = {u["source_id"]: {**{k: u[k] for k in ("source_id", "label", "filename", "page", "sha256")},
@@ -758,6 +781,14 @@ def _read_error_message(filename: str, reason: str) -> tuple[str, str]:
 def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, bytes]],
                        faction_id: str, course_title: str, lang: str,
                        delete_token_hash: str | None = None, budget: RequestBudget | None = None) -> None:
+    with activity.context(lambda record: _record_activity(job_id, record),
+                          mode=getattr(app.state, "mode", "offline"), stage="parsing"):
+        _run_ingest_worker_inner(app, job_id, files_payload, faction_id, course_title,
+                                 lang, delete_token_hash, budget)
+
+
+def _run_ingest_worker_inner(app, job_id, files_payload, faction_id, course_title,
+                              lang, delete_token_hash=None, budget=None):
     budget = budget or RequestBudget()
     profile = authoring_profile(faction_id)
     metadata = {"generation_mode": "model" if getattr(app.state, "mode", "offline") == "live" else "offline",
@@ -778,7 +809,9 @@ def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, byt
             _update_job(job_id, percent=4 + 14 * (i - 1) // count,
                         message=(f"正在读取第 {i}/{count} 份文件：{filename}", f"Reading file {i}/{count}: {filename}"))
             try:
-                parsed = parse_document_pages(filename, raw, lang)
+                with activity.Span("parse_course_files", input={"files": 1}) as span:
+                    parsed = parse_document_pages(filename, raw, lang)
+                    span.summary["pages"] = len(parsed)
             except Exception as exc:
                 zh = str(exc) if isinstance(exc, MaterialError) else f"无法读取《{filename}》，请检查文件格式。"
                 failure = _read_error_message(filename, zh)
@@ -792,7 +825,9 @@ def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, byt
                     metadata["omissions"].append({"scope": "source", "label": unit["label"],
                                                   "source_id": unit["source_id"], "reason": reason})
 
-        windows = group_into_chapter_windows(all_units)
+        with activity.Span("map_course_units", stage="mapping", input={"pages": len(all_units)}) as span:
+            windows = group_into_chapter_windows(all_units)
+            span.summary["chapters_requested"] = len(windows)
         total = len(windows)
         if not total:
             raise CourseImportError("source")
@@ -807,7 +842,7 @@ def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, byt
         summaries = []
         # Each provider reserves its real HTTP attempts atomically from this shared budget.
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(3, total)) as pool:
-            pending = {pool.submit(_author_window, cfg, i, total, window,
+            pending = {pool.submit(_observed_window, job_id, "live" if cfg else "offline", cfg, i, total, window,
                                    en_genre if lang == "en" else genre, lang,
                                    profile=profile, budget=budget): i
                        for i, window in enumerate(windows, start=1)}
@@ -859,8 +894,16 @@ def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, byt
         state = create_campaign(faction_id=faction_id, chapters=compiled, course_title=course_title,
                                 course_source="uploaded", material_ids=[], content_lang=lang)
         state.update(campaign_id=campaign_id, lang=lang, **metadata)
-        with connection(app, write=True) as conn:
-            store_campaign(conn, campaign_id, state, delete_token_hash=delete_token_hash)
+        state["activity_events"] = (get_ingest_job(job_id) or {}).get("activity_events", [])
+        with activity.Span("save_course", stage="compiling") as span:
+            with connection(app, write=True) as conn:
+                store_campaign(conn, campaign_id, state, delete_token_hash=delete_token_hash)
+            final_view = build_campaign_view(campaign_id, state)
+            final_nodes = [node for chapter in final_view["chapters"] for node in chapter["nodes"]]
+            span.summary.update(chapters_requested=total, chapters_published=len(final_view["chapters"]),
+                                nodes_published=len(final_nodes), questions_published=sum(len(n["questions"]) for n in final_nodes))
+        state["activity_events"] = (get_ingest_job(job_id) or {}).get("activity_events", [])
+        _persist_activity(app, campaign_id, state["activity_events"])
         view = build_campaign_view(campaign_id, state)
         _update_job(job_id, status="completed", stage="completed", stage_index=4, percent=100,
                     campaign_id=campaign_id, campaign=view, chapters_total=len(compiled),
@@ -872,3 +915,14 @@ def _run_ingest_worker(app: Any, job_id: str, files_payload: list[tuple[str, byt
         failure = exc.copy if isinstance(exc, CourseImportError) else CourseImportError.messages["save"]
         _update_job(job_id, status="failed", stage="failed", error=failure, message=failure,
                     usage=budget.snapshot(), **metadata)
+def _persist_activity(app, campaign_id, events):
+    """Telemetry persistence cannot roll back an already saved course or overwrite gameplay."""
+    try:
+        with connection(app, write=True) as conn:
+            row = conn.execute("SELECT state_json FROM noesis_campaigns WHERE id=?", (campaign_id,)).fetchone()
+            if row is not None:
+                saved = json.loads(row["state_json"])
+                saved["activity_events"] = activity.public_events(events)
+                conn.execute("UPDATE noesis_campaigns SET state_json=? WHERE id=?", (json.dumps(saved, ensure_ascii=False), campaign_id))
+    except Exception:
+        pass

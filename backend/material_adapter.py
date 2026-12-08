@@ -24,6 +24,7 @@ from .material_processing import MaterialError, TextBlock, read_material, valida
 from .exam_material import parse_exam, knowledge_from_exam
 from .models import MAX_MATERIAL_POINTS, KnowledgeItem, MaterialResult
 from .provider import trace_tool
+from . import activity
 
 __all__ = ["MaterialError", "extract_material", "validate_office_archive"]
 
@@ -168,6 +169,7 @@ class MaterialProvider:
                 "如使用其他兼容服务，再填写 LLM_API_KEY。"
             )
 
+    @activity.observed_model
     def complete(self, content, *, vision: bool, system: str = _SYSTEM, json_mode=False) -> list[dict]:
         remaining = self.deadline - time.monotonic()
         if remaining <= .1:
@@ -397,8 +399,11 @@ def _dedupe(candidates: list[Point]) -> tuple[list[Point], int]:
 
 def extract_material(path: Path, *, live=False, pages=None, include_images=True, original_name=None) -> MaterialResult:
     path = Path(path)
-    with trace_tool("read_course_material"):
+    with trace_tool("read_course_material") as span:
         material = read_material(path, pages=pages, figures=live and include_images)
+        span.summary.update(sources=len(material.blocks), images=len(material.images))
+    if not material.images:
+        activity.skipped("analyze_diagram", "no_images" if live and include_images else "offline_image_not_analyzed")
     filename = _display(Path(original_name or path.name).name)[:180]
     if has_unwanted_wording(filename):
         filename = "上传资料"
@@ -429,7 +434,7 @@ def extract_material(path: Path, *, live=False, pages=None, include_images=True,
     for image in material.images:
         with trace_tool("analyze_diagram"):
             candidates.extend(_from_image(provider, image))
-    with trace_tool("verify_sources_and_deduplicate"):
+    with trace_tool("verify_sources_and_deduplicate") as span:
         playable, conflicts = _dedupe(candidates)
         if len(playable) > MAX_MATERIAL_POINTS:
             playable = playable[:MAX_MATERIAL_POINTS]
@@ -451,4 +456,5 @@ def extract_material(path: Path, *, live=False, pages=None, include_images=True,
                 knowledge_type=point.relation, evidence=point.evidence[:2000],
                 source_ids=point.sources, page=point.page,
             ))
+        span.summary.update(knowledge_count=len(knowledge), warnings_count=len(material.warnings[:12]))
         return MaterialResult(knowledge=knowledge, warnings=material.warnings[:12])

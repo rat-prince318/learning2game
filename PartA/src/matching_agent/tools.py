@@ -111,7 +111,13 @@ class RunContext:
                          model: type[BaseModel]) -> dict:
         self.reserve_model_call()
         await self.emit("model_request", task=task, request_number=self.model_calls)
-        return await self.client.structured(task, prompt, payload, model.model_json_schema())
+        ok = False
+        try:
+            result = await self.client.structured(task, prompt, payload, model.model_json_schema())
+            ok = True
+            return result
+        finally:
+            await self.emit("model_finished", task=task, ok=ok)
 
     async def dispatch(self, call: ToolCall, available: dict[str, ToolSpec]) -> dict:
         if self.tool_calls >= 12:

@@ -1,5 +1,6 @@
 import { getLocale, hasLocalePreference, msg, setLocale } from '../../js/locale.js';
 import { escapeHtml } from '../../js/utils.js';
+import { createActivityView } from '../../js/tool-activity.js';
 import katex from '../../study/katex/tex.mjs';
 import { NoesisStage3D } from './scene3d.js';
 import { CombatVFX2D } from './vfx2d.js';
@@ -176,7 +177,6 @@ function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
   const failed = job.status === 'failed';
   const pct = done ? 100 : Math.max(2, Math.min(96, Math.round(smoothPct ?? rawPct)));
   let curStage = Number(job.stage_index || 1);
-  if (!done && !failed && curStage === 2 && pct >= 56) curStage = 3;
 
   const stageLabels = {
     1: msg("STAGE 01 // 多格式文档与公式图像深度解析", "STAGE 01 // Read documents and equations"),
@@ -216,6 +216,24 @@ function renderIngestProgressHTML(job, smoothPct = null, elapsedSec = 0) {
   `;
 }
 
+const ingestViews = new WeakMap();
+function renderIngestProgress(panelEl, job, pct = null, seconds = 0) {
+  let entry = ingestViews.get(panelEl);
+  if (!entry || !panelEl.contains(entry.progress)) {
+    const progress = document.createElement('div');
+    const activityRoot = document.createElement('div');
+    panelEl.replaceChildren(progress, activityRoot);
+    entry = {progress, view:createActivityView(activityRoot,{theme:'noesis'})};
+    ingestViews.set(panelEl,entry);
+  }
+  entry.progress.innerHTML = renderIngestProgressHTML(job,pct,seconds);
+  entry.view.update({jobs:[{...job,mode:job.generation_mode === 'model' ? 'live' : job.generation_mode}],lang:getLocale()});
+}
+function mountCourseActivity(campaign) {
+  const root = el.wsRoot.querySelector('[data-course-activity]');
+  if (root) createActivityView(root,{theme:'noesis'}).update({jobs:[{...campaign,status:'completed',mode:campaign.generation_mode === 'model' ? 'live' : campaign.generation_mode}],lang:getLocale(),historical:true});
+}
+
 async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl }) {
   if (pendingImport()) {
     offerImportResume(panelEl);
@@ -236,7 +254,7 @@ async function runNoesisCourseIngest(files, { factionId, courseTitle, panelEl })
   const tStart = performance.now();
   let displayPct = 4;
   panelEl.classList.remove('hidden');
-  panelEl.innerHTML = renderIngestProgressHTML(
+  renderIngestProgress(panelEl,
     {
       percent: 4,
       stage_index: 1,
@@ -266,11 +284,11 @@ async function pollNoesisImport(job, panelEl, tStart = performance.now()) {
     if (job.status === 'completed') {
       bindImportToken(jobId, job.campaign.campaign_id);
       clearPendingImport(jobId);
-      panelEl.innerHTML = renderIngestProgressHTML(job, 100, (performance.now() - tStart) * 0.001);
+      renderIngestProgress(panelEl, job, 100, (performance.now() - tStart) * 0.001);
       return job.campaign;
     }
     if (job.status === 'failed') {
-      panelEl.innerHTML = renderIngestProgressHTML(job, displayPct, (performance.now() - tStart) * 0.001);
+      renderIngestProgress(panelEl, job, displayPct, (performance.now() - tStart) * 0.001);
       forgetToken('job', jobId);
       clearPendingImport(jobId);
       throw new Error(job.error || job.message || msg("课程导入失败", "Course import failed."));
@@ -287,7 +305,7 @@ async function pollNoesisImport(job, panelEl, tStart = performance.now()) {
     if (srvPct > displayPct) {
       displayPct = srvPct;
     }
-    panelEl.innerHTML = renderIngestProgressHTML(job, displayPct, (performance.now() - tStart) * 0.001);
+    renderIngestProgress(panelEl, job, displayPct, (performance.now() - tStart) * 0.001);
   }
   offerImportResume(panelEl);
   throw new Error(msg('等待时间较长，后台可能仍在处理。可继续查看导入结果。', 'The import is taking longer. It may still be running; resume it to check the result.'));
@@ -1133,6 +1151,7 @@ function renderCodexWorkspace() {
   `;
   bindWsCommonHeader();
 
+  mountCourseActivity(c);
   el.wsRoot.querySelectorAll('[data-codex-node]').forEach((b) => {
     b.addEventListener('click', () => {
       sfx.play('click');
@@ -1454,6 +1473,7 @@ function renderUploadWorkspace() {
   `;
   bindWsCommonHeader();
   el.wsRoot.querySelector('#delete-current-course').addEventListener('click', deleteCurrentCourse);
+  mountCourseActivity(campaign);
   el.wsRoot.querySelector('#ws-file-input').disabled = !appState.capabilities || appState.capabilities.mode === 'unavailable';
 
   el.wsRoot.querySelector('#ws-file-input').addEventListener('change', async (e) => {
