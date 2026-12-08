@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from matching_agent.llm import BAILIAN_URL, BAILIAN_FLASH
 from matching_agent.wording import has_unwanted_wording
@@ -137,18 +138,35 @@ class MaterialProvider:
     """OpenAI-compatible bounded transport used only in explicitly selected live mode."""
 
     def __init__(self):
-        self.key = os.getenv("LLM_API_KEY", "")
-        use_bailian = not self.key and bool(os.getenv("DASHSCOPE_API_KEY"))
+        self.key = os.getenv("LLM_API_KEY", "").strip()
+        deepseek_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+        bailian_key = os.getenv("DASHSCOPE_API_KEY", "").strip()
+        self.provider = "generic"
         self.base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        self.text_model = os.getenv("LLM_TEXT_MODEL", "gpt-4o-mini")
-        self.vision_model = os.getenv("LLM_VISION_MODEL", "gpt-4o")
-        if use_bailian:
-            self.key = os.environ["DASHSCOPE_API_KEY"]
+        self.text_model = os.getenv("LLM_TEXT_MODEL", "").strip() or "gpt-4o-mini"
+        self.vision_model = os.getenv("LLM_VISION_MODEL", "").strip() or "gpt-4o"
+        if not self.key and deepseek_key:
+            self.provider = "deepseek"
+            self.key = deepseek_key
+            self.base_url = (os.getenv("DEEPSEEK_BASE_URL", "").strip()
+                             or "https://api.deepseek.com").rstrip("/")
+            self.text_model = os.getenv("DEEPSEEK_MODEL", "").strip() or "deepseek-flash"
+            self.vision_model = os.getenv("DEEPSEEK_VISION_MODEL", "").strip() or self.text_model
+        elif not self.key and bailian_key:
+            self.provider = "dashscope"
+            self.key = bailian_key
             self.base_url, self.text_model, self.vision_model = BAILIAN_URL, BAILIAN_FLASH, "qwen3-vl-plus"
+        self.is_official_deepseek = (
+            self.provider == "deepseek"
+            and urlsplit(self.base_url).hostname == "api.deepseek.com"
+        )
         self.timeout = max(1.0, min(float(os.getenv("LLM_TIMEOUT", "75")), 120))
         self.deadline = time.monotonic() + float(os.getenv("EDUGAME_SERVICE_TIMEOUT", "400"))
         if not self.key:
-            raise MaterialError("请在服务端配置 DASHSCOPE_API_KEY，或填写资料读取服务的 LLM_API_KEY。")
+            raise MaterialError(
+                "请在本地 .env 中设置 DEEPSEEK_API_KEY（platform.deepseek.com）；"
+                "如使用其他兼容服务，再填写 LLM_API_KEY。"
+            )
 
     def complete(self, content, *, vision: bool, system: str = _SYSTEM, json_mode=False) -> list[dict]:
         remaining = self.deadline - time.monotonic()
@@ -157,9 +175,13 @@ class MaterialProvider:
         payload = {"model": self.vision_model if vision else self.text_model,
                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
                    "max_tokens": 4096}
-        if self.base_url == BAILIAN_URL and not vision:
+        if self.provider == "dashscope" and not vision:
             payload["enable_thinking"] = False
-        if json_mode or (self.base_url == BAILIAN_URL and not vision):
+        elif self.is_official_deepseek:
+            # This transport extracts short JSON records. The hidden reasoning
+            # stream otherwise competes with the visible result for the budget.
+            payload["thinking"] = {"type": "disabled"}
+        if json_mode or (self.provider == "dashscope" and not vision):
             payload["response_format"] = {"type": "json_object"}
         for attempt in range(3):
             remaining = self.deadline - time.monotonic()
@@ -381,7 +403,7 @@ def extract_material(path: Path, *, live=False, pages=None, include_images=True,
     if has_unwanted_wording(filename):
         filename = "上传资料"
     provider = MaterialProvider() if live else None
-    if provider and os.getenv("DASHSCOPE_API_KEY") and material.images:
+    if provider and material.images:
         with trace_tool("transcribe_scanned_pages"):
             _read_scanned_text(material, provider)
     exam = parse_exam(material, filename)

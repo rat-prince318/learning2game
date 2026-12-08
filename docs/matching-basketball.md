@@ -18,10 +18,10 @@
 ## 用自己的资料出题
 
 1. 准备后端的 Python 环境。在线出题还需要 Node.js 22 或更高版本来验证数学公式。仓库附带浏览器需要的引擎文件，普通游玩无需安装 npm 依赖。
-2. 将百炼北京地域的服务凭证放在本机 `.env` 的 `DASHSCOPE_API_KEY`，将 `EDUGAME_MODE` 设为 `live`，运行 `python run.py`。首页的模式按钮会显示「云端模型」。选择 `offline` 可体验已生成的热身题及本地定义配对。
+2. 将 `platform.deepseek.com` 创建的 Key 放在本机 `.env` 的 `DEEPSEEK_API_KEY`，并设置 `DEEPSEEK_BASE_URL=https://api.deepseek.com`、`DEEPSEEK_MODEL=deepseek-flash`、`DEEPSEEK_VISION_MODEL=deepseek-flash` 和 `EDUGAME_MODE=live`，运行 `python run.py`。首页的模式按钮会显示「云端模型」。旧的 `DASHSCOPE_API_KEY` 仍兼容，但两家服务的 Key 不能混用。选择 `offline` 可体验已生成的热身题及本地定义配对。
 3. 上传 PPTX、PDF、DOCX、Markdown、TXT 或受支持的图片，选择语言、知识点和题量。资料和所选片段会按配置发送给模型服务，本地数据库保存本轮的出处和学习记录。
 
-百炼上的 `deepseek-v4.1-flash-1017` 生成球题、篮板、提示和讲解。视觉模型可在资料解析阶段读取扫描或图示。组题器优先采用正文、可验证的题目条件和已知解答，过滤课程行政信息、前后句背诵和缺图才能作答的题。题面只发布文字与公式。图示、扫描质量和原题信息不足会影响可用题量。[百炼 DeepSeek 模型说明](https://help.aliyun.com/zh/model-studio/deepseek-api)
+官方 `deepseek-flash` 读取资料中的文字和图片，并生成球题、篮板、提示和讲解；若配置了旧百炼凭证，仍沿用 `deepseek-v4.1-flash-1017` 和 `qwen3-vl-plus`。组题器优先采用正文、可验证的题目条件和已知解答，过滤课程行政信息、前后句背诵和缺图才能作答的题。题面只发布文字与公式。图示、扫描质量和原题信息不足会影响可用题量。[DeepSeek API 文档](https://api-docs.deepseek.com/)
 
 离线生成优先使用原题选项，并检查其答案类型。讲义里的定义可以转成术语辨认，计算题可以用同单位的常见误算结果做干扰项。材料过少，凑不齐有依据的干扰项时，界面会提示补充资料或使用云端出题。
 

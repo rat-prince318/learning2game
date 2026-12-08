@@ -642,68 +642,8 @@ def test_noesis_ingest_pipeline_and_unkeyed_exam_resilience(tmp_path, monkeypatc
     from backend.rpg import noesis_ingest
     import time
 
-    # Simulate deterministic fast LLM responses to test full 4-stage pipeline + progress polling
-    monkeypatch.setattr(
-        noesis_ingest,
-        "resolve_llm_config",
-        lambda: {"provider": "stub", "base_url": "http://stub", "api_key": "k", "model": "m", "vision_model": "m"},
-    )
-
-    def _fake_llm(cfg, system, user_content, *, max_tokens=4500):
-        if "node_quizzes" in system:
-            return {
-                "node_quizzes": [
-                    {
-                        "node_index": i,
-                        "questions": [
-                            {
-                                "difficulty": "easy",
-                                "prompt": f"一质量为 \\(m=2\\,\\text{{kg}}\\) 的简谐振子劲度系数 \\(k=8\\,\\text{{N/m}}\\)，角频率 \\(\\omega\\) 为多少？（节点 {i}）",
-                                "options": ["2 rad/s", "4 rad/s", "16 rad/s", "0.5 rad/s"],
-                                "correct": 0,
-                                "hint": "利用 \\(\\omega = \\sqrt{k/m}\\) 计算。",
-                                "explanation": "代入 \\(\\omega = \\sqrt{8/2} = 2\\,\\text{rad/s}\\)。",
-                            },
-                            {
-                                "difficulty": "medium",
-                                "prompt": f"简谐运动位移为最大振幅 \\(x_m\\) 处时，系统机械能分布满足？（节点 {i}）",
-                                "options": [
-                                    "动能为零，弹性势能达到最大值 \\(\\frac{1}{2}kx_m^2\\)",
-                                    "动能最大，势能为零",
-                                    "总机械能随时间衰减为零",
-                                    "加速度为零",
-                                ],
-                                "correct": 0,
-                                "hint": "在最大位移处瞬时速度为零。",
-                                "explanation": "端点处 \\(v=0\\)，全部机械能转化为势能 \\(\\frac{1}{2}kx_m^2\\)。",
-                            },
-                        ],
-                    }
-                    for i in range(4)
-                ]
-            }
-        return {
-            "chapter_name": "简谐振动与机械能守恒",
-            "subtitle": "回复力定律与相位动力学推导",
-            "discipline": "大学物理",
-            "nodes": [
-                {
-                    "topic": f"简谐运动动力学核心 {i + 1}",
-                    "facility_name": f"谐振信标{i + 1}",
-                    "archetype": "公式与定理型",
-                    "manual": {
-                        "intuition": "就像弹簧拉着滑块在平衡位置两侧来回对称摆动，偏离越远拉回来的力越大。",
-                        "core": "满足胡克型回复力 \\(F = -kx\\)，运动方程为 \\(x(t) = x_m \\cos(\\omega t + \\phi)\\)，其中 \\(\\omega = \\sqrt{k/m}\\)。",
-                        "example": "当 \\(m=2\\,\\text{kg}, k=8\\,\\text{N/m}\\) 时，角频率 \\(\\omega = 2\\,\\text{rad/s}\\)。",
-                        "pitfall": "切勿漏掉回复力公式中的负号，负号代表力始终指向平衡位置。",
-                        "source": "大学物理期末试卷与讲义 第 1 节",
-                    },
-                }
-                for i in range(4)
-            ],
-        }
-
-    monkeypatch.setattr(noesis_ingest, "_call_llm_json", _fake_llm)
+    from noesis_model_fixture import install_provider
+    install_provider(monkeypatch)
 
     # Unkeyed exam text that previously triggered legacy exam_material rejection!
     unkeyed_exam_doc = (
@@ -715,10 +655,11 @@ def test_noesis_ingest_pipeline_and_unkeyed_exam_resilience(tmp_path, monkeypatc
     ).encode("utf-8")
 
     app = create_app(data_dir=tmp_path, demo=False)
+    app.state.mode = "live"
     with TestClient(app) as client:
         resp = client.post(
             "/rpg/noesis/ingest",
-            data={"faction_id": "axiom", "course_title": "大学物理力学"},
+            data={"faction_id": "axiom", "course_title": "大学物理力学", "lang": "en"},
             files=[("files", ("physics_midterm_unkeyed.txt", unkeyed_exam_doc, "text/plain"))],
         )
         assert resp.status_code == 202, resp.text
@@ -733,8 +674,8 @@ def test_noesis_ingest_pipeline_and_unkeyed_exam_resilience(tmp_path, monkeypatc
 
         assert job["status"] == "completed", job
         assert job["percent"] == 100
-        assert job["nodes_extracted"] == 4
-        assert job["questions_authored"] == 8
+        assert job["nodes_extracted"] == 2
+        assert job["questions_authored"] == 4
         camp = job["campaign"]
         assert camp["faction_id"] == "axiom"
         assert "识别出试卷" not in json.dumps(camp, ensure_ascii=False)

@@ -1,0 +1,23 @@
+{
+  "mode": "live",
+  "court_offline": "passed",
+  "model_requests": 12,
+  "noesis_offline": {
+    "status": "completed",
+    "synthetic_round_status": "passed"
+  },
+  "request_limit": 24,
+  "human_review_status": "pending",
+  "cases": [
+    {
+      "case_id": "preview_zh",
+      "status": "completed",
+      "synthetic_round_status": "passed"
+    },
+    {
+      "case_id": "review_zh",
+      "status": "failed",
+      "synthetic_round_status": "not_run"
+    }
+  ]
+}

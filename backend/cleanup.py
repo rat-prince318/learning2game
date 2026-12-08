@@ -1,4 +1,4 @@
-"""Offline, per-material cleanup of private files, games, sessions and jobs."""
+"""Offline cleanup of one source material or one Noesis course and its progress."""
 
 import argparse
 from pathlib import Path
@@ -69,9 +69,24 @@ def delete_material(data_dir: Path, material_id: str) -> bool:
     return True
 
 
+def delete_noesis_campaign(data_dir: Path, campaign_id: str) -> bool:
+    """Local administrator recovery for an old or lost browser deletion receipt."""
+    root = data_dir.resolve(strict=True)
+    db_path = root / "edugame.sqlite3"
+    if not db_path.is_file():
+        raise ValueError("No EduGame database in the supplied directory.")
+    with exclusive_store(root), open_database(db_path, write=True) as conn:
+        deleted = conn.execute("DELETE FROM noesis_campaigns WHERE id=?", (campaign_id,)).rowcount
+    return deleted > 0
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", required=True, type=Path)
-    parser.add_argument("--material", required=True, help="material_id returned by POST /materials")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--material", help="material_id returned by POST /materials")
+    target.add_argument("--noesis-campaign", help="Noesis campaign_id; stop the server before cleanup")
     args = parser.parse_args()
-    print("Deleted." if delete_material(args.data_dir, args.material) else "Already absent.")
+    deleted = (delete_material(args.data_dir, args.material) if args.material
+               else delete_noesis_campaign(args.data_dir, args.noesis_campaign))
+    print("Deleted." if deleted else "Already absent.")

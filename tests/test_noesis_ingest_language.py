@@ -26,52 +26,28 @@ def finish(client, job_id, lang):
 
 
 def test_chinese_source_english_manual_resumes_after_quiz_repair(tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(ingest, "resolve_llm_config", lambda: {"provider": "stub"})
-    manual = {
-        "intuition": "Retrieval brings relevant text into view.",
-        "core": "Ground each claim in a retrieved passage.",
-        "example": "Quote the provision that sets the filing deadline.",
-        "pitfall": "A matching keyword alone does not establish the claim.",
-        "source": "seminar.txt, section 1",
-    }
-
-    def generate(cfg, system, user_content, **kwargs):
-        calls.append(system)
-        if "node_quizzes" in system:
-            return {"node_quizzes": [{"node_index": 0, "questions": [
-                {"prompt": "What makes a claim verifiable?", "options": ["A quotation", "A guess", "A logit", "A token"],
-                 "correct": 0, "hint": manual["core"], "explanation": manual["example"]},
-                {"prompt": "What supports a filing deadline?", "options": ["A statute", "A header", "A color", "A typeface"],
-                 "correct": 0, "hint": manual["core"], "explanation": manual["example"]},
-            ]}]}
-        assert "检索" in user_content
-        # A mixed-language inline question is dropped and repaired in the requested language.
-        return {"chapter_name": "Retrieval", "subtitle": "Checking legal evidence", "discipline": "Law",
-                "nodes": [{"topic": "Retrieval", "facility_name": "Archive", "manual": manual,
-                           "archetype": "Text & Interpretation",
-                           "questions": [{"prompt": "检索到相关的法条后应当做什么？", "options": ["一", "二", "三", "四"],
-                                          "correct": 0, "hint": "核验引文来源再回答。", "explanation": "检查原始证据。"}]}]}
-
-    monkeypatch.setattr(ingest, "_call_llm_json", generate)
+    from noesis_model_fixture import install_provider
+    def malformed(stage, payload, result):
+        if stage == "author":
+            result["nodes"][0]["questions"][0]["options"][0] = "中文答案"
+        return result
+    instances = install_provider(monkeypatch, transform=malformed)
     with TestClient(create_app(data_dir=tmp_path, demo=True)) as client:
+        client.app.state.mode = "live"
         job = client.post("/rpg/noesis/ingest", data={"lang": "en", "course_title": "Seminar"},
-                          files={"files": ("seminar.txt", "用检索增强回答时应核对原始法条。".encode(), "text/plain")}).json()
+                          files={"files": ("seminar.txt", "用检索增强回答时应核对原始法条和引文的出处。".encode(), "text/plain")}).json()
         done = finish(client, job["job_id"], "en")
-        assert done["status"] == "completed", done["error"]
-        assert done["detected_genre"] == "Lecture notes"
-        assert done["questions_authored"] == 2
+        assert done["status"] == "completed", done
+        assert done["questions_authored"] == 4 and done["generation_mode"] == "model"
+        assert done["review_summary"]["repair_rounds"] == 1
         assert done["message"].startswith("Imported")
-        zh = finish(client, job["job_id"], "zh")
-        assert zh["message"].startswith("已导入") and zh["detected_genre"] == "课程讲义"
-        assert done["campaign"]["course_title"] == "Seminar"
+        assert finish(client, job["job_id"], "zh")["message"].startswith("已导入")
         view = client.get(f"/rpg/noesis/campaigns/{done['campaign_id']}?lang=en").json()
         assert view["content_lang"] == "en"
-        node = view["chapters"][0]["nodes"][0]
-        assert node["manual"] == manual
-        assert node["questions"][1]["prompt"] == "What supports a filing deadline?"
-        assert "correct" not in node["questions"][0]
-        assert len(calls) == 2 and all("English" in system for system in calls)
+        assert all("correct" not in q for ch in view["chapters"] for n in ch["nodes"] for q in n["questions"])
+        names = [t["name"] for t in done["tool_calls"]]
+        assert "repair_course_chapter" in names and "blind_solve_course_questions" in names
+        assert any("English" in c["messages"][1]["content"] for c in instances[0].calls if c["tools"] is None)
 
 
 def test_offline_saves_grounded_glossary_and_reports_cross_language_failure(tmp_path, monkeypatch):
@@ -89,7 +65,7 @@ def test_offline_saves_grounded_glossary_and_reports_cross_language_failure(tmp_
                 assert job["status"] == "completed", job
                 assert job["nodes_extracted"] == 4 and job["questions_authored"] == 8
             else:
-                assert job["status"] == "failed" and job["campaign_id"] is None
+                assert job["status"] == "failed" and job["campaign"] is None
                 assert "模型" in job["error"]
                 assert "course model" in finish(client, first["job_id"], "en")["error"]
 
@@ -119,56 +95,37 @@ def test_field_language_and_direct_prose(text, lang, label, ok):
 
 
 def test_wrong_manual_style_and_short_untranslated_answer_are_regenerated(monkeypatch):
-    calls = []
-    def generate(cfg, system, user, **kwargs):
-        calls.append(system)
-        question = {"prompt": "What stays constant in an isolated system?", "options": ["Total energy", "Speed", "Density", "Mass flow"],
-                    "correct": 0, "hint": "Track all forms of energy.", "explanation": "An isolated system conserves total energy."}
-        if '"revisions"' in system:
-            assert list(json.loads(user).values()) == [{"field": "core", "text": "It is not merely kinetic but also potential."}]
-            return {"revisions": {"0": "The total includes both kinetic and potential energy."}}
-        if "node_quizzes" in system:
-            return {"node_quizzes": [{"node_index": 0, "questions": [question, dict(question, prompt="What does energy conservation constrain?")]}]}
-        manual = {"core": "Its total energy stays constant.", "example": "A spring exchanges potential and kinetic energy.",
-                  "intuition": "Energy can change form.", "pitfall": "Include the whole system.", "source": "《力学》·第 2 页"}
-        if len(calls) == 1:
-            manual["core"] = "It is not merely kinetic but also potential."
-        return {"chapter_name": "Energy", "nodes": [{"topic": "Energy", "manual": manual,
-                "questions": [dict(question, options=["势能", "Speed", "Density", "Mass flow"])]}]}
-
-    monkeypatch.setattr(ingest, "_call_llm_json", generate)
-    chapter = ingest._author_window({"provider": "stub"}, 1, 1, [{"text": "能量守恒", "label": "《力学》"}],
-                                    ("Textbook", "Extract the relevant concepts."), "en")
-    assert len(calls) == 3
-    assert chapter["nodes"][0]["manual"]["source"] == "《力学》·第 2 页"
-    assert chapter["nodes"][0]["questions"][0]["options"][0] == "Total energy"
+    from noesis_model_fixture import install_provider, CONFIG
+    def malformed(stage, payload, result):
+        if stage == "author":
+            result["nodes"][0]["manual"]["core"] = "It is not merely kinetic but also potential."
+        return result
+    install_provider(monkeypatch, transform=malformed)
+    units = ingest.parse_document_pages("notes.txt", b"Recall measures the fraction of all relevant items retrieved.", "en")
+    chapter = ingest._author_window(CONFIG, 1, 1, units, ("Lecture notes", "Read the sources."), "en")
+    assert len(chapter["nodes"]) == 2
+    assert chapter["_metadata"]["review_summary"]["repair_rounds"] == 1
+    assert all("not merely" not in n["manual"]["core"] for n in chapter["nodes"])
 
 
 def test_quiz_retry_keeps_accepted_questions_and_targets_only_unfinished_topics(monkeypatch):
-    manual = {k: "A larger sample can reduce sampling error." for k in ("core", "example", "intuition", "pitfall")}
-    good = {"prompt": "What happens to the sample mean?", "options": ["Less variation", "Higher bias", "More bias", "A larger population"],
-            "correct": 0, "hint": "Consider repeated sampling.", "explanation": "Averaging reduces sampling variation."}
-    bad = dict(good, options=["方差", "Higher bias", "More bias", "A larger population"])
-    requests = []
-
-    def generate(cfg, system, user, **kwargs):
-        if "node_quizzes" not in system:
-            return {"chapter_name": "Sampling", "nodes": [
-                {"topic": "Mean", "manual": manual.copy(), "questions": [dict(good)]},
-                {"topic": "Variance", "manual": manual.copy(),
-                 "questions": [dict(good), dict(good, prompt="What measures dispersion?")]},
-            ]}
-        requests.append(json.loads(user))
-        candidate = bad if len(requests) == 1 else dict(good, prompt="Why take a larger sample?")
-        return {"node_quizzes": [{"node_index": 0, "questions": [dict(good), candidate]}]}
-
-    monkeypatch.setattr(ingest, "_call_llm_json", generate)
-    chapter = ingest._author_window({"provider": "stub"}, 1, 1, [{"text": "Sample mean and sample variance", "label": "Notes"}],
-                                    ("Lecture notes", "Study sampling."), "en")
-    assert [list(row["node_index"] for row in batch) for batch in requests] == [[0], [0]]
-    assert requests[1][0]["already_accepted"] == [good["prompt"]]
-    assert [q["prompt"] for q in chapter["nodes"][0]["questions"]] == [good["prompt"], "Why take a larger sample?"]
-
+    from noesis_model_fixture import install_provider, CONFIG
+    repairs = []
+    def malformed(stage, payload, result):
+        if stage == "author":
+            result["nodes"][0]["questions"][0]["correct"] = 1
+        if stage == "repair":
+            repairs.append(payload)
+        return result
+    install_provider(monkeypatch, transform=malformed)
+    units = ingest.parse_document_pages("notes.txt", b"Recall measures the fraction of all relevant items retrieved.", "en")
+    chapter = ingest._author_window(CONFIG, 1, 1, units, ("Lecture notes", "Read the sources."), "en")
+    assert len(chapter["nodes"]) == 2
+    assert len(repairs) == 1
+    assert [n["topic"] for n in repairs[0]["failed_nodes"]] == ["Recall"]
+    assert repairs[0]["approved_topics"] == ["Precision"]
+    assert repairs[0]["failed_nodes"][0]["review_findings"]["questions"]
+    assert all("review_findings" not in node for node in chapter["nodes"])
 
 
 def test_rewording_keeps_exact_equations_evidence_and_signed_quantities():

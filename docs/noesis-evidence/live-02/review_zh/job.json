@@ -1,0 +1,108 @@
+{
+  "job_id": "ing-ab392bc51c88",
+  "status": "failed",
+  "stage": "failed",
+  "content_lang": "zh",
+  "course_title": "有界队列与栈：自编图文课程",
+  "faction_id": "arbiter",
+  "pages_parsed": 2,
+  "chapters_total": 1,
+  "chapters_requested": 1,
+  "chapters_done": 1,
+  "nodes_extracted": 0,
+  "questions_authored": 0,
+  "campaign_id": "nm-9720cc4ee1fe",
+  "error": "通过审核的内容不足以组成章节。请补充更清晰的资料后重试。",
+  "message": "通过审核的内容不足以组成章节。请补充更清晰的资料后重试。",
+  "usage": {
+    "requests": 4,
+    "request_limit": 12,
+    "per_chapter_limit": 24,
+    "chapters": {
+      "1": 4
+    },
+    "prompt_tokens": 4138,
+    "completion_tokens": 970,
+    "responses_with_usage": 4
+  },
+  "tool_calls": [
+    {
+      "name": "read_course_sources",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 0.03,
+      "chapter": 1,
+      "repair_round": 0
+    },
+    {
+      "name": "analyze_course_figure",
+      "origin": "model",
+      "status": "ok",
+      "duration_ms": 2302.74,
+      "chapter": 1,
+      "repair_round": 0
+    }
+  ],
+  "warnings": [
+    "部分资料或题目未通过检查，已从课程中省略。请查看导入记录。"
+  ],
+  "omissions": [
+    {
+      "scope": "chapter",
+      "label": "1",
+      "reason": "model_output_truncated"
+    },
+    {
+      "scope": "chapter",
+      "label": "1",
+      "reason": "insufficient_reviewed_nodes"
+    }
+  ],
+  "authoring_profile": {
+    "id": "review",
+    "faction_id": "arbiter",
+    "title_zh": "复习",
+    "title_en": "Revision",
+    "objective": "Consolidate the supplied material for a learner already familiar with its basic terms. Focus on supported distinctions, common confusions, boundary conditions and combinations of concepts. Give concise reminders and explain why competing interpretations fail.",
+    "question_focus": "Check a meaningful distinction or boundary and an application that combines supported facts. Keep every question self-contained and make distractors plausible; do not create difficulty by withholding a premise or using ambiguous language.",
+    "difficulty_levels": [
+      "medium",
+      "hard"
+    ]
+  },
+  "source_manifest": [
+    {
+      "source_id": "src-9f49bd645de6e6d96be97e51",
+      "label": "bounded-containers.zh.md 第 1 节",
+      "filename": "bounded-containers.zh.md",
+      "page": 1,
+      "kind": "text",
+      "sha256": "04be0e65232e4cb8d54936792e2b7b98999d59eedc0732eba01fddf775a69ad1"
+    },
+    {
+      "source_id": "src-fed396081ae47eac11d943ca",
+      "label": "queue-state.png 图示页 / image 1",
+      "filename": "queue-state.png",
+      "page": 1,
+      "kind": "image",
+      "sha256": "890fd8a97dc3989b1a6453c44bca12ceb6e075223a1844f5b9897648d4d2f0e5"
+    }
+  ],
+  "review_summary": {
+    "nodes_reviewed": 0,
+    "questions_reviewed": 0,
+    "nodes_accepted": 0,
+    "questions_accepted": 0,
+    "nodes_rejected": 0,
+    "questions_rejected": 0,
+    "repair_rounds": 0,
+    "issue_codes": [
+      "model_output_truncated"
+    ],
+    "status": "failed"
+  },
+  "review_status": null,
+  "generation_mode": "model",
+  "created_at": 1796721547.0940156,
+  "updated_at": 1796721554.8749456
+}

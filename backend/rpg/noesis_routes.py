@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path, PureWindowsPath
+from secrets import compare_digest, token_urlsafe
 from sqlite3 import Connection
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..db import connection
+from ..noesis_storage import SourceMaterialMissing, store_campaign
 from . import noesis_catalog, noesis_engine, noesis_ingest
 
 router = APIRouter(prefix="/rpg/noesis", tags=["Noesis Matrix RPG"])
@@ -116,6 +119,12 @@ def get_catalog(lang: Literal["zh", "en"] = "zh"):
     return noesis_catalog.get_catalog_payload(lang)
 
 
+@router.get("/capabilities")
+def capabilities(request: Request):
+    """Disclose this importer's actual mode without exposing credentials."""
+    return noesis_ingest.ingest_capabilities(request.app.state.mode)
+
+
 @router.post("/ingest", status_code=202)
 async def ingest_course_files(
     request: Request,
@@ -125,6 +134,10 @@ async def ingest_course_files(
     lang: Literal["zh", "en"] = Form("zh"),
 ):
     """Upload arbitrary course documents (PDF/PPTX/DOCX/TXT/MD/PNG/JPG) and launch LLM ingestion with live progress."""
+    capability = noesis_ingest.ingest_capabilities(request.app.state.mode)
+    if not capability["available"]:
+        raise HTTPException(503, "Configure a model service before importing in live mode, or use offline mode."
+                            if lang == "en" else "请先配置模型服务再使用云端导入，或切换为离线模式。")
     if not files or len(files) > 10:
         raise HTTPException(422, "Upload between 1 and 10 course files." if lang == "en" else "请上传 1 至 10 份课程资料文件。")
     payload: list[tuple[str, bytes]] = []
@@ -140,22 +153,34 @@ async def ingest_course_files(
             raise HTTPException(413, f"{name} exceeds the 96 MB limit per file." if lang == "en" else f"文件《{name}》超过单文件 96MB 上限。")
         payload.append((name, raw))
 
+    delete_token = token_urlsafe(32)
     job_id = noesis_ingest.start_ingest_job(
         request.app,
         files_payload=payload,
         faction_id=faction_id,
         course_title=course_title,
         lang=lang,
+        delete_token_hash=sha256(delete_token.encode()).hexdigest(),
     )
-    return noesis_ingest.get_ingest_job(job_id)
+    # This creation receipt is the only response that contains the credential.
+    # It is never put in the campaign state or the pollable job registry.
+    return {**noesis_ingest.get_ingest_job(job_id), "delete_token": delete_token}
 
 
 @router.get("/ingest/{job_id}")
-def poll_ingest_job(job_id: str, lang: Literal["zh", "en"] | None = None):
+def poll_ingest_job(job_id: str, request: Request, lang: Literal["zh", "en"] | None = None):
     """Poll real-time 0..100% progress, stage detail, and completed campaign payload."""
     job = noesis_ingest.get_ingest_job(job_id, lang=lang)
     if job is None:
         raise HTTPException(404, f"Import job not found: {job_id}" if lang == "en" else f"找不到导入任务：{job_id}")
+    # Imports reserve their future campaign ID before a worker has saved it.
+    # Only a completed job promises that the database row already exists.
+    if job.get("status") == "completed" and (campaign_id := job.get("campaign_id")):
+        with connection(request.app) as conn:
+            exists = conn.execute("SELECT 1 FROM noesis_campaigns WHERE id=?", (campaign_id,)).fetchone()
+        if not exists:
+            noesis_ingest.forget_ingest_campaign(campaign_id)
+            raise HTTPException(404, "The imported course has been deleted." if lang == "en" else "这份导入课程已被删除。")
     return job
 
 
@@ -182,14 +207,15 @@ def create_campaign(body: CreateCampaignRequest, request: Request):
     except noesis_engine.NoesisError as exc:
         raise _translate_error(exc) from None
 
-    with connection(request.app, write=True) as conn:
-        campaign_id = f"nm-{uuid4().hex[:12]}"
-        conn.execute(
-            """INSERT INTO noesis_campaigns(id, faction_id, course_title, state_json)
-               VALUES(?, ?, ?, ?)""",
-            (campaign_id, state["faction_id"], state["course_title"], json.dumps(state, ensure_ascii=False)),
-        )
-        return noesis_engine.build_campaign_view(campaign_id, state)
+    delete_token = token_urlsafe(32)
+    campaign_id = f"nm-{uuid4().hex[:12]}"
+    try:
+        with connection(request.app, write=True) as conn:
+            store_campaign(conn, campaign_id, state, sha256(delete_token.encode()).hexdigest())
+    except SourceMaterialMissing:
+        raise HTTPException(409, "A source was deleted. Upload it again before creating this course."
+                            if body.lang == "en" else "来源资料已被删除，请重新上传后再创建课程。") from None
+    return {**noesis_engine.build_campaign_view(campaign_id, state), "delete_token": delete_token}
 
 
 @router.get("/campaigns/{campaign_id}")
@@ -198,6 +224,22 @@ def get_campaign(campaign_id: str, request: Request, lang: Literal["zh", "en"] =
     with connection(request.app) as conn:
         state = _load_campaign(conn, campaign_id, lang)
         return noesis_engine.build_campaign_view(campaign_id, state)
+
+
+@router.delete("/campaigns/{campaign_id}", status_code=204, response_class=Response)
+def delete_campaign(campaign_id: str, request: Request, lang: Literal["zh", "en"] = "zh"):
+    """Delete notes, questions and progress using the browser's creation receipt."""
+    supplied = sha256(request.headers.get("X-Noesis-Token", "").encode()).hexdigest()
+    with connection(request.app, write=True) as conn:
+        row = conn.execute("SELECT delete_token_hash FROM noesis_campaigns WHERE id=?", (campaign_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Course not found." if lang == "en" else "找不到这份课程。")
+        if not row["delete_token_hash"] or not compare_digest(row["delete_token_hash"], supplied):
+            raise HTTPException(403, "Use the browser that created this course, or the local administrator cleanup command for an older save."
+                                if lang == "en" else "请使用创建课程时的浏览器删除；旧存档或凭证丢失时，请使用本地管理员清理命令。")
+        conn.execute("DELETE FROM noesis_campaigns WHERE id=?", (campaign_id,))
+    noesis_ingest.forget_ingest_campaign(campaign_id)
+    return Response(status_code=204)
 
 
 @router.post("/campaigns/{campaign_id}/language")
