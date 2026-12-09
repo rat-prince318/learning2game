@@ -12,6 +12,17 @@ for(const [lang,branch,width,height] of [['zh','home',1360,880],['en','stay',390
     await page.clock.install();await page.goto('/rpg/chronicle.html?lang='+lang+'&preview='+(branch==='home'?'book':'book-stay'));
     const book=page.locator('.history-finale'),phase=await book.getAttribute('data-phase');
     expect(phase).toBe('arrival');await page.clock.runFor(3650);
+    const atlas=page.getByRole('img',{name:lang==='en'?/Atlas of nine realms/:/九国疆域图/});
+    await expect(atlas.locator('.hf-realm')).toHaveCount(9);
+    const valley=atlas.locator('.hf-valley');
+    await expect(valley).toHaveText(lang==='en'?'Dragon Realm':'苍龙境');
+    const legible=await atlas.evaluate(el=>{
+      const bounds=el.getBoundingClientRect();
+      const labels=[...el.children].map(label=>label.getBoundingClientRect());
+      return labels.every((r,i)=>r.left>=bounds.left&&r.right<=bounds.right&&r.top>=bounds.top&&r.bottom<=bounds.bottom&&
+        labels.slice(i+1).every(s=>r.right<=s.left||s.right<=r.left||r.bottom<=s.top||s.bottom<=r.top));
+    });
+    expect(legible).toBe(true);
     const read=page.locator('.hf-passage'),control=page.locator('.hf-controls button').first();
     await control.click();const first=await read.innerText();await page.clock.runFor(25000);
     expect(await read.innerText()).toBe(first);

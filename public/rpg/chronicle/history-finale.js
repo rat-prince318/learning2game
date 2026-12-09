@@ -27,9 +27,17 @@ export function openHistoryBook(host,{branch,lang,lines,progress,remember,restar
   const page=el('article',null,'hf-paper hf-map-page');
   const top=el('header',null,'hf-running');top.append(el('span',t('列国舆图','Atlas of the Realms')),el('span',t('卷八','Book VIII')));
   const atlas=el('div',null,'hf-atlas');
-  atlas.setAttribute('role','img');atlas.setAttribute('aria-label',t('沧澜国、苍龙境及邻国的疆域图','Map of Canglan, the Dragon Realm and their neighbors'));
-  for(const [x,y,zh,english,minor] of [[25,45,'沧澜国','Canglan'],[75,56,'苍龙境','Dragon Realm'],[44,17,'北庭','Northern Court',true],[48,82,'南越','Southern Yue',true]]){
-    const mark=el('span',t(zh,english),minor?'hf-realm minor':'hf-realm');
+  atlas.setAttribute('role','img');
+  atlas.setAttribute('aria-label',t('九国疆域图。沧澜国东南，越过雪岭是一处小山谷。谷中几户人家围着一座木殿，这便是苍龙境。',
+    'Atlas of nine realms. A pass southeast of Canglan opens into a tiny valley. The timber hall and handful of homes there make up the Dragon Realm.'));
+  // Positions follow the ink boundaries on the map. The valley label sits off its eastern edge.
+  const realms=[
+    [21,13,'北庭','Northern Court'],[51,17,'赤垣','Chiyuan'],[82,17,'澄湖','Chenghu'],
+    [23,43,'沧澜国','Canglan'],[79,45,'东衡','Dongheng'],[12,77,'西陵','Xiling'],
+    [43,81,'南越','Southern Yue'],[80,83,'海陵','Hailing'],[60,58,'苍龙境','Dragon Realm','valley'],
+  ];
+  for(const [x,y,zh,english,kind] of realms){
+    const mark=el('span',t(zh,english),kind==='valley'?'hf-realm hf-valley':'hf-realm');
     mark.style.left=x+'%';mark.style.top=y+'%';atlas.append(mark);
   }
   const panel=el('div',null,'hf-caption');

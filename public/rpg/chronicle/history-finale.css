@@ -31,12 +31,15 @@
 }
 .hf-running,.hf-legend {display:flex;justify-content:space-between;align-items:center;flex:none;color:#624a31;}
 .hf-running {border-top:2px solid #735834;border-bottom:1px solid #a18759;padding:.21em 0;font-size:clamp(11px,1.65cqh,17px);letter-spacing:.12em;}
-.hf-atlas {height:49%;position:relative;flex:none;background:url("./finale-art/kingdoms.webp") center/100% 100% no-repeat;
+.hf-atlas {height:49%;position:relative;flex:none;container-type:inline-size;background:url("./finale-art/kingdoms.webp") center/100% 100% no-repeat;
   border:1px solid #8e754f;box-shadow:0 0 0 2px #e5cda5,0 0 0 3px #a98d5e;}
 .hf-realm {position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1.1;
-  padding:.14em .35em .12em;letter-spacing:.13em;font-size:clamp(12px,2.65cqh,30px);font-weight:bold;color:#312b24;
-  text-shadow:0 1px 5px #ffe8ba,1px 1px 3px #ffe8ba;background:#f5dfb8ca;border:1px solid #654c2e99;}
-.hf-realm.minor {font-size:clamp(10px,1.6cqh,17px);font-weight:400;letter-spacing:.08em;border:none;background:#e6d0a4a8;}
+  padding:.08em .28em;letter-spacing:.12em;font-size:clamp(10px,4.3cqw,26px);font-weight:650;color:#302617;
+  text-shadow:0 0 .3em #fff0cc;background:radial-gradient(ellipse,#f1dcb3 28%,#f0dbafad 72%,transparent);}
+.hf-valley {transform:none;padding:.1em .22em;font-size:clamp(9px,2.9cqw,17px);font-weight:500;letter-spacing:.04em;
+  background:#f2dfb8e6;color:#592b20;}
+.hf-valley::before {content:"";position:absolute;right:100%;top:0;width:1.1em;border-top:1px solid #713e2a;
+  transform-origin:right center;transform:rotate(32deg);}
 .hf-caption {min-height:0;flex:1;display:flex;flex-direction:column;padding-top:2.3%;}
 .hf-legend {gap:.65em;line-height:1.35;font-size:clamp(12px,1.75cqh,19px);color:#82452e;}
 .hf-legend i {flex:1;height:1px;background:#9d80558c;}
@@ -78,7 +81,6 @@
   .hf-controls {bottom:max(5%,env(safe-area-inset-bottom));}
   .history-finale:is([data-phase=closing],[data-phase=cover],[data-phase=black],[data-phase=actions]) .hf-camera {transform:translateX(-75%) rotateZ(-.55deg);}
   .history-finale[data-phase=arrival] .hf-camera {animation-name:hf-mobile-pullback;}
-  .hf-realm {font-size:clamp(13px,4vw,24px);}
   .hf-passage {font-size:clamp(16px,4.8vw,27px);}
   .hf-actions {flex-direction:column;gap:.8em;}
 }
