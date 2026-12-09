@@ -8,7 +8,7 @@
 
 [简体中文](README.md)　/　[English](README.en.md)
 
-[🏀 Basketball](#court)　 [🏮 The Lantern Road](#chronicle)　 [🌌 Noesis Matrix](#matrix)　 [🚀 Run](#start)　 [🛠 Tool trace](#tools)　 [📘 Course brief](#brief)
+[🏀 Basketball](#court)　 [🏮 The Lantern Road](#chronicle)　 [🌌 Noesis Matrix](#matrix)　 [🚀 Run](#start)　 [🛠 Tool trace](#tools)　 [📘 Course requirements](#brief)
 
 </div>
 
@@ -102,28 +102,17 @@ Open the tool journal to see running and completed calls and inspect checks or r
 
 <a name="brief"></a>
 
-## 📘 Course brief and team roles
+## 📘 Course requirements
 
-The instructor asks each group to identify **a specific user or real setting**, explain why personalization matters, and show how a multimodal agent coordinates tools with distinct responsibilities. The demonstration should connect input, intermediate tool outputs and a useful result. The suggested report is a **single-column PDF of at least six pages** with each member’s contribution identified.
-
-| Suggested report section | Evidence to present |
+| Course requirement | How EduGame Agent addresses it |
 | --- | --- |
-| 1. Motivation and scenario | Compare two learners using the same handout for a first encounter and for exam revision |
-| 2. Users and personalization | Follow a teacher selecting pages, a student choosing a language or faction, and a player practising missed concepts |
-| 3. System and tools | Describe the document reader, visual interpretation, extraction, planner, generator, validator, grader and study review |
-| 4. Calling workflow | Trace one upload. Explain why each tool ran and what happened when a call failed |
-| 5. Implementation and prototype | Show the FastAPI service, SQLite persistence, the four browser games and one complete upload-to-review path |
-| 6. Results and analysis | Include original evidence, extracted notes, actual gameplay, incorrect answers, review output and a failed example |
-| 7. Limits, privacy and improvements | Discuss ambiguous diagrams, truncated output, teacher review, cross-subject evaluation and how to measure student learning |
-
-| Role | Engineering responsibility |
-| --- | --- |
-| A, agent development | Planning, function calling, game content generation, validation and repair |
-| B, knowledge processing | File parsing, concepts and definitions, objectives and source locations |
-| C, game development | Playable interactions, matches and encounters, feedback and results |
-| D, integration | Uploads, FastAPI, SQLite, resumable sessions, reports, integration and deployment |
-
-Add the members’ names and concrete implementation and testing contributions to the final report. The instructor also asked groups to send their roster and leader to the TA. Consultation during December 5–13 is hosted by the TA.
+| 1. Motivation and setting | Learners can use the same handout to prepare for class or revise for an exam. A newcomer can read field notes before answering, while a returning player can revisit missed questions. |
+| 2. Users and personalization | Teachers can select a page range. Students choose their answer language and, in Noesis Matrix, a faction for preview, in-depth study or revision. |
+| 3. System and tools | The document reader and visual interpretation tools extract material with source references. The agent uses it to plan exercises, generate questions and check answers. |
+| 4. Tool-calling workflow | The tool journal lists the calls triggered by an upload in order, with results for each step and records of repair attempts when a step fails. |
+| 5. Working prototype | The four browser games share a FastAPI backend. SQLite stores progress and answer records. |
+| 6. Results and analysis | The basketball report distinguishes first-attempt accuracy from accuracy across all attempts. The Noesis import records include generated content and a failed run in which the model output was cut short. |
+| 7. Limitations, privacy and future work | Complex diagrams can be misread. In model mode, relevant excerpts go to the selected provider. The effect on student learning still needs to be measured in the classroom. |
 
 ## 🔎 Data, limits and verification
 
