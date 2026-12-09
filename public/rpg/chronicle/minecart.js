@@ -1,3 +1,4 @@
+import {readChronicleSetting} from './profile-storage.js';
 import {studyMarkup} from '../../js/study.js';
 import {createRailRide} from './rail-ride.js';
 import {forkAt,crossingAt,hasCrossing,spine,DRAGON_CONTACT_DELAY} from './rail-path.js';
@@ -48,7 +49,7 @@ function linkStyles(){
   link.dataset.mineCart='';document.head.append(link);
 }
 function pref(key){
-  try{return localStorage.getItem('edugame.mine.'+key);}catch{return null;}
+  return readChronicleSetting('edugame.mine.'+key);
 }
 function savePref(key,value){
   try{localStorage.setItem('edugame.mine.'+key,value);}catch{}

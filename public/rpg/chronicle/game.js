@@ -1,3 +1,4 @@
+import {readChronicleSetting} from './profile-storage.js';
 import {createCourseDesk} from './course-desk.js';
 import {getLocale, setLocale} from '../../js/locale.js';
 import {createScore,storyCue} from './score.js';
@@ -32,7 +33,7 @@ setLocale(lang);
 const tr=(zh,en)=>lang==='en'?en:zh;
 let chapters,translations={},course,deck,state,stage,sceneKey='',disposeChallenge,active=false;
 let currentMode='',timer=0,toastTimer=0,generation=0,busy=false,lastCue='',sound=false;
-function readLocal(key) {try{return JSON.parse(localStorage.getItem(key));} catch{return null;}}
+function readLocal(key) {try{return JSON.parse(readChronicleSetting(key));} catch{return null;}}
 const rememberedSound=readLocal('edugame.lantern.chronicle.music');
 sound=rememberedSound!==false;
 function fresh() {

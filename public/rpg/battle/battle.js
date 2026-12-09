@@ -65,7 +65,7 @@ export function mountBattle(container, { sessionId, controller: suppliedControll
     const lang = find('[data-act="lang"]');
     lang.textContent = msg('EN','中文');
     lang.setAttribute('aria-label',msg('Switch to English','切换至中文'));
-    if (standalone) document.title = msg('烟柳渡首领战','Willow Ferry Battle')+' | Learning2Game';
+    if (standalone) document.title = msg('烟柳渡首领战','Willow Ferry Battle')+' | EduGame Agent';
     const sound = find('[data-act="sound"]'), motion = find('[data-act="motion"]');
     sound.setAttribute('aria-pressed', String(!muted));
     sound.setAttribute('aria-label', msg('战斗音效','Battle audio'));
@@ -108,7 +108,7 @@ export function mountBattle(container, { sessionId, controller: suppliedControll
 
   function render() {
     if (standalone) {
-      container.ownerDocument.title = msg('烟柳渡首领战 | Learning2Game', 'Willow Ferry Boss Battle | Learning2Game');
+      container.ownerDocument.title = msg('烟柳渡首领战 | EduGame Agent', 'Willow Ferry Boss Battle | EduGame Agent');
     }
     root.dataset.battlePhase = view?.phase || (controller ? 'loading' : 'ready');
     root.dataset.battleRevision = view?.revision ?? '';

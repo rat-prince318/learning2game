@@ -25,7 +25,7 @@ def prepare_python():
         subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
     files = (ROOT / "requirements.txt", ROOT / "PartA" / "pyproject.toml")
     fingerprint = hashlib.sha256(b"\0".join(p.read_bytes() for p in files)).hexdigest()
-    stamp = env / ".learning2game-requirements"
+    stamp = env / ".edugame-agent-requirements"
     if not stamp.is_file() or stamp.read_text() != fingerprint:
         if subprocess.run([str(python), "-m", "pip", "--version"], capture_output=True).returncode:
             subprocess.run([str(python), "-m", "ensurepip", "--upgrade"], check=True)
@@ -39,7 +39,7 @@ def ready(url, launch_id, noesis_dev=None):
     try:
         with urlopen(url + "health", timeout=1) as response:
             health = json.load(response)
-            return (health.get("service") == "learning2game" and health.get("launcher_id") == launch_id
+            return (health.get("service") == "edugame-agent" and health.get("launcher_id") == launch_id
                     and (noesis_dev is None or health.get("noesis_dev") is noesis_dev))
     except (URLError, TimeoutError, ValueError, OSError, AttributeError):
         return False
@@ -68,7 +68,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int)
     parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument("--noesis-dev", action="store_true", help="Open the isolated NOESIS developer panel.")
+    entry = parser.add_mutually_exclusive_group()
+    entry.add_argument("--noesis-dev", action="store_true", help="Open the isolated NOESIS developer panel.")
+    entry.add_argument("--chronicle-ending", action="store_true", help="Preview the Chronicle's closing book in a separate save slot.")
     parser.add_argument("--source-data-dir", type=Path, help="Read course campaigns from this normal data directory.")
     parser.add_argument("--dev-data-dir", type=Path, help="Store NOESIS test saves in this separate directory.")
     args = parser.parse_args()
@@ -92,9 +94,13 @@ def main():
     except OSError as exc:
         parser.exit(2, f"{exc} Choose another port with --port.\n")
     url = f"http://127.0.0.1:{port}/"
-    page_url = url + "rpg/noesis/?dev=1" if args.noesis_dev else url
+    page_url = url
+    if args.noesis_dev:
+        page_url += "rpg/noesis/?dev=1"
+    elif args.chronicle_ending:
+        page_url += "rpg/chronicle.html?lang=zh&preview=book"
     if reuse:
-        print(f"Learning2Game: {page_url}", flush=True)
+        print(f"EduGame Agent: {page_url}", flush=True)
         if not args.no_browser:
             webbrowser.open(page_url)
         return 0
@@ -108,7 +114,7 @@ def main():
     def announce():
         while process.poll() is None:
             if ready(url, launch_id, args.noesis_dev):
-                print(f"Learning2Game: {page_url}", flush=True)
+                print(f"EduGame Agent: {page_url}", flush=True)
                 if not args.no_browser:
                     webbrowser.open(page_url)
                 return

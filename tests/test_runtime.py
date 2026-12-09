@@ -39,7 +39,7 @@ def test_launcher_reuses_its_own_checkout_and_skips_another(monkeypatch):
             if address[1] in occupied:
                 raise OSError("occupied")
     monkeypatch.setattr(run.socket, "socket", Probe)
-    monkeypatch.setattr(run, "ready", lambda url, launch_id: ":8001/" in url and launch_id == "this-checkout")
+    monkeypatch.setattr(run, "ready", lambda url, launch_id, noesis_dev=None: ":8001/" in url and launch_id == "this-checkout")
     assert run.choose_port(None, "this-checkout") == (8001, True)
     assert run.choose_port(None, "other-checkout") == (8002, False)
     with pytest.raises(OSError):

@@ -11,7 +11,7 @@ import run as launcher
 
 def test_ready_checks_mode_in_addition_to_checkout_identity(monkeypatch):
     monkeypatch.setattr(launcher, "urlopen", lambda *a, **kw: io.BytesIO(json.dumps(
-        {"service": "learning2game", "launcher_id": "test", "noesis_dev": False}).encode()))
+        {"service": "edugame-agent", "launcher_id": "test", "noesis_dev": False}).encode()))
     assert launcher.ready("http://test/", "test", False)
     assert not launcher.ready("http://test/", "test", True)
     assert not launcher.ready("http://test/", "another", False)

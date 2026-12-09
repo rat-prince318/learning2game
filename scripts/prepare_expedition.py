@@ -1,4 +1,4 @@
-"""Prepare a whole bookshelf through a running Learning2Game backend, in source order."""
+"""Prepare a whole bookshelf through a running EduGame Agent backend, in source order."""
 
 import argparse
 import json

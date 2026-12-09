@@ -340,7 +340,7 @@ function navigate(route, focus = true) {
   court.setVisible(route === 'play' && !missing);
   document.title =
     (showLibrary ? ui('选择游戏') : { create: ui('创建练习'), play: ui('投篮训练'), report: ui('学习报告') }[route]) +
-    ' | Learning2Game';
+    ' | EduGame Agent';
   if (focus) $(missing ? 'empty-title' : showLibrary ? 'games-title' : route + '-title').focus({ preventScroll: true });
 }
 function go(route) {

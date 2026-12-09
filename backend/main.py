@@ -125,7 +125,7 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
             log.info("EduGame backend ready (mode=%s)", mode)
             yield
 
-    app = FastAPI(title="Learning2Game API", version="1.0.0", lifespan=lifespan,
+    app = FastAPI(title="EduGame Agent API", version="1.0.0", lifespan=lifespan,
                   responses={code: {"model": APIError} for code in (400, 403, 404, 409, 413, 415, 422, 500, 503)})
     app.state.data_dir = root
     app.state.db_path = root / "edugame.sqlite3"
@@ -176,7 +176,7 @@ def create_app(*, data_dir: Path | str | None = None, demo: bool | None = None,
         with connection(app) as conn:
             conn.execute("SELECT 1")
         available = rpg_workflow.supported_games(services)
-        return {"service": "learning2game", "status": "ok", "mode": mode, "external_models": mode in {"live", "integrated"},
+        return {"service": "edugame-agent", "status": "ok", "mode": mode, "external_models": mode in {"live", "integrated"},
                 **({"launcher_id": os.environ["EDUGAME_LAUNCH_ID"]} if os.getenv("EDUGAME_LAUNCH_ID") else {}),
                 "noesis_dev": noesis_dev,
                 "supported_game_types": available, "rpg_course_authoring": mode == "live" and lesson_enabled(),

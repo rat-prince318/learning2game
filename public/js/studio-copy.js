@@ -6,7 +6,7 @@ const english = new Map(
   Object.entries({
     '把课件变成有来源的配对练习，再根据自己的学习记录复习。':
       'Build matching practice from course material, then review your own progress.',
-    'Learning2Game 学习配对工作室': 'Learning2Game Matching Studio',
+    'EduGame Agent 学习配对工作室': 'EduGame Agent Matching Studio',
     '第一人称视角下的篮球训练馆，篮板上显示着本轮可选的答案': 'A first-person view of the gym, with possible answers displayed on the backboards',
     '打开独立球场 ↗': 'Open a separate court ↗',
     '正在准备篮球题目和篮板答案。': 'Preparing the basketballs and the answers on the boards.',
@@ -25,7 +25,7 @@ const english = new Map(
     球场已就绪: 'Your court is ready',
     '进入球场 →': 'Enter court →',
     跳到主要内容: 'Skip to content',
-    'Learning2Game 创建练习': 'Learning2Game Create practice',
+    'EduGame Agent 创建练习': 'EduGame Agent Create practice',
     学习配对工作室: 'Matching Studio',
     学习流程: 'Learning workflow',
     创建练习: 'Create',
@@ -134,7 +134,7 @@ const english = new Map(
     确认: 'Confirm',
     '进入远征 RPG': 'Play expedition RPG',
     '智域矩阵 RPG': 'Noesis Matrix RPG',
-    'Learning2Game 游戏选择': 'Learning2Game game library',
+    'EduGame Agent 游戏选择': 'EduGame Agent game library',
     '选择游戏': 'Choose a game',
     '预览': 'Preview',
     '预览投篮配对横幅': 'Preview Basketball Matching',
