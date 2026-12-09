@@ -128,29 +128,38 @@ test('start the bilingual eight-post campaign, operate a station, find a compani
   await menu(page, 'scene');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.lr-viewport').focus();
-  // Use the riverside trail. Walk down from the gauge to the bridge approach,
-  // then keep D held as the camera follows the character into the sentry.
+  // Cross at the middle of the bridge. The guard patrols a lower lane on the
+  // far bank; heading due east at that latitude can catch the riverbank.
   const map = await page.evaluate(async () => {
     const m = await import('/rpg/world/overland-map.js');
     const map = m.buildMap(0, [{ id: 'normal' }, { id: 'elite' }]);
-    return { target: map.dots.normal, bridgeY: (map.bridges[0].top + map.bridges[0].bottom) / 2 };
+    return { target: map.dots.normal, bridge: map.bridges[0] };
   });
   await page.keyboard.down('s');
   try {
     await page.waitForFunction(
       (y) => Number(document.querySelector('.lr-world').dataset.positionY) >= y - 4,
-      map.target.y,
+      (map.bridge.top + map.bridge.bottom) / 2,
     );
   } finally {
     await page.keyboard.up('s');
   }
   await page.keyboard.down('d');
   try {
-    await expect(page.locator('[data-battle-phase="combat"]')).toBeVisible({ timeout: 8500 });
+    await page.waitForFunction(x => Number(document.querySelector('.lr-world').dataset.positionX) >= x,
+      map.bridge.right + 42);
   } finally {
     await page.keyboard.up('d');
   }
-  await expect(page.locator('[data-battle-phase="combat"]')).toBeVisible();
+  // Click the open ground just past the patrol. The game's pathfinder takes
+  // the player through the guard's lane and contact starts the encounter.
+  const waypoint = await page.locator('.lr-field-canvas').evaluate((canvas, target) => {
+    const field = canvas.closest('.lr-world').dataset, rect = canvas.getBoundingClientRect();
+    return { x: (target.x - Number(field.cameraX)) * rect.width / canvas.width,
+      y: (target.y + 30 - Number(field.cameraY)) * rect.height / canvas.height };
+  }, map.target);
+  await page.locator('.lr-field-canvas').click({position: waypoint});
+  await expect(page.locator('[data-battle-phase="combat"]')).toBeVisible({timeout:10000});
   expect((await read()).phase).toBe('combat');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const empty = await (await page.request.get(endpoint + '/notebook')).json();

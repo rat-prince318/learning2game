@@ -151,11 +151,11 @@ test('rescue the ferry crew, master both dragon phases and reload the final orde
     await expect(page.locator('.bf-hud .bf-enemyhp progress')).toHaveJSProperty('value', 0);
   }
   await page.getByTestId('battle-exit').click();
-  await story.getByRole('button', { name: '斩冠凯旋' }).click();
+  await story.getByRole('button', { name: '砸烂黑铁冠' }).click();
   await story.getByRole('button', { name: '查看战绩' }).click();
   await page.reload();
   await page.locator('[data-saga="ending"]').click();
-  await expect(story.getByRole('heading')).toHaveText('斩冠凯旋');
+  await expect(story.getByRole('heading')).toHaveText('砸烂黑铁冠');
   expect(await state()).toMatchObject({
     story_marks: { willow_ferry: 'ferry_child' },
     story_ending: 'shatter_crown',
