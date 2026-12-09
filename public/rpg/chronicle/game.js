@@ -5,6 +5,7 @@ import {inventoryIcon} from './items.js';
 import {cleanName,addressGeneral} from './general-name.js';
 import {mountStage} from './stage.js';
 import {kingIsDressed} from './palace-healers.js';
+import {openHistoryBook} from './history-finale.js';
 import {molinExpression, showMolinPortrait} from './molin-portraits.js';
 import {openArchiveMap} from './palace.js';
 import {chapterSlate} from './chapter-slates.js';
@@ -14,10 +15,9 @@ import {button, el, rich, courseFor, shuffleBank, openBook} from './library.js';
 
 const params = new URLSearchParams(location.search);
 const session = params.get('session');
-const upload = './?prepare=1&chronicle=1';
 // Shared clips start a fresh encounter and keep the campaign save in its own slot.
 const localReview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-const reviewScenes = ['after-dragon','healers','ending'];
+const reviewScenes = ['after-dragon','healers','ending','book','book-stay'];
 const requestedPreview = params.get('preview');
 const preview = !session && (['mine','dragon','palace-gate'].includes(requestedPreview) ||
   (localReview && reviewScenes.includes(requestedPreview))) ? requestedPreview : '';
@@ -164,7 +164,7 @@ function skipDialogue(){
   if(currentMode!=='speech')return;
   const stopAt=nextEndingBeat(event());
   // Stop before any encounter, choice, gift or new location.
-  while(ch().events[state.at+1]?.kind==='line' && ch().events[state.at+1].line!==stopAt &&
+  while(ch().events[state.at+1]?.kind==='line' && !ch().events[state.at+1].epilogue && ch().events[state.at+1].line!==stopAt &&
     eligible(ch().events[state.at+1],state.choices))state.at++;
   next();
 }
@@ -250,6 +250,8 @@ async function encounter(e) {
         const isJudgment=typeof judgment?.affirmed==='boolean';
         const correct=isJudgment ? result.correct===judgment.affirmed : result.correct;
         state.answers[q.id]={choice,...(isJudgment?{affirmed:judgment.affirmed}:{}),
+          latestCorrect:correct, attempts:(previous?.attempts??(previous?1:0))+1,
+          attemptsExact:previous?previous.attemptsExact===true:true,
           correct:correct||Boolean(previous?.correct),missed:!correct||Boolean(previous?.missed),explanation:result.explanation};
         save();
       }
@@ -319,6 +321,7 @@ function render() {
   const e=event(), place=currentPlace();
   stageAt(place);
   music.scene(state.walk?'s'+place.line:storyCue(state.chapter,place,e));
+  if(e.epilogue){state.done=true;save();ending();return;}
   $('scene-ui').querySelector('[data-act="notes"]').textContent=tr('知识手册','Notebook');
   $('scene-ui').querySelector('[data-act="menu"]').textContent=tr('行囊  E','Pack  E');
   if(e.kind==='scene'){
@@ -359,16 +362,27 @@ function menu(){
   reader.showModal();
 }
 function ending(){
-  cleanEncounter();clearPanels();currentMode='ending';stage?.setPaused(true);
-  const p=$('choice-panel');p.hidden=false;
-  const home=state.choices.ending==='home';
-  p.replaceChildren(el('h2',home?tr('带妹妹回家','The Road Home'):tr('允许妹妹留下','An Open Border')));
-  const row=el('div',null,'button-row');p.append(row);
-  row.append(button(tr('重读结局','Read this ending again'),()=>{
-    state.at=ch().events.findIndex(v=>v.kind==='scene'&&v.branch===state.choices.ending);state.done=false;save();render();
-  }),button(tr('回到最后的选择','Revisit the final choice'),()=>{
-    state.at=ch().events.findIndex(v=>v.kind==='scene'&&v.title==='双结局分支');delete state.choices.ending;state.done=false;save();render();
-  }),button(tr('答题记录','Practice record'),reviewAnswers),button(tr('回到标题','Title screen'),toTitle));
+  cleanEncounter();clearPanels();currentMode='ending';stage?.setPaused(true);hud.hidden=true;
+  const node=$('special'),branch=state.choices.ending==='stay'?'stay':'home';
+  const pages=ch().events.filter(e=>e.epilogue&&e.branch===branch);
+  const savedFolio=state.folio?.branch===branch?state.folio:null;
+  const offset=pages.findIndex(e=>e.line===event()?.line);
+  node.hidden=false;
+  music.scene('s'+ch().events.find(e=>e.kind==='scene'&&e.branch===branch).line);
+  disposeChallenge=openHistoryBook(node,{
+    branch,lang,lines:pages.map(translated),progress:savedFolio??{page:Math.max(0,offset)},
+    remember:(page,closed)=>{state.folio={branch,page,closed};save();},
+    restart:confirmRestart,
+    alternate:()=>{
+      cleanEncounter();state.folio=null;state.done=false;state.choices.ending=branch==='home'?'stay':'home';
+      state.at=ch().events.findIndex(e=>e.kind==='scene'&&e.branch===state.choices.ending);state.pending=null;state.walk=false;
+      save();render();
+    },
+    summary:async()=>{
+      const {openStudySummary}=await import('./study-summary.js');
+      if(currentMode==='ending'&&!reader.open)openStudySummary(reader,{course,state,lang,save});
+    },
+  });
 }
 function toTitle() {
   active=false;generation++;clearTimeout(timer);curtain.hidden=true;cleanEncounter();stage?.destroy();stage=null;
@@ -389,7 +403,7 @@ async function credits(){
     if(reader.contains(head))reader.append(list);
   }catch{const a=el('a',tr('作曲家曲库','Composer’s catalog'));a.href='https://incompetech.com/music/royalty-free/music.html';if(reader.contains(head))reader.append(a);}
 }
-const desk=createCourseDesk({session,locale:()=>lang,externalUpload:null});
+const desk=createCourseDesk({session,locale:()=>lang});
 let enteredName='';
 function nameField(value){
   const wrapper=el('label',null,'hero-registration'),input=document.createElement('input');
@@ -420,10 +434,14 @@ function confirmRestart(){
     el('p',tr('这会替换这份课件的故事进度。','This will replace the story progress for this course.')),
     nameField(enteredName=saved()?.heroName||''),
     button(tr('保留进度','Keep progress'),()=>reader.close()),
-    button(tr('重新启程','Begin again'),()=>{reader.close();start(true);},'primary'));
+    button(tr('重新启程','Begin again'),()=>{reader.close();cleanEncounter();sceneKey='';start(true,true);},'primary'));
   reader.showModal();
 }
 function jumpForReview(){
+  if(rehearsal==='book'||rehearsal==='book-stay'){
+    state.chapter=8;state.choices.ending=rehearsal==='book'?'home':'stay';
+    state.at=ch().events.findIndex(e=>e.epilogue&&e.branch===state.choices.ending);return;
+  }
   const targets={mine:[3,e=>e.kind==='ride'],dragon:[8,e=>e.key==='dragon'],sword:[1,e=>e.key==='sword'],
     'after-dragon':[8,(_event,index,events)=>events[index-1]?.key==='dragon'],
     healers:[8,e=>e.kind==='scene'&&e.title==='救治'],
@@ -435,7 +453,7 @@ function jumpForReview(){
   state.chapter=target[0];state.at=ch().events.findIndex(target[1]);state.items={power:3,ward:3,heal:4};
   if(rehearsal==='battle')state.choices.route='sea';
 }
-async function start(reset) {
+async function start(reset,fromChapterOne=false) {
   if(busy)return;busy=true;currentMode='loading';
   const buttons=$('cover-actions');buttons.replaceChildren(el('p',tr('正在打开行囊…','Opening your pack…')));
   const old=reset?null:saved();
@@ -446,7 +464,7 @@ async function start(reset) {
       translations=Object.assign({},...packs);
     }
     state=old||fresh();if(!old)state.heroName=cleanName(enteredName);course=rawCourse;deck=shuffleBank(course.questions,state.seed);
-    if(!old&&rehearsal)jumpForReview();
+    if(!old&&rehearsal&&!fromChapterOne)jumpForReview();
     if(!state.archiveMap && (state.chapter>5 || state.chapter===5 && state.at>chapters[4].events.findIndex(e=>e.key==='archive')))state.archiveMap=true;
     if(!state.seenNotes.length)rememberNotes(deckFromHere().slice(0,1));
     active=true;cover.hidden=true;hud.hidden=false;music.setEnabled(sound);save();
@@ -463,7 +481,7 @@ function errorScreen(error,retry){
 hud.querySelector('[data-act="notes"]').onclick=()=>book();
 hud.querySelector('[data-act="menu"]').onclick=menu;
 window.addEventListener('keydown',e=>{
-  if(!active||reader.open||e.repeat||currentMode==='special'||currentMode==='curtain')return;
+  if(!active||reader.open||e.repeat||['special','ending','curtain'].includes(currentMode))return;
   if(e.key.toLowerCase()==='e'||e.key==='Escape'){e.preventDefault();menu();return;}
   if(currentMode==='speech' && [' ','Enter','f','F'].includes(e.key) && (e.key!=='Enter'||document.activeElement?.tagName!=='BUTTON')){e.preventDefault();advanceSpeech();}
 });

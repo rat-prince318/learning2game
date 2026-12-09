@@ -11,7 +11,7 @@ from pydantic import Field, field_validator, model_validator
 from .. import activity
 from ..db import connection
 from ..models import Count, Identifier, MaterialResult, SourceRef, StrictModel
-from . import course_notes, expedition, tower
+from . import chronicle_review, course_notes, expedition, tower
 from .battle_rules import BattleError
 from .battle_reports import BattleConcept, concept_rows
 from .expedition import ExpeditionAction, ExpeditionReport, ExpeditionState, ExpeditionView
@@ -263,6 +263,30 @@ def story_answer(session_id: str, body: StoryAnswer, request: Request):
     if body.choice >= option_count:
         raise HTTPException(422, "请选择题目中的选项。")
     return {"correct": body.choice == answer, "explanation": explanation}
+
+
+@router.post("/chronicle/study-review", response_model=chronicle_review.ReviewResult)
+def story_review(body: chronicle_review.StudyReview, request: Request):
+    # Explicit offline sessions keep course material on this computer.
+    if request.app.state.mode != "live":
+        raise HTTPException(503, "live_mode_required")
+    from .noesis_ingest import resolve_llm_config
+    config = resolve_llm_config()
+    if not config:
+        raise HTTPException(503, "review_model_not_configured")
+    if body.session_id is None:
+        deck = chronicle_review.builtin_deck(body.language)
+    else:
+        with connection(request.app) as conn:
+            deck = _story_deck(conn, body.session_id)
+    evidence = chronicle_review.learning_evidence(body, *deck)
+    slots = request.app.state.service_slots
+    if not slots.acquire(blocking=False):
+        raise HTTPException(503, "review_service_busy", headers={"Retry-After": "3"})
+    try:
+        return chronicle_review.model_review(config, evidence)
+    finally:
+        slots.release()
 
 
 @router.get("/expeditions/{session_id}/course-notes", response_model=course_notes.CourseNotebook)

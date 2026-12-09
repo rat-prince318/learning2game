@@ -14,6 +14,8 @@
 
 战后，将军持剑抵住龙王的喉下，墨麟将他撞开。将军随后亲自去请医官。包扎结束后，龙王身上的绷带和翼上的夹板会保留到后续对话；赤翎先说自己的打算，再由玩家回应。
 
+两条结局各有一册尾声。归乡的一页画着窗台的龙鳞匣，留下的一页画着将军珍藏的家书。地图下方逐段出现原稿旁白，可暂停或翻到下一段。最后一段读完五秒后合书。此时可以从头重玩、直接看另一条结局，或打开知识小结核对本次的手记、作答和复习建议。
+
 ## 本地启动
 
 按仓库首页说明安装依赖并运行 `python run.py`。从游戏选择页打开重制版，或直接访问 `/rpg/chronicle.html`。在「其他版本」里可以打开原版。[配乐署名](../public/rpg/chronicle/music/CREDITS.md)
@@ -27,3 +29,5 @@ Start with the built-in history course or select **Use my course** on the title 
 Graycrown starts at 100 HP. At 80, 60, 40 and 20 HP bleeding shoulder cuts, a torn wing, separated chest scales and a broken wing spar persist across every attack pose and the king’s collapse. A counter deals 5 damage, or 10 after a strength potion. When the current question has three seconds left, another opens with its own timer. Click either question, or use number keys for the current one and Shift+number for the incoming one. Burning lasts five seconds while combat continues. A ward mitigates damage, and a bandage heals 15 HP.
 
 After the battle, the general holds his sword at the king's throat until Molin knocks him aside. The general later goes to fetch the physicians himself. The king wears their bandages and wing splint in the scenes that follow. Chiling explains where she wants to live and why before the player answers her.
+
+The homeward epilogue shows Chiling's box of scales. The open-border epilogue shows the general's drawer of letters. Read the original closing passages beneath the map of the realms, pausing or advancing at your own pace. Five seconds after the last passage, the book closes. Restart the story, see the other ending, or open your learning summary to revisit the notes, answers and study advice from this run.
