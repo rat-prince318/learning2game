@@ -1,6 +1,6 @@
 # 灯路远征 / The Lantern Road Chronicle
 
-在课程项目首页点「灯路远征」进入重制版。开始菜单的「工具手札」可以上传课件、查看处理进度、展开每次工具调用的结果。使用内置历史课时，手札会标明来源。 [观看 52 秒实机演示](media/chronicle-tool-journal.mp4)
+将鼠标移到首页的游戏卡片上，下方横幅会切换到对应游戏。选择「灯路远征」，点横幅上的「进入远征」即可打开重制版。在开始菜单打开「工具手札」，上传课件后可以查看处理进度，展开每次调用的结果。使用内置历史课时，手札会标明来源。[观看首页切换横幅、上传讲义和查看调用记录的实机演示](media/chronicle-tool-journal.mp4)
 
 玩家可以选择内置中国历史课程，也可以在标题页点「用自己的课件」编制题目和手记。按 WASD 或方向键行走，F 与人物交谈，E 打开行囊。在复写馆取得旧图后，可在宫道按 M 确认位置。
 
@@ -18,7 +18,7 @@
 
 ## English
 
-Select **The Lantern Road** on the game library page. **Tool journal** shows the tools used to build your course and their results. The original game is under **Other editions**.
+Hover over a game card to preview it in the banner below. Open **The Lantern Road** from its banner, then select **Tool journal** on the title screen to upload a course file and inspect the results of each tool call. The original game is under **Other editions**. [Watch the library and tool journal walkthrough](media/chronicle-tool-journal.mp4)
 
 Start with the built-in history course or select **Use my course** on the title screen. Move with WASD or the arrow keys, talk with F, open your pack with E, and consult the copyists’ map with M in the palace lanes. The minecart has five junctions with four separate tracks each.
 
