@@ -1777,6 +1777,96 @@ def use_battle_insight(state: dict[str, Any], mode: str = "hint") -> dict[str, A
     }
 
 
+def settle_battle(state: dict[str, Any], battle: dict[str, Any], outcome: str) -> dict[str, Any]:
+    """One settlement path shared by real turns and local developer outcome controls."""
+    if state.get("active_battle") is not battle or battle["status"] != "ongoing":
+        raise NoesisError(409, _t(_eff_lang(state), "战斗已经结算。", "This battle is already settled."))
+    if outcome not in ("victory", "defeat"):
+        raise NoesisError(422, _t(_eff_lang(state), "无效结算结果。", "Invalid battle outcome."))
+    ch, target_nd = _find_chapter_and_node(state, battle["chapter_id"], battle["node_id"])
+    invasion_triggered = None
+    if outcome == "victory":
+        battle["status"] = "victory"
+        state["stats_log"]["battles_won"] += 1
+        prog = state["node_progress"][target_nd["id"]]
+        prog["cleared"] = True
+        prog["comprehended"] = True
+        prog["mastery"] = min(3, int(prog["mastery"]) + 1)
+
+        if battle["mode"] == "invasion":
+            credits_gain = 70
+            rep_gain = 40
+            if ch["id"] in state["rival_invasions"]:
+                state["rival_invasions"].remove(ch["id"])
+            state["stats_log"]["invasions_repelled"] += 1
+        elif target_nd["role"] == "fortress":
+            credits_gain = 90
+            rep_gain = 60
+        else:
+            credits_gain = 40
+            rep_gain = 25
+
+        state["credits"] += credits_gain
+        state["reputation"] += rep_gain
+
+        unlocked_chapters: list[str] = []
+        chapter_captured = False
+        if target_nd["role"] == "fortress" and battle["mode"] != "invasion":
+            if ch["id"] not in state["captured_chapters"]:
+                state["captured_chapters"].append(ch["id"])
+                state["chapter_status"][ch["id"]] = "captured"
+                chapter_captured = True
+            # Unlock dependent chapters whose prerequisites are all captured
+            captured_set = set(state["captured_chapters"])
+            for candidate in state["chapters"]:
+                if state["chapter_status"].get(candidate["id"]) == "locked":
+                    prereqs = candidate.get("prereq_chapters") or []
+                    if all(pid in captured_set for pid in prereqs):
+                        state["chapter_status"][candidate["id"]] = "active"
+                        unlocked_chapters.append(candidate["id"])
+            # Trigger a Rival Invasion alert on an earlier captured chapter once 2+ chapters are captured
+            if len(state["captured_chapters"]) >= 2 and not state["rival_invasions"]:
+                target_inv = state["captured_chapters"][0]
+                if target_inv != ch["id"]:
+                    state["rival_invasions"].append(target_inv)
+                    invasion_triggered = target_inv
+
+        victory_rewards = {
+            "credits_gained": credits_gain,
+            "reputation_gained": rep_gain,
+            "new_mastery": prog["mastery"],
+            "chapter_captured": chapter_captured,
+            "unlocked_chapters": unlocked_chapters,
+            "invasion_triggered": invasion_triggered,
+        }
+        state["last_battle_summary"] = {
+            "battle_id": battle["battle_id"],
+            "status": "victory",
+            "chapter_id": ch["id"],
+            "node_id": target_nd["id"],
+            "rewards": victory_rewards,
+        }
+        state["settled_battle"] = battle
+        state["active_battle"] = None
+
+    else:
+        battle["status"] = "defeat"
+        state["stats_log"]["battles_lost"] += 1
+        consolation = 15
+        state["credits"] += consolation
+        victory_rewards = {"credits_gained": consolation, "reputation_gained": 0}
+        state["last_battle_summary"] = {
+            "battle_id": battle["battle_id"],
+            "status": "defeat",
+            "chapter_id": ch["id"],
+            "node_id": target_nd["id"],
+        }
+        state["settled_battle"] = battle
+        state["active_battle"] = None
+
+    return victory_rewards
+
+
 def resolve_battle_turn(
     state: dict[str, Any],
     action: str,
@@ -2031,89 +2121,14 @@ def resolve_battle_turn(
     victory_rewards: dict[str, Any] | None = None
     invasion_triggered: str | None = None
 
-    if battle["enemy_hp"] <= 0:
-        battle["status"] = "victory"
-        state["stats_log"]["battles_won"] += 1
-        prog = state["node_progress"][target_nd["id"]]
-        prog["cleared"] = True
-        prog["comprehended"] = True
-        prog["mastery"] = min(3, int(prog["mastery"]) + 1)
-
-        if battle["mode"] == "invasion":
-            credits_gain = 70
-            rep_gain = 40
-            if ch["id"] in state["rival_invasions"]:
-                state["rival_invasions"].remove(ch["id"])
-            state["stats_log"]["invasions_repelled"] += 1
-        elif target_nd["role"] == "fortress":
-            credits_gain = 90
-            rep_gain = 60
+    if battle["enemy_hp"] <= 0 or battle["player_hp"] <= 0:
+        outcome = "victory" if battle["enemy_hp"] <= 0 else "defeat"
+        victory_rewards = settle_battle(state, battle, outcome)
+        if outcome == "victory":
+            steps.append({"stage": "victory", "rewards": victory_rewards})
         else:
-            credits_gain = 40
-            rep_gain = 25
-
-        state["credits"] += credits_gain
-        state["reputation"] += rep_gain
-
-        unlocked_chapters: list[str] = []
-        chapter_captured = False
-        if target_nd["role"] == "fortress" and battle["mode"] != "invasion":
-            if ch["id"] not in state["captured_chapters"]:
-                state["captured_chapters"].append(ch["id"])
-                state["chapter_status"][ch["id"]] = "captured"
-                chapter_captured = True
-            # Unlock dependent chapters whose prerequisites are all captured
-            captured_set = set(state["captured_chapters"])
-            for candidate in state["chapters"]:
-                if state["chapter_status"].get(candidate["id"]) == "locked":
-                    prereqs = candidate.get("prereq_chapters") or []
-                    if all(pid in captured_set for pid in prereqs):
-                        state["chapter_status"][candidate["id"]] = "active"
-                        unlocked_chapters.append(candidate["id"])
-            # Trigger a Rival Invasion alert on an earlier captured chapter once 2+ chapters are captured
-            if len(state["captured_chapters"]) >= 2 and not state["rival_invasions"]:
-                target_inv = state["captured_chapters"][0]
-                if target_inv != ch["id"]:
-                    state["rival_invasions"].append(target_inv)
-                    invasion_triggered = target_inv
-
-        victory_rewards = {
-            "credits_gained": credits_gain,
-            "reputation_gained": rep_gain,
-            "new_mastery": prog["mastery"],
-            "chapter_captured": chapter_captured,
-            "unlocked_chapters": unlocked_chapters,
-            "invasion_triggered": invasion_triggered,
-        }
-        steps.append({"stage": "victory", "rewards": victory_rewards})
+            steps.append({"stage": "defeat", "consolation_credits": victory_rewards["credits_gained"]})
         final_snapshot = sanitize_battle(state, battle)
-        state["last_battle_summary"] = {
-            "battle_id": battle["battle_id"],
-            "status": "victory",
-            "chapter_id": ch["id"],
-            "node_id": target_nd["id"],
-            "rewards": victory_rewards,
-        }
-        state["settled_battle"] = battle
-        state["active_battle"] = None
-
-    elif battle["player_hp"] <= 0:
-        battle["status"] = "defeat"
-        state["stats_log"]["battles_lost"] += 1
-        consolation = 15
-        state["credits"] += consolation
-        victory_rewards = {"credits_gained": consolation, "reputation_gained": 0}
-        steps.append({"stage": "defeat", "consolation_credits": consolation})
-        final_snapshot = sanitize_battle(state, battle)
-        state["last_battle_summary"] = {
-            "battle_id": battle["battle_id"],
-            "status": "defeat",
-            "chapter_id": ch["id"],
-            "node_id": target_nd["id"],
-        }
-        state["settled_battle"] = battle
-        state["active_battle"] = None
-
     else:
         # Advance to next turn
         battle["turn"] += 1
@@ -2218,6 +2233,7 @@ def sanitize_battle(state: dict[str, Any], battle: dict[str, Any]) -> dict[str, 
         "insight_armed": battle["insight_armed"],
         "passive_note": battle.get("passive_note"),
         "current_question": _public_question(q, node=q_nd),
+        **({"dev_forced": True} if battle.get("dev_forced") else {}),
     }
 
 

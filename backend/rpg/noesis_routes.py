@@ -212,6 +212,9 @@ def create_campaign(body: CreateCampaignRequest, request: Request):
     try:
         with connection(request.app, write=True) as conn:
             store_campaign(conn, campaign_id, state, sha256(delete_token.encode()).hexdigest())
+            if request.app.state.noesis_dev:
+                from .noesis_dev import register_save
+                register_save(conn, campaign_id, state)
     except SourceMaterialMissing:
         raise HTTPException(409, "A source was deleted. Upload it again before creating this course."
                             if body.lang == "en" else "来源资料已被删除，请重新上传后再创建课程。") from None

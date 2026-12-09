@@ -898,6 +898,9 @@ def _run_ingest_worker_inner(app, job_id, files_payload, faction_id, course_titl
         with activity.Span("save_course", stage="compiling") as span:
             with connection(app, write=True) as conn:
                 store_campaign(conn, campaign_id, state, delete_token_hash=delete_token_hash)
+                if app.state.noesis_dev:
+                    from .noesis_dev import register_save
+                    register_save(conn, campaign_id, state)
             final_view = build_campaign_view(campaign_id, state)
             final_nodes = [node for chapter in final_view["chapters"] for node in chapter["nodes"]]
             span.summary.update(chapters_requested=total, chapters_published=len(final_view["chapters"]),
