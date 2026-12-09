@@ -22,7 +22,9 @@ function forkOffset(distance, index, chosen) {
   // The divergence has zero initial slope. Beyond the portal the path keeps
   // its displacement permanently, making the next fork part of THIS branch.
   const lateral=28*ease(d/42);
-  const elevation=[2.2,-5.4,3.9,-4.4,5.6][index]*ease(d/39);
+  // In the switch fan the rails share one grade. An adjacent rail must
+  // clear the full wagon width before it starts climbing above this one.
+  const elevation=[2.2,-5.4,3.9,-4.4,5.6][index]*ease((d-14)/30);
   return [spread*lateral,spread*elevation];
 }
 // Each crest has its own run-in and drop. A smooth profile keeps the wheelsets
@@ -37,10 +39,21 @@ function height(d){
   const [a,low]=profile[i-1],[b,high]=profile[i];
   return mix(low,high,ease((d-a)/(b-a)));
 }
+const naturalGrade=d=>height(d)+ease((d-15)/33)*1.5*Math.sin(d*.085);
+function railGrade(d){
+  const i=Math.round((d-forkAt(0))/125);
+  if(i<0 || i>4)return naturalGrade(d);
+  const fork=forkAt(i),run=d-fork;
+  // Build a level switch plate through every frog. At an acute angle
+  // two wheelsets cross the same steel at different route distances.
+  // A shared height is essential until the full wagon has cleared it.
+  const weight=run<0?ease((run+15)/13):1-ease((run-14)/16);
+  return mix(naturalGrade(d),naturalGrade(fork),weight);
+}
 export function spine(d, history=[]) {
   const active=ease((d-15)/33);
   let x=active*(7.6*Math.sin((d-26)*.042)+2.9*Math.sin(d*.076));
-  let y=height(d)+active*1.5*Math.sin(d*.085);
+  let y=railGrade(d);
   for(let i=0;i<history.length;i++){
     const [dx,dy]=forkOffset(d,i,history[i]);x+=dx;y+=dy;
     if(history[i].bypass && hasCrossing(i+1)){
@@ -58,7 +71,9 @@ export function frameAt(d,history) {
   const f=unit(b.map((v,i)=>v-a[i]));
   const raw=unit([-f[2],0,f[0]]);
   const up=cross(raw,f);
-  const bank=clamp((a[0]+b[0]-2*p[0])/.0256*1.9,-.18,.18);
+  const section=Math.round((d-forkAt(0))/125);
+  const atSwitch=section>=0 && section<5?Math.abs(d-forkAt(section)):100;
+  const bank=ease((atSwitch-4)/10)*clamp((a[0]+b[0]-2*p[0])/.0256*1.9,-.18,.18);
   const right=raw.map((v,i)=>v*Math.cos(bank)+up[i]*Math.sin(bank));
   return {p,f,right,up:cross(right,f)};
 }

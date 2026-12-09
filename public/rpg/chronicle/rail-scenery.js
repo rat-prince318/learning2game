@@ -21,8 +21,19 @@ export function lakeSet(vistas,shale){
     for(let tier=0;tier<4;tier++)add(cone,palette.pine,x,1.3+tier*(.61+n*.12),z,(1.1+n*.42)*(1-tier*.17),1.8+n*.53,(.94+n*.40)*(1-tier*.17),i+tier*.75);
   }
   // The open mouth sits high on the cliff, with a timber trestle projecting over the lake.
-  for(const side of [-1,1])for(let i=0;i<15;i++)add(rock,palette.stone,side*(3.9+i%4*1.9),9.7+Math.floor(i/4)*2.4,4+noise(i,5)*3,2.1,2.3,3.7,i*.37);
-  for(let i=0;i<5;i++)add(rock,palette.stone,(i-2)*1.7,17.2,5,2.0,1.9,4.0,i);
+  const mouthHalfWidth=2.5, frontFace=5.65;
+  for(const side of [-1,1])for(let i=0;i<15;i++){
+    const turn=i*.37,cs=Math.cos(turn),sn=Math.sin(turn);
+    // An elongated boulder rotates into both the track and the side-camera shot.
+    // Place its near surfaces, rather than its centre, outside those openings.
+    const xRadius=Math.hypot(2.1*cs,3.7*sn),zRadius=Math.hypot(2.1*sn,3.7*cs);
+    const x=side*Math.max(3.9+i%4*1.9,mouthHalfWidth+xRadius);
+    add(rock,palette.stone,x,9.7+Math.floor(i/4)*2.4,frontFace+zRadius+noise(i,5)*2,2.1,2.3,3.7,turn);
+  }
+  for(let i=0;i<5;i++){
+    const zRadius=Math.hypot(2*Math.sin(i),4*Math.cos(i));
+    add(rock,palette.stone,(i-2)*1.7,17.2,frontFace+zRadius,2.0,1.9,4.0,i);
+  }
   for(let i=0;i<22;i++){const z=12-i*.7;add(box,palette.wood,0,11.7,z,2.17,.21,.32);}
   for(const x of [-.69,.69]){
     add(box,palette.iron,x,11.94,4.65,.104,.12,15.25);

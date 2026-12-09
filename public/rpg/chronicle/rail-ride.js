@@ -6,6 +6,7 @@ import {lakeSet} from './rail-scenery.js';
 import {makeVault,releaseCart} from './rail-physics.js';
 import {dragonPass} from './rail-dragon-pass.js';
 import {softwareRail} from './rail-software.js';
+import {fallCameraPosition} from './rail-fall-camera.js';
 
 const V=p=>new T.Vector3(...p);
 const basis=new T.Matrix4(),p0=new T.Vector3(),p1=new T.Vector3(),tempQ=new T.Quaternion();
@@ -134,6 +135,7 @@ export function createRailRide(canvas){
     const branch=Number.isInteger(s.lane)?s.lane:Math.floor((count-1)/2);
     const path=(Number.isInteger(s.lane)||fall)&&!s.crossing?routeWith(history,index,branch,count):history.slice(0,index);
     const lakeExterior=phase==='launch';
+    const crossingFailure=fall && s.crossing;
     // Keep the visible bridge and portal behind the cart until it is actually
     // inside the selected bore. Progress can already point at the next question.
     const throughPrevious=index>0&&phase==='ride'&&distance<forkAt(index-1)+44;
@@ -141,13 +143,13 @@ export function createRailRide(canvas){
     const setCount=throughPrevious?(s.lastCount||4):count;
     const setSide=setIndex===1?s.firstSide:-s.firstSide;
     const setPath=hasCrossing(setIndex)?withBypass(history.slice(0,setIndex),setIndex,setSide):history.slice(0,setIndex);
-    const key=[setIndex,JSON.stringify(setPath),setCount,broken,lakeExterior].join('/');
+    const key=[setIndex,JSON.stringify(setPath),setCount,broken,lakeExterior,crossingFailure].join('/');
     if(key!==sceneKey){
       if(geometry){scene.remove(geometry);disposeWorld(geometry);geometry=null;}
       if(lake)lake.group.visible=lakeExterior;
       if(lakeExterior){
         if(!lake){lake=lakeSet(vistas,rock);scene.add(lake.group);}lake.group.visible=true;
-      }else{geometry=makeRailWorld({index:setIndex,history,count:setCount,broken,stoneTexture:rock,vistas,side:setSide});scene.add(geometry);}
+      }else{geometry=makeRailWorld({index:setIndex,history,count:setCount,broken,crossingFailure,stoneTexture:rock,vistas,side:setSide});scene.add(geometry);}
       sceneKey=key;
     }
     geometry?.userData.animate?.(clock);
@@ -191,10 +193,10 @@ export function createRailRide(canvas){
         if(!physics)physics=releaseCart({origin:f.p,forward:f.f,rotation:xyz(cart.body.quaternion),water:false,velocity:15});
         applySimulation(t-rollTime,false);
       }
-      const view=clamp((t-.54)/1.63),ref=frameAt(edge,path),focus=cart.body.position.clone().lerp(hero.root.position,.70);
+      const view=clamp((t-.54)/1.63),focus=cart.body.position.clone().lerp(hero.root.position,.70);
       // Third-person camera tracks part of the fall, keeping the broken rail
       // high in frame as a fixed depth reference while the two bodies separate.
-      const stamp=fromRail(ref,(s.crossing?-s.side:1)*(7.5+4.2*view),3.1-6.4*view,4.4+12*view);
+      const stamp=V(fallCameraPosition(path,edge,t,s.crossing?s.side:0));
       gaze(stamp,focus,new T.Vector3(0,1,0),mix(49,62,view));
     }else if(lakeExterior){
       const t=elapsed,release=.56,launchDir=[0,.19,-.982];
@@ -214,23 +216,30 @@ export function createRailRide(canvas){
       const f=attachToRails(distance,path);seatPerson(clock);hero.root.visible=false;
       wheelSparks(f,s.speed,phase,clock);
       const shake=reduced?0:clamp(s.speed/19), bob=shake*.025*Math.sin(distance*6.9);
-      const eye=fromRail(f,0,1.72+bob,-.21),look=fromRail(f,0,1.58+bob+.030*Math.sin(clock*7)*shake,11);
-      const junction=1-ease((Math.abs(distance-fork)-7)/22);
+      const eye=fromRail(f,0,1.72+bob,-.21);
+      const look=fromRail(frameAt(distance+10,path),0,1.58+bob+.030*Math.sin(clock*7)*shake,0);
+      // Once the points are set, follow the chosen rails into the bend.
+      // Looking back at the other signs makes the carriage appear to slide sideways.
+      const signFocus=phase==='boost'?1-ease(elapsed/.95):1;
+      const junction=(1-ease((Math.abs(distance-fork)-7)/22))*signFocus;
       let field=68+7*shake;
-      if(junction>.01){
+      const signPositions=geometry?.userData.signalPositions;
+      if(junction>.01 && signPositions?.length){
         // The general rises from the seat at the signal. On the crown of the
         // trestle the downhill rails would otherwise drop behind the cart lip.
         eye.addScaledVector(V(f.up),junction*(index===3?1.05:.44));
         eye.addScaledVector(V(f.f),junction*.56);
-        const signs=Array.from({length:Math.max(4,count)},(_,i)=>
-          fromRail(frameAt(fork+18,routeWith(history,index,i,count)),0,index===3?7.93:2.73,0));
+        const signs=signPositions.map(V);
         const middle=signs[0].clone().lerp(signs.at(-1),.5);middle.y-=.86;
         look.lerp(middle,junction);
         gaze(eye,look,V(f.up),field);camera.updateMatrixWorld();
         let required=field;
         for(const sign of signs){
           const v=sign.clone().applyMatrix4(camera.matrixWorldInverse);
-          if(v.z<-.1)required=Math.max(required,T.MathUtils.radToDeg(2*Math.atan((Math.abs(v.x)+.86)/(-v.z*camera.aspect*.86))));
+          if(v.z>=-.1)continue;
+          const horizontal=(Math.abs(v.x)+.86)/(camera.aspect*.86);
+          const vertical=(Math.abs(v.y)+.86)/.78;
+          required=Math.max(required,T.MathUtils.radToDeg(2*Math.atan(Math.max(horizontal,vertical)/-v.z)));
         }
         field=mix(field,Math.min(146,required),junction);
       }
