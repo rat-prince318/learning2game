@@ -1,6 +1,6 @@
 import {studyMarkup} from '../../js/study.js';
 import {dragonSound, dragonStage} from './dragon-stage.js';
-import {arenaTier, COUNTER_DAMAGE, counterWindow, findTurn, hasWard, KING_HP, newFight, nextTurn, openOverlap, POWER_DAMAGE, recoveryMs, restored, resolveAnswer, stock, syncFightClock, tick, upgradeFight, useItem} from './dragon-rules.js';
+import {arenaTier, COUNTER_DAMAGE, counterWindow, findTurn, hasWard, KING_HP, kingWounds, newFight, nextTurn, openOverlap, POWER_DAMAGE, recoveryMs, restored, resolveAnswer, stock, syncFightClock, tick, upgradeFight, useItem} from './dragon-rules.js';
 
 const words={
   fire:['龙息','Dragonfire'], dive:['飞扑','Skyfall'], shade:['龙卫虚影','Spectral guard'],
@@ -76,6 +76,10 @@ export function mountDragon(host,{questions=[], lang='zh', heroName, items, onIt
   };
   const successText={fire:tr('跃过龙焰','Leapt over the fire'),dive:tr('闪过飞扑','Dodged the dive'),shade:tr('挥剑斩散龙卫','Cut through the guard')};
   const failText={fire:tr('龙焰灼烧','Dragonfire burns'),dive:tr('被龙翼压倒','Caught under its wings'),shade:tr('被龙卫砍中','Hit by the guard')};
+  const injuryNames=[
+    tr('鳞甲完好','Armour intact'),tr('王冠断裂','Broken crown'),tr('翼膜撕裂','Torn wing'),
+    tr('胸甲碎裂','Split breastplate'),tr('右翅折断','Shattered wing'),
+  ];
   const save=()=>onSave?.(structuredClone(s));
   function announce(text) {toast=text;toastEnd=Date.now()+2800;status.textContent=toast;}
   function rich(tag,cls,text) {const el=document.createElement(tag);el.className=cls+' study-content';el.innerHTML=studyMarkup(text||'');return el;}
@@ -141,7 +145,9 @@ export function mountDragon(host,{questions=[], lang='zh', heroName, items, onIt
   function draw() {
     const now=Date.now();meter(hero,tr('血量','HP'),s.hp,100);meter(king,tr('灰冠血量','Graycrown HP'),s.kingHp,KING_HP);
     hero.children[3].textContent=s.hp+' / 100';
-    king.children[3].textContent=tr('血量 ','HP ')+s.kingHp+' / '+KING_HP;
+    const injury=kingWounds(s.kingHp);
+    root.dataset.wound=String(injury);
+    king.children[3].textContent=tr('血量 ','HP ')+s.kingHp+' / '+KING_HP+'　'+injuryNames[injury];
     root.dataset.phase=s.phase;root.dataset.attack=s.attack;root.dataset.hits=s.hits;
     const tier=arenaTier(s.kingHp);
     root.dataset.overlap=String(Boolean(s.incoming));root.dataset.kingHp=String(s.kingHp);

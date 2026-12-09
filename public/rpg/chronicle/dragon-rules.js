@@ -8,6 +8,10 @@ export const STRIKES = ['fire', 'dive', 'shade'];
 const equipment = ['power','ward','heal'];
 const turnFields = ['round','q','attack','variant','phase','started','readyAt','deadline','windowMs','outcome','pending','following','studyCycle'];
 const active = s => s.phase !== 'won' && s.phase !== 'lost';
+// Permanent injuries follow HP, independently of the arena's three attack tiers.
+export function kingWounds(hp) {
+  return hp<=20 ? 4 : hp<=40 ? 3 : hp<=60 ? 2 : hp<=80 ? 1 : 0;
+}
 export const arenaTier = hp => hp > 65 ? 1 : hp > 30 ? 2 : 3;
 export const counterWindow = (hp, reading=0) => (16 - 2 * arenaTier(hp)) * 1000 + Math.min(6000,Math.max(0,reading));
 export const recoveryMs = turn => Math.max(turn.readyAt,turn.started+1600);

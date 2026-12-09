@@ -124,3 +124,31 @@ test('the two mobile cards leave the general visible and keyboard shortcuts targ
   await expect(page.locator('[data-slot=current]')).toHaveAttribute('data-phase','question');
   await page.keyboard.press('1');await expect(page.locator('.dr-arena')).toHaveAttribute('data-king-hp','90');
 });
+
+test('a restored king keeps the torn silhouette while diving and the HUD follows actual damage',async({page})=>{
+  await mount(page,{hits:11,attack:'dive'});
+  const arena=page.locator('.dr-arena');
+  await expect(arena).toHaveAttribute('data-wound','2');
+  await step(page,1600);
+  await page.locator('[data-item=power]').click();
+  await choice(page,0);
+  await expect(arena).toHaveAttribute('data-king-hp','35');
+  await expect(page.locator('.dr-king')).toContainText('Split breastplate');
+  const shapes=await page.evaluate(async()=>{
+    const {kingSprites}=await import('/rpg/chronicle/dragon-damage.js');
+    const art={};
+    for(const key of ['torso','wing-left','wing-right','coil','bank','strike','land']){
+      const im=new Image();im.src='/rpg/chronicle/dragon-art/'+key+'.webp';await im.decode();art[key]=im;
+    }
+    const sprite=kingSprites(art);
+    const opaque=src=>{
+      const canvas=document.createElement('canvas');canvas.width=src.width;canvas.height=src.height;
+      const ctx=canvas.getContext('2d');ctx.drawImage(src,0,0);
+      const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      let count=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>128)count++;
+      return count;
+    };
+    return Object.keys(art).map(key=>opaque(sprite(key,0))-opaque(sprite(key,4)));
+  });
+  expect(shapes.every(pixels=>pixels>25)).toBeTruthy();
+});

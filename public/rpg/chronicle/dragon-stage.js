@@ -1,5 +1,6 @@
+import {kingSprites} from './dragon-damage.js';
 import {wardOrbit} from './dragon-ward.js';
-import {arenaTier, hasWard, WINDUP_MS} from './dragon-rules.js';
+import {arenaTier, hasWard, kingWounds, WINDUP_MS} from './dragon-rules.js';
 import {clamp, ease, ellipse, figure, flameSweep, fracturedFloor, glow, mix, ring, slashArc, spray, stun, TAU, texture} from './dragon-effects.js';
 export {dragonSound} from './dragon-sound.js';
 
@@ -13,18 +14,18 @@ function paintPlate(c,img,w,h,opacity=1){
   const s=Math.max((w+2)/img.naturalWidth,(h+2)/img.naturalHeight);
   c.save();c.globalAlpha*=opacity;c.drawImage(img,(w-s*img.naturalWidth)/2,(h-s*img.naturalHeight)/2,s*img.naturalWidth,s*img.naturalHeight);c.restore();
 }
-function drawIdleDragon(c,art,x,y,h,t,beat,reduced){
-  const a=art.torso;
-  if(!a.complete||!a.naturalWidth){figure(c,art.boss,x,y,h);return;}
+function drawIdleDragon(c,sprite,injury,x,y,h,t,beat,reduced){
+  const a=sprite('torso',injury);
+  if(!a.width){figure(c,sprite('boss',injury),x,y,h);return;}
   c.save();c.translate(x,y);c.scale(h/587,h/587);c.translate(-440,-587);
   const flutter=reduced?.25:1;
   for(const side of [-1,1]){
-    const wing=art[side<0?'wing-left':'wing-right'];
+    const wing=sprite(side<0?'wing-left':'wing-right',injury);
     const sx=440+side*112,sy=269;
     c.save();c.translate(sx,sy);
     const lift=(.050*Math.sin(t*1.3)+beat*(.10+.16*Math.sin(t*3.6)))*flutter;
-    c.rotate(side*lift);c.scale(1+beat*.055,1-.13*beat);
-    c.translate(-sx,-sy);if(wing.complete&&wing.naturalWidth)c.drawImage(wing,0,0,880,587);c.restore();
+    c.rotate(side*(lift*(1-injury*.10)+(side>0&&injury===4?.105:0)));c.scale(1+beat*.055,1-.13*beat);
+    c.translate(-sx,-sy);if(wing.width)c.drawImage(wing,0,0,880,587);c.restore();
   }
   const breath=(Math.sin(t*2)+1)*1.6+beat*7;
   c.translate(440,570);c.scale(1+beat*.018,1+breath/570);c.translate(-440,-570);
@@ -84,6 +85,7 @@ export function dragonStage(canvas,getState){
   for(const key of ['ruins','torso','wing-left','wing-right','coil','bank','strike','land','plume-a','plume-b',
     'seal','ring','lancer','shield','blades','marshal','lancer-hit','shield-hit','blades-hit','marshal-hit','hero-ready','hero-jump','hero-roll','hero-cut'])
     art[key]=asset('dragon-art/'+key+'.webp');
+  const sprite=kingSprites(art);
   const preference=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0,prev=-100;
   function render(ms){
@@ -95,7 +97,7 @@ export function dragonStage(canvas,getState){
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
     const w=rect.width,h=rect.height,u=Math.min(w/1000,h/610);
     const reduced=preference.matches,now=s.pausedAt||Date.now(),t=(reduced?ms*.00032:ms*.001);
-    const stage=arenaTier(s.kingHp);
+    const stage=arenaTier(s.kingHp),injury=kingWounds(s.kingHp);
     const fx=['result','won','lost'].includes(s.phase)&&s.outcome;
     const elapsed=fx?Math.max(0,now-s.started)/1000:0;
     // A short hold on the contact keyframe makes both the rush and the recoil legible.
@@ -107,7 +109,7 @@ export function dragonStage(canvas,getState){
     const p=s.phase==='windup'?.23*ease(windup):fx?1:.23+.77*read;
     const phaseChange=Number.isFinite(s.fractureAt)?clamp((now-s.fractureAt)/1150):1;
     const heroX=w*(w>h?.46:.49),heroY=h*.842;
-    const bossH=Math.min(h*.49,w*.46),heroH=Math.min(h*.21,w*.15);
+    const perchY=h*.60,bossH=Math.min(h*.45,w*.46),heroH=Math.min(h*.21,w*.15);
     const raised=fx?0:p;
     const impact=fx?Math.exp(-9*Math.max(elapsed-.19,0))*(elapsed>.16&&elapsed<.85?1:0):0;
     const snap=impact*(s.attack==='dive'&&!good?12:good?4.5:6);
@@ -131,34 +133,34 @@ export function dragonStage(canvas,getState){
       c.fillRect(w*((n*4.31+Math.sin(z*4+i)*.018)%1),h*(.90-z*.71),1.2+(i%3),1.1);
     }
     const dir=s.variant%2?1:-1;
-    let bx=w*.50,by=h*.503,bh=bossH,pose='',angle=0,flip=1;
+    let bx=w*.50,by=perchY,bh=bossH,pose='',angle=0,flip=1;
     const idle=t*.82,dead=s.phase==='won';
     if(s.attack==='dive'&&!dead){
       const swoop=k=>{
-        if(k<.25){return [w*.50,h*(.51-.07*ease(k/.25)),bossH*(1-.08*ease(k/.25)),'coil',dir*.04*k];}
+        if(k<.25){return [w*.50,perchY-h*.045*ease(k/.25),bossH*(1-.08*ease(k/.25)),'coil',dir*.04*k];}
         const arc=clamp((k-.25)/.75);
         return [mix(w*.5,heroX,arc)+dir*w*.20*Math.sin(Math.PI*arc),
-          mix(h*.44,heroY+h*.014,arc**2)-h*.12*Math.sin(arc*Math.PI),
+          mix(perchY-h*.045,heroY+h*.014,arc**2)-h*.12*Math.sin(arc*Math.PI),
           bossH*(.92+.64*arc*arc),arc<.70?'bank':'strike',dir*(.32*Math.sin(arc*Math.PI)-.065*arc)];
       };
       if(!fx)[bx,by,bh,pose,angle]=swoop(p*.78);
       else if(release<.30)[bx,by,bh,pose,angle]=swoop(.78+.22*ease(release/.30));
       else{
-        const back=ease((release-.30)/.70);bx=mix(heroX,w*.50,back);by=mix(heroY+h*.014,h*.503,back)-Math.sin(back*Math.PI)*.10*h;
+        const back=ease((release-.30)/.70);bx=mix(heroX,w*.50,back);by=mix(heroY+h*.014,perchY,back)-Math.sin(back*Math.PI)*.10*h;
         bh=bossH*mix(1.56,1,back);pose=back<.28?'land':back<.74?'bank':'';angle=-dir*.20*Math.sin(back*Math.PI);
       }
       // Perspective carries the rising dragon into the upper gallery. Keep the
       // banking silhouette below the HUD so its folded wings are still readable.
       if(pose==='bank'){
-        const ceiling=h*.13,overshoot=Math.max(0,ceiling-(by-bh));
+        const ceiling=h*.155,overshoot=Math.max(0,ceiling-(by-bh));
         by+=overshoot*.42;bh-=overshoot*.58;
       }
       if(pose==='bank'||pose==='land')flip=-dir;
     }
     if(dead){by+=h*.035;bh*=1-.13*ease(elapsed);pose='land';angle=-.10*ease(elapsed);}
     ellipse(c,bx,Math.max(by,h*.51),bh*.48,bh*.066,'rgba(5,8,16,.42)');
-    if(pose&&art[pose].complete&&art[pose].naturalWidth)figure(c,art[pose],bx,by,bh,{tilt:angle,flip,stretch:1+Math.sin(t*4)*.016});
-    else drawIdleDragon(c,art,bx,by,bh,idle,s.attack==='fire'?raised:(.15+raised*.36),reduced);
+    if(pose&&art[pose].complete&&art[pose].naturalWidth)figure(c,sprite(pose,injury),bx,by,bh,{tilt:angle,flip,stretch:1+Math.sin(t*4)*.016});
+    else drawIdleDragon(c,sprite,injury,bx,by,bh,idle,s.attack==='fire'?raised:(.15+raised*.36),reduced);
     const mouth=[bx,by-bh*.655],core=[bx,by-bh*.45];
     if(s.attack==='fire'&&(!fx||release<1)){
       flameSweep(c,art,{w,h,mouth,hero:[heroX,heroY],time:t,charge:p,release,variant:s.variant,tier:stage});
@@ -231,7 +233,7 @@ export function dragonStage(canvas,getState){
         for(let i=0;i<3;i++)ring(c,heroX,heroY,w*(spread+.024*i),h*(spread*.42+.009*i),'rgba(170,130,239,'+(.48-.08*i)+')',1.4*u,0,t*.9+i,t*.9+i+2.5);
         if(strike!==null){
           const lift=1-Math.sin(Math.PI*strike);
-          figure(c,art.strike,heroX+w*.08*lift,heroY-h*.36*lift,h*(.43+.25*(1-lift)),{opacity:.8,tilt:.18*lift});
+          figure(c,sprite('strike',injury),heroX+w*.08*lift,heroY-h*.36*lift,h*(.43+.25*(1-lift)),{opacity:.8,tilt:.18*lift});
           spray(c,heroX,heroY,h*.26,strike,19,{rock:true,count:28});
         }
       }

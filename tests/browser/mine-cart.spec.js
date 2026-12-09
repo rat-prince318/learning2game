@@ -21,12 +21,20 @@ async function mount(page, options={}) {
 const resumeAtFork={version:1,index:0,deck:['q0','q1','q2','q3','q4'],phase:'question',remaining:15};
 const phase=page=>page.locator('.mine-run').getAttribute('data-phase');
 async function advance(page,n){await page.evaluate(n=>window.advance(n),n);}
+async function reach(page,target){
+  const reached=await page.evaluate(target=>{
+    const run=document.querySelector('.mine-run');
+    for(let i=0;i<250&&run.dataset.phase!==target;i++)window.advance(100);
+    return run.dataset.phase;
+  },target);
+  expect(reached).toBe(target);
+}
 
 test('five switches, boarding, cliff, same question after revive, lake landing, exit once',async({page})=>{
   const errors=[];page.on('pageerror',err=>errors.push(err.message));
   await mount(page);
   expect(await phase(page)).toBe('boarding');
-  await advance(page,12000);
+  await reach(page,'question');
   expect(await phase(page)).toBe('question');
   const first=await page.locator('.mine-prompt').textContent();
   await expect(page.locator('.mine-prompt .katex')).toBeVisible();
@@ -41,7 +49,17 @@ test('five switches, boarding, cliff, same question after revive, lake landing, 
     expect(await phase(page)).toBe('question');seen.push(await page.locator('.mine-prompt').textContent());
     await page.locator('[data-choice="0"]').click();
     expect(await phase(page)).toBe('boost');
-    await advance(page,i===4?2200:10000);
+    if(i===0||i===2){
+      await reach(page,'hazard');
+      const slot=i===0?0:1;
+      const yes=await page.evaluate(slot=>window.latest.proposals[slot]===0,slot);
+      await page.locator('[data-choice="'+(yes?0:1)+'"]').click();
+      expect(await phase(page)).toBe('qte');
+      const side=await page.locator('.mine-run').getAttribute('data-direction');
+      await page.keyboard.press(side==='left'?'ArrowLeft':'ArrowRight');
+      expect(await phase(page)).toBe('divert');
+    }
+    await reach(page,i===4?'launch':'question');
   }
   expect(new Set(seen).size).toBe(5);
   expect(await phase(page)).toBe('launch');
@@ -82,4 +100,31 @@ test('15 seconds, a paused clock, original selection during network retry and a 
   await advance(page,2500);
   await page.getByRole('button',{name:'复活，回到岔道',exact:true}).click();
   expect(await page.locator('.mine-qhead').innerText()).toContain('2 / 5');
+});
+
+
+test('black dragon restores the same assertion and side after a collapse, timer expiry or a missed lever',async({page})=>{
+  const saved={...resumeAtFork,index:1,deck:['q0','q1','q2','q3','q4','q3','q1'],phase:'hazard',
+    remaining:10,proposals:[1,0],firstSide:-1,crossing:true,track:[{lane:0,count:4}],distance:158};
+  await mount(page,{resume:saved});
+  const mine=page.locator('.mine-run');
+  const retry=async()=>{
+    await reach(page,'wasted');await page.getByRole('button',{name:'复活，回到岔道'}).click();
+    expect(await phase(page)).toBe('hazard');
+    await expect(mine).toHaveAttribute('data-direction','left');
+    await expect(page.locator('.mine-claim')).toContainText('3');
+  };
+  await page.locator('[data-choice="0"]').click();
+  expect(await phase(page)).toBe('fall');await retry();
+  await advance(page,10200);expect(await phase(page)).toBe('fall');await retry();
+  await page.locator('[data-choice="1"]').click();expect(await phase(page)).toBe('qte');
+  await page.keyboard.press('Enter');expect(await phase(page)).toBe('qte');
+  await page.keyboard.press('ArrowRight');expect(await phase(page)).toBe('fall');await retry();
+  await page.locator('[data-choice="1"]').click();await advance(page,1600);
+  await page.getByRole('button',{name:'暂停'}).click();await advance(page,8000);
+  await page.getByRole('button',{name:'继续行车'}).click();expect(await phase(page)).toBe('qte');
+  await advance(page,1600);expect(await phase(page)).toBe('fall');await retry();
+  await page.locator('[data-choice="1"]').click();await page.locator('.mine-qte').click();
+  expect(await phase(page)).toBe('divert');
+  expect(await page.evaluate(()=>window.latest.track[0].bypass)).toBe(-1);
 });

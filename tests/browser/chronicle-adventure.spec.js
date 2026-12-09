@@ -106,7 +106,20 @@ async function playTo(page,{route, ending, lang, stop, history}) {
     if(v.mine){
       if(v.mine==='wasted')throw Error('Unexpected mine loss');
       if(v.mine==='question'){await solve(page,'.mine-prompt','.mine-choice',bank);history.forks++;}
-      else await page.clock.runFor(2000);
+      else if(v.mine==='hazard'){
+        const ref=await page.locator('.mine-claim > span').innerText();
+        const checkpoint=v.s.pending.data;
+        const card=[...bank.values()].find(q=>q.id===checkpoint.deck[checkpoint.index===1?5:6]);
+        expect(card?.options).toContain(ref);
+        const judgment=card.options[card.answer]===ref;
+        await click(page,'.mine-choice[data-choice="'+(judgment?0:1)+'"]');
+        const {s}=await inspect(page);
+        expect(s.answers[card.id]).toMatchObject({affirmed:judgment,correct:true,choice:card.options.indexOf(ref)});
+      }else if(v.mine==='qte'){
+        const side=await page.locator('.mine-run').getAttribute('data-direction');
+        await page.keyboard.press(side==='left'?'ArrowLeft':'ArrowRight');
+        history.detours.push(side);
+      }else await page.clock.runFor(2000);
       continue;
     }
     if(v.dragon) {
@@ -146,7 +159,7 @@ for(const [lang,route] of [['zh','sea'],['en','land']]){
     await page.clock.install();
     await page.goto('/rpg/chronicle.html?lang='+lang);
     await click(page,'#cover-actions .primary');
-    const history={lang,chapters:new Set(),trials:new Set(),moves:new Set(),walked:false,notebook:false,forks:0,strikes:0};
+    const history={lang,chapters:new Set(),trials:new Set(),moves:new Set(),walked:false,notebook:false,forks:0,detours:[],strikes:0};
     const alternate=route==='land';
     const run={lang,route,ending:'home',history,stop:s=>alternate?s.chapter===3:s.done};
     let state=await playTo(page,run);
@@ -158,7 +171,7 @@ for(const [lang,route] of [['zh','sea'],['en','land']]){
     expect(new Set(state.waveRewards).size).toBe(12);
     expect([...history.chapters]).toEqual([1,2,3,4,5,6,7,8]);
     expect(history.trials).toEqual(new Set(['sword','reef','mine','bracelet','grove','archive','snow','riddle','patrol']));
-    expect(history.forks).toBe(5);expect(history.strikes).toBe(lang==='zh'?19:20);
+    expect(history.forks).toBe(5);expect([...history.detours].sort()).toEqual(['left','right']);expect(history.strikes).toBe(lang==='zh'?19:20);
     expect(history.moves).toEqual(new Set(['fire','dive','shade']));
     expect(state.choices.ending).toBe('home');
     await expect(page.locator('#choice-panel h2')).toHaveText('带妹妹回家');

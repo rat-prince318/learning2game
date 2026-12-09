@@ -1,5 +1,6 @@
 import * as T from '../noesis/vendor/three.module.min.js';
-import {frameAt,offset,routeWith,forkAt,laneCount,GAUGE,noise,clamp,spine} from './rail-path.js';
+import {frameAt,offset,routeWith,forkAt,laneCount,GAUGE,noise,clamp,spine,hasCrossing,crossingAt,withBypass} from './rail-path.js';
+import {landmarkSet} from './rail-landmarks.js';
 import {finish} from './rail-surface.js';
 
 const V=a=>new T.Vector3(...a), up=new T.Vector3(0,1,0);
@@ -108,11 +109,12 @@ function shaft(group,b,fr,texture,index){
   const pos=[],uv=[],colors=[],rings=[];
   const tiers=[[-57,.23],[-42,.47],[-28,.70],[-10,.94],[2,1],[12,.96],[22,.69],[27,.28],[28,.012]];
   const segs=39;
+  const width=[1,.88,1.07,.78,1.17][index],depth=[1,1.14,.83,1.30,.91][index];
   for(const [row,[y,rad]] of tiers.entries()){
     const ring=[];
     for(let i=0;i<=segs;i++){
       const k=i%segs,a=k/segs*Math.PI*2,grain=1+.052*Math.sin(3*a)+.044*noise(k,index+3);
-      ring.push(offset(fr,Math.cos(a)*63*rad*grain,y+(noise(k,row+88)-.5)*2.3,12+Math.sin(a)*70*rad*grain));
+      ring.push(offset(fr,Math.cos(a)*63*rad*grain*width,y*depth+(noise(k,row+88)-.5)*2.3,12+Math.sin(a)*70*rad*grain));
     }rings.push(ring);
   }
   for(let y=0;y<rings.length-1;y++)for(let i=0;i<segs;i++){
@@ -179,8 +181,8 @@ function truss(b,f,w,h,withLamp=true){
   b.beam(offset(f,-w-.32,h),offset(f,w+.32,h),.38,.38);
   if(withLamp){const p=offset(f,w-.85,h-.78);b.beam(offset(f,w-.85,h),p,.048,.048,tracks.dark);lantern(b,p);}
 }
-function signal(group,b,fr,label,color) {
-  const w=2.05,h=3.38;truss(b,fr,w,h,false);
+function signal(group,b,fr,label,color,rise=0) {
+  const w=2.05,h=3.38+rise;truss(b,fr,w,h,false);
   const pos=offset(fr,0,h-.65);b.beam(offset(fr,0,h),pos,.038,.038,tracks.dark);
   const sign=new T.Mesh(new T.PlaneGeometry(1.11,1.11),signTexture(label,color));sign.userData.geometry=true;sign.position.fromArray(pos);
   sign.lookAt(V(pos).addScaledVector(V(fr.f),-1));sign.userData.railLabel=label;group.add(sign);
@@ -200,7 +202,7 @@ function ballast(b,path,start,end,seed){
     }
   }
 }
-export function makeRailWorld({index,history,count,broken,stoneTexture,vistas}){
+export function makeRailWorld({index,history,count,broken,stoneTexture,vistas,side}){
   const group=new T.Group(),b=batch(group),fork=forkAt(index);
   lanternsNow.length=0;
   for(const [k,m] of Object.entries(tracks)){
@@ -208,28 +210,73 @@ export function makeRailWorld({index,history,count,broken,stoneTexture,vistas}){
     else if(!m.map)finish(m,['beam','tie','rope'].includes(k)?'timber':'steel');
   }
   const start=index===0?-17:forkAt(index-1)+13;
-  const before=history.slice(0,index);
+  const prior=history.slice(0,index),crossing=hasCrossing(index),split=crossingAt(index);
+  const before=crossing?withBypass(prior,index,side):prior;
+  const highway=crossing?withBypass(prior,index,0):before;
   const rockHue=colors[index%5];
-  cavern(group,before,start,fork-25,5.4,6.8,stoneTexture,index*11+5);
-  lay(b,before,start,fork,false);ballast(b,before,start,fork-24,index+1);
-  for(let s=Math.ceil(start/9)*9;s<fork-25;s+=9)truss(b,frameAt(s,before),4.22,4.85);
-  // Open bridge deck and side abutments look down into the main shaft.
-  lay(b,before,fork-22,fork,true);
+  if(crossing){
+    // A spur leaves the centre line above the chasm. Its far end stays on its
+    // own alignment. Only the main bridge has joints which can be torn apart.
+    cavern(group,highway,start,split-30,5.8,7.1,stoneTexture,index*11);
+    ballast(b,highway,start,split-29,index);
+    lay(b,highway,start,split,false);lay(b,highway,split-27,split,true);
+    lay(b,highway,split,split+5.0,true);
+    lay(b,highway,split+19.4,split+31.5,true);
+    lay(b,before,split,fork,true);
+    for(let d=start+2;d<split-28;d+=10)truss(b,frameAt(d,highway),4.2,4.9);
+    const backdrop=frameAt(split+6,highway);
+
+    for(const sign of [-1,1]){
+      for(let k=0;k<8;k++)b.rock(offset(backdrop,sign*(20+noise(k,index)*5),-9+k*.9,-3+k*3.6),[4.9,8,5.3],tracks.rock,k);
+    }
+    const divertFrame=frameAt(split+17,before);
+    signal(group,b,divertFrame,side<0?'←':'→',0x7ddaca);
+    const bridge=[];
+    for(let j=0;j<4;j++){
+      const lo=split+5+j*3.6,part=new T.Group(),bits=batch(part),pivot=frameAt(lo+1.8,highway).p;
+      lay(bits,highway,lo,lo+3.6,true);bits.done();
+      for(const child of part.children)child.position.fromArray(pivot).negate();
+      part.position.fromArray(pivot);group.add(part);bridge.push({part,pivot,j});
+    }
+    group.userData.collapse=age=>{
+      for(const {part,pivot,j} of bridge){
+        const t=clamp((age??0)-.76-j*.055,0,2.7);
+        part.position.set(pivot[0]+t*(j-1.4)*1.5,pivot[1]-4.9*t*t,pivot[2]+t*(1.8-j));
+        part.rotation.set(t*(.38+j*.23),t*(.25-j*.17),t*(j%2?-.69:.46));
+      }
+    };
+  }else{
+    const widths=[5.4,5.5,7.2,4.8,6.1],heights=[6.8,7.2,8.5,5.3,9.7];
+    cavern(group,before,start,fork-25,widths[index],heights[index],stoneTexture,index*11+5);
+    lay(b,before,start,fork-22,false);ballast(b,before,start,fork-24,index+1);
+    for(let d=Math.ceil(start/9)*9;d<fork-25;d+=index===2?13:9)truss(b,frameAt(d,before),widths[index]*.79,heights[index]*.70);
+    lay(b,before,fork-22,fork,true);
+  }
   const main=frameAt(fork,before);
-  shaft(group,b,main,stoneTexture,index);
+  const domeGeo=new T.SphereGeometry(1,32,16);
+  const domeUV=domeGeo.attributes.uv;
+  for(let i=0;i<domeUV.count;i++)domeUV.setXY(i,domeUV.getX(i)*8,domeUV.getY(i)*4);
+  const domeMat=new T.MeshBasicMaterial({map:stoneTexture,side:T.BackSide,color:[0x756a61,0x819c98,0x96746a,0x8492a7,0xa0a08b][index],fog:false});
+  const dome=new T.Mesh(domeGeo,domeMat);dome.scale.set(137,75,147);
+  dome.position.fromArray(spine(fork-36,before));dome.rotation.y=index*.7;
+  dome.userData.material=dome.userData.geometry=true;group.add(dome);
+  // A single open hall spans both junctions; intersecting closed mine shells
+  // would cut through the cart and the dragon on their approach.
+  if(!crossing)shaft(group,b,main,stoneTexture,index);
+  group.userData.animate=landmarkSet(group,main,index);
   // Distant painted strata wrap around the three-dimensional bridge and riders.
   // They occupy the inner cliff face, leaving the lower shaft and roof meshes visible.
-  panorama(group,vistas,1,offset(main,0,-6,11),43,46,.50+index*.53);
-  for(let i=0;i<102;i++){
+  panorama(group,vistas,1,crossing?spine(fork-23,before):offset(main,0,-6,11),crossing?117:64,crossing?95:58,.50+index*.53);
+  for(let i=0;i<(crossing?38:88);i++){
     const a=i*2.39996,band=28+noise(i,34)*28;
     const x=Math.cos(a)*band, z=Math.sin(a)*band*.68+12, y=-9-(i%6)*4;
-    b.rock(offset(main,x,y,z),[2+noise(i,3)*5,6+noise(i,2)*7,2+noise(i,6)*5],tracks.rock,a);
+    if(!crossing || Math.abs(x)>27)b.rock(offset(main,x,y,z),[2+noise(i,3)*5,6+noise(i,2)*7,2+noise(i,6)*5],tracks.rock,a);
     if(i%9===0)b.gem(offset(main,x*.88,y+5,z),[1,3,.9],tracks.mineral,a);
   }
   // The ceiling of the switch chamber is high enough to see all four bores.
   for(let i=0;i<20;i++){
     const x=(i%5-2)*13;const z=Math.floor(i/5)*13;
-    b.rock(offset(main,x,22+noise(i,17)*4,z-12),[12,4,12],tracks.rock,i*.14);
+    if(!crossing)b.rock(offset(main,x,25+noise(i,17)*5,z-12),[7,3.2,8],tracks.rock,i*.14);
   }
   const lanes=laneCount(count);
   for(let lane=0;lane<lanes;lane++){
@@ -237,7 +284,7 @@ export function makeRailWorld({index,history,count,broken,stoneTexture,vistas}){
     const railEnd=dead?fork+10:fork+60;
     lay(b,path,fork,railEnd,true);
     const gate=frameAt(fork+27,path);
-    signal(group,b,frameAt(fork+18,path),lane<count?String.fromCharCode(65+lane):'×',lane<count?signalPaint[lane%signalPaint.length]:0x859396);
+    signal(group,b,frameAt(fork+18,path),lane<count?String.fromCharCode(65+lane):'×',lane<count?signalPaint[lane%signalPaint.length]:0x859396,index===3?5.2:0);
     cavern(group,path,fork+28,fork+61,3.4,4.7,stoneTexture,index*23+lane*6);
     for(let d=fork+30;d<fork+61;d+=8.8)truss(b,frameAt(d,path),2.62,3.85);
     for(const side of [-1,1])for(let j=0;j<6;j++){

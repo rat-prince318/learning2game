@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newFight,nextTurn,resolveAnswer,restored,openOverlap,upgradeFight,syncFightClock,KING_HP,tick,useItem,WINDUP_MS} from '../public/rpg/chronicle/dragon-rules.js';
+import {newFight,nextTurn,resolveAnswer,restored,openOverlap,upgradeFight,syncFightClock,kingWounds,KING_HP,tick,useItem,WINDUP_MS} from '../public/rpg/chronicle/dragon-rules.js';
 
 const full = {power:3, ward:3, heal:3};
 test('only missed questions return until the whole short study deck is mastered',()=>{
@@ -137,4 +137,15 @@ test('the last unmastered card still gets a different overlapping card across th
   const second=s.incoming.q;resolveAnswer(s,true,0,s.deadline-1500,s.incoming.round);
   resolveAnswer(s,true,0,s.deadline-1000);nextTurn(s,2,s.deadline+1200);nextTurn(s,2,s.deadline+3200);
   assert.ok(s.mastered.includes(second));assert.notEqual(s.q,second);
+});
+
+test('cumulative injuries track remaining king HP across empowered counters and a restored fight',()=>{
+  for (const [hp,wounds] of [[100,0],[81,0],[80,1],[61,1],[60,2],[41,2],[40,3],[21,3],[20,4],[0,4]]) {
+    assert.equal(kingWounds(hp),wounds);
+  }
+  const s=fresh('dive');
+  s.kingHp=65;useItem(s,'power');resolveAnswer(s,true,0,2200);
+  assert.equal(s.kingHp,55);
+  assert.equal(kingWounds(upgradeFight(JSON.parse(JSON.stringify(s))).kingHp),2);
+  assert.equal(kingWounds(newFight(2,full,3500).kingHp),0);
 });

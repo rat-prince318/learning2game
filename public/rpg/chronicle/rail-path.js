@@ -2,6 +2,11 @@
 export const GAUGE = 1.38;
 export const WHEEL_RADIUS = .27;
 export const AXLE_SPACING = 1.42;
+export const hasCrossing = index => index===1 || index===3;
+export const crossingAt = index => forkAt(index)-55;
+export function withBypass(path,index,side){
+  return path.map((entry,i)=>i===index-1?{...entry,bypass:side}:entry);
+}
 export const forkAt = i => 105 + i * 125;
 export const clamp = (x,lo=0,hi=1) => Math.max(lo,Math.min(hi,x));
 export const ease = t => { t=clamp(t); return t*t*(3-2*t); };
@@ -17,15 +22,32 @@ function forkOffset(distance, index, chosen) {
   // The divergence has zero initial slope. Beyond the portal the path keeps
   // its displacement permanently, making the next fork part of THIS branch.
   const lateral=28*ease(d/42);
-  const elevation=1.85*ease(d/48);
+  const elevation=[2.2,-5.4,3.9,-4.4,5.6][index]*ease(d/39);
   return [spread*lateral,spread*elevation];
+}
+// Each crest has its own run-in and drop. A smooth profile keeps the wheelsets
+// tangent to the rails through the crest instead of snapping the camera pitch.
+const profile=[
+  [0,0],[15,0],[45,6],[78,-7],[105,0],[138,11],[169,-8],[205,-13],[236,2],
+  [268,16],[301,4],[337,-15],[364,-6],[389,5],[412,-10],[446,-3],[478,12],
+  [502,2],[529,-14],[552,-9],[582,11],[615,17],[642,10],[665,14],
+];
+function height(d){
+  let i=1;while(i<profile.length-1&&d>profile[i][0])i++;
+  const [a,low]=profile[i-1],[b,high]=profile[i];
+  return mix(low,high,ease((d-a)/(b-a)));
 }
 export function spine(d, history=[]) {
   const active=ease((d-15)/33);
-  let x=active*(6*Math.sin((d-26)*.042)+2.6*Math.sin(d*.076));
-  let y=active*(3.7*Math.sin((d-12)*.060)+1.3*Math.sin(d*.115));
+  let x=active*(7.6*Math.sin((d-26)*.042)+2.9*Math.sin(d*.076));
+  let y=height(d)+active*1.5*Math.sin(d*.085);
   for(let i=0;i<history.length;i++){
     const [dx,dy]=forkOffset(d,i,history[i]);x+=dx;y+=dy;
+    if(history[i].bypass && hasCrossing(i+1)){
+      const run=d-crossingAt(i+1);
+      x+=history[i].bypass*17*ease(run/34);
+      y+=3.0*ease(run/29);
+    }
   }
   return [x,y,-d];
 }

@@ -21,8 +21,9 @@ export function texture(c,image,x,y,w,h,rotation=0,opacity=1){
   c.drawImage(image,-w/2,-h/2,w,h);c.restore();
 }
 export function figure(c,img,x,y,height,opts={}){
-  if(!img?.complete||!img.naturalWidth||height<=0)return;
-  const width=img.naturalWidth/img.naturalHeight*height;
+  const iw=img?.naturalWidth??img?.width,ih=img?.naturalHeight??img?.height;
+  if(img?.complete===false||!iw||!ih||height<=0)return;
+  const width=iw/ih*height;
   c.save();c.translate(x,y);c.rotate(opts.tilt||0);c.scale(opts.flip||1,opts.stretch||1);
   c.globalAlpha*=clamp(opts.opacity??1);c.drawImage(img,-width/2,-height,width,height);c.restore();
 }

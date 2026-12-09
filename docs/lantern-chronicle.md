@@ -4,11 +4,11 @@
 
 玩家可以选择内置中国历史课程，也可以在标题页点「用自己的课件」编制题目和手记。按 WASD 或方向键行走，F 与人物交谈，E 打开行囊。在复写馆取得旧图后，可在宫道按 M 确认位置。
 
-第三章矿车有五个岔口，每处四条轨道，选错后可以在原岔口重试。国庆灯城之后，跟墨麟穿过巡卫把守的宫道。墨麟的对白头像随原稿里的动作与情绪变化。
+第三章的矿车依次穿过绞盘栈桥、落水晶窟、铜炉地沟、断层索桥和天光石门。五处岔口各有一道选轨题。黑龙会在两段桥面袭击主轨。遇袭时，在 10 秒内判断题中给出的答案，再在 3 秒内按屏幕指示的左右方向键。触屏可以点箭头。坠落后可回到同一处重试。国庆灯城之后，跟墨麟穿过巡卫把守的宫道。墨麟的对白头像随原稿里的动作与情绪变化。
 
 ## 王宫决战
 
-灰冠有 100 点血量。普通反击造成 5 点伤害。力量药水将下一次命中的伤害提高到 10 点，单用一瓶、全程答对时，第 19 击即可取胜。护身符会召出蓝色盾牌，减轻受击或剩余灼烧的伤害。绷带回复 15 点血量。
+灰冠有 100 点血量。血量降到 80、60、40、20 时，角冠、翼膜和胸甲会逐步破损，伤痕贯穿接下来的招式。普通反击造成 5 点伤害。力量药水将下一次命中的伤害提高到 10 点，单用一瓶、全程答对时，第 19 击即可取胜。护身符会召出蓝色盾牌，减轻受击或剩余灼烧的伤害。绷带回复 15 点血量。
 
 当前题剩 3 秒时下一题也会出现。两题可分别点击选项，数字键作答当前题，Shift 加数字键作答后发题。龙息造成的五秒灼烧会跨回合结算。
 
@@ -20,6 +20,6 @@
 
 Hover over a game card to preview it in the banner below. Open **The Lantern Road** from its banner, then select **Tool journal** on the title screen to upload a course file and inspect the results of each tool call. The original game is under **Other editions**. [Watch the library and tool journal walkthrough](media/chronicle-tool-journal.mp4)
 
-Start with the built-in history course or select **Use my course** on the title screen. Move with WASD or the arrow keys, talk with F, open your pack with E, and consult the copyists’ map with M in the palace lanes. The minecart has five junctions with four separate tracks each.
+Start with the built-in history course or select **Use my course** on the title screen. Move with WASD or the arrow keys, talk with F, open your pack with E, and consult the copyists’ map with M in the palace lanes. The minecart crosses five districts, each with a course question at its junction. Twice a black dragon charges the main rail. Judge the proposed answer within 10 seconds, then press the indicated left or right arrow within 3 seconds to reach the siding. Touch players can tap the arrow. A fall returns you to the same challenge.
 
-Graycrown starts at 100 HP. A counter deals 5 damage, or 10 after a strength potion. When the current question has three seconds left, another opens with its own timer. Click either question, or use number keys for the current one and Shift+number for the incoming one. Burning lasts five seconds while combat continues. A ward mitigates damage, and a bandage heals 15 HP.
+Graycrown starts at 100 HP. At 80, 60, 40 and 20 HP his crown, wings and breastplate show increasing damage across attack poses. A counter deals 5 damage, or 10 after a strength potion. When the current question has three seconds left, another opens with its own timer. Click either question, or use number keys for the current one and Shift+number for the incoming one. Burning lasts five seconds while combat continues. A ward mitigates damage, and a bandage heals 15 HP.

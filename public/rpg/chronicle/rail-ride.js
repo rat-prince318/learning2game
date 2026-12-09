@@ -1,9 +1,10 @@
 import * as T from '../noesis/vendor/three.module.min.js';
-import {frameAt,offset,wheelPoints,routeWith,forkAt,mix,ease,clamp,WHEEL_RADIUS,noise} from './rail-path.js';
+import {frameAt,offset,wheelPoints,routeWith,forkAt,mix,ease,clamp,WHEEL_RADIUS,noise,hasCrossing,crossingAt,withBypass} from './rail-path.js';
 import {makeCart,makeGeneral} from './rail-models.js';
 import {makeRailWorld,disposeWorld} from './rail-world.js';
 import {lakeSet} from './rail-scenery.js';
 import {makeVault,releaseCart} from './rail-physics.js';
+import {dragonPass} from './rail-dragon-pass.js';
 import {softwareRail} from './rail-software.js';
 
 const V=p=>new T.Vector3(...p);
@@ -20,8 +21,8 @@ function light(scene){
   return lamp;
 }
 export function createRailRide(canvas){
-  const scene=new T.Scene();const camera=new T.PerspectiveCamera(69,1,.095,184);
-  let gpu=null,software=null,drawCanvas=canvas,disposed=false;
+  const scene=new T.Scene();const camera=new T.PerspectiveCamera(69,1,.095,260);
+  let gpu=null,software=null,drawCanvas=canvas,disposed=false,dragon=null;
   let gl;
   try{gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});}catch{}
   if(gl){
@@ -31,6 +32,7 @@ export function createRailRide(canvas){
   }
   function fallback(){
     if(software)return;
+    dragon?.dispose();dragon=null;
     // Browsers cannot create a 2D context on a canvas that once held WebGL.
     if(gl){drawCanvas=canvas.cloneNode(false);canvas.replaceWith(drawCanvas);}
     software=softwareRail(drawCanvas);
@@ -84,7 +86,7 @@ export function createRailRide(canvas){
     hero.root.quaternion.copy(cart.body.quaternion);hero.pose(t,1,0);
   }
   function wheelSparks(f,s,phase,clock){
-    sparks.visible=phase==='approach'||phase==='boost'||phase==='fall';
+    sparks.visible=['approach','boost','fall','divert'].includes(phase);
     if(!sparks.visible)return;
     for(let i=0;i<34;i++){
       const age=(clock*.94+noise(i,42))%.46, side=i%2?1:-1, spread=.7+noise(i,43)*2.4;
@@ -106,7 +108,7 @@ export function createRailRide(canvas){
   function fromRail(f,x,y,z){return V(offset(f,x,y,z));}
   function lights(s,lakeExterior){
     if(lakeExterior){scene.background.setHex(0xcacbb9);scene.fog.color.setHex(0xc4ccbb);scene.fog.near=20;scene.fog.far=95;lamp.intensity=5;}
-    else{scene.background.setHex(0x142332);scene.fog.color.setHex([0x29434c,0x244a47,0x463441,0x343c53,0x34483e][s.index%5]);scene.fog.near=9;scene.fog.far=78;lamp.intensity=28;}
+    else{scene.background.setHex(0x142332);scene.fog.color.setHex([0x29434c,0x244a47,0x463441,0x343c53,0x34483e][s.index%5]);scene.fog.near=s.crossing?13:10;scene.fog.far=s.crossing?126:98;lamp.intensity=28;}
     lamp.position.copy(cart.body.position).add(new T.Vector3(.48,2.05,-2.6).applyQuaternion(cart.body.quaternion));
   }
   scene.background=new T.Color();scene.fog=new T.Fog(0x283c41,9,75);
@@ -127,27 +129,40 @@ export function createRailRide(canvas){
     if(changed){physics=null;if(s.phase==='boarding')boarding=makeVault();lastPhase=s.phase;}
     const {index,count,distance,phase,elapsed,clock,reduced}=s, fork=forkAt(index);
     const fall=phase==='fall'||phase==='wasted';
-    const broken=fall?(Number.isInteger(s.lane)?s.lane:Math.floor((count-1)/2)):null;
+    const broken=fall&&!s.crossing?(Number.isInteger(s.lane)?s.lane:Math.floor((count-1)/2)):null;
     const history=s.history;
     const branch=Number.isInteger(s.lane)?s.lane:Math.floor((count-1)/2);
-    const path=Number.isInteger(s.lane)||fall?routeWith(history,index,branch,count):history.slice(0,index);
+    const path=(Number.isInteger(s.lane)||fall)&&!s.crossing?routeWith(history,index,branch,count):history.slice(0,index);
     const lakeExterior=phase==='launch';
     // Keep the visible bridge and portal behind the cart until it is actually
     // inside the selected bore. Progress can already point at the next question.
     const throughPrevious=index>0&&phase==='ride'&&distance<forkAt(index-1)+44;
     const setIndex=throughPrevious?index-1:index;
     const setCount=throughPrevious?(s.lastCount||4):count;
-    const key=[setIndex,JSON.stringify(history.slice(0,setIndex)),setCount,broken,lakeExterior].join('/');
+    const setSide=setIndex===1?s.firstSide:-s.firstSide;
+    const setPath=hasCrossing(setIndex)?withBypass(history.slice(0,setIndex),setIndex,setSide):history.slice(0,setIndex);
+    const key=[setIndex,JSON.stringify(setPath),setCount,broken,lakeExterior].join('/');
     if(key!==sceneKey){
       if(geometry){scene.remove(geometry);disposeWorld(geometry);geometry=null;}
       if(lake)lake.group.visible=lakeExterior;
       if(lakeExterior){
         if(!lake){lake=lakeSet(vistas,rock);scene.add(lake.group);}lake.group.visible=true;
-      }else{geometry=makeRailWorld({index:setIndex,history,count:setCount,broken,stoneTexture:rock,vistas});scene.add(geometry);}
+      }else{geometry=makeRailWorld({index:setIndex,history,count:setCount,broken,stoneTexture:rock,vistas,side:setSide});scene.add(geometry);}
       sceneKey=key;
     }
+    geometry?.userData.animate?.(clock);
+    if(hasCrossing(index)&&!lakeExterior&&setIndex===index){
+      const crossed=Boolean(history[index-1]?.bypass);
+      geometry?.userData.collapse?.(s.strikeAge??(crossed?4:null));
+      if(s.crossing||phase==='divert'){
+        dragon??=dragonPass(scene,Boolean(software));
+        const center=frameAt(crossingAt(index)+9,withBypass(history,index,0));
+        dragon.frame(s,center);
+      }else dragon?.hide();
+    }else dragon?.hide();
     hero.root.visible=true;cart.body.visible=true;sparks.visible=false;
-    cart.hands.visible=['ride','boost','question','approach'].includes(phase);
+    cart.hands.visible=['ride','boost','question','approach','hazard','qte','divert'].includes(phase);
+    cart.hands.rotation.z=phase==='divert'?-s.side*.27*Math.sin(Math.PI*ease(elapsed/1.66)):0;
     if(phase==='boarding'||phase==='empty'){
       const t=phase==='empty'?0:elapsed;
       const d=6.4+1.6*ease((t-1.82)/1.20);const f=attachToRails(d,[]);
@@ -167,7 +182,7 @@ export function createRailRide(canvas){
       const eye=fromRail(f,0,1.58,.06),look=fromRail(f,0,1.6,7);
       gaze(side.lerp(eye,push),vision.lerp(look,push),V(f.up),mix(44,69,push));
     }else if(fall){
-      const t=phase==='wasted'?2.35:elapsed,rollTime=.90,edge=fork+10;
+      const t=phase==='wasted'?2.35:elapsed,rollTime=.90,edge=s.crossing?crossingAt(index)+5:fork+10;
       const d=mix(s.failureStart??fork-5,edge,Math.min(1,t/rollTime));
       const f=attachToRails(d,path);
       seatPerson(t);
@@ -179,7 +194,7 @@ export function createRailRide(canvas){
       const view=clamp((t-.54)/1.63),ref=frameAt(edge,path),focus=cart.body.position.clone().lerp(hero.root.position,.70);
       // Third-person camera tracks part of the fall, keeping the broken rail
       // high in frame as a fixed depth reference while the two bodies separate.
-      const stamp=fromRail(ref,7.5+4.2*view,3.1-6.4*view,4.4+12*view);
+      const stamp=fromRail(ref,(s.crossing?-s.side:1)*(7.5+4.2*view),3.1-6.4*view,4.4+12*view);
       gaze(stamp,focus,new T.Vector3(0,1,0),mix(49,62,view));
     }else if(lakeExterior){
       const t=elapsed,release=.56,launchDir=[0,.19,-.982];
@@ -203,8 +218,12 @@ export function createRailRide(canvas){
       const junction=1-ease((Math.abs(distance-fork)-7)/22);
       let field=68+7*shake;
       if(junction>.01){
+        // The general rises from the seat at the signal. On the crown of the
+        // trestle the downhill rails would otherwise drop behind the cart lip.
+        eye.addScaledVector(V(f.up),junction*(index===3?1.05:.44));
+        eye.addScaledVector(V(f.f),junction*.56);
         const signs=Array.from({length:Math.max(4,count)},(_,i)=>
-          fromRail(frameAt(fork+18,routeWith(history,index,i,count)),0,2.73,0));
+          fromRail(frameAt(fork+18,routeWith(history,index,i,count)),0,index===3?7.93:2.73,0));
         const middle=signs[0].clone().lerp(signs.at(-1),.5);middle.y-=.86;
         look.lerp(middle,junction);
         gaze(eye,look,V(f.up),field);camera.updateMatrixWorld();
@@ -215,7 +234,28 @@ export function createRailRide(canvas){
         }
         field=mix(field,Math.min(146,required),junction);
       }
-      gaze(eye,look,V(f.up),field);
+      let up=V(f.up);
+      if(s.crossing){
+        const center=frameAt(crossingAt(index)+8,withBypass(history,index,0));
+        const reveal=fromRail(center,-s.side*2.9,2.4,0);
+        look.lerp(reveal,.79);field=reduced?62:66;
+        if(s.strikeAge!=null&&!reduced){
+          const kick=Math.max(0,1-Math.abs(s.strikeAge-.82)*3.5);
+          eye.addScaledVector(V(f.right),.13*Math.sin(clock*31)*kick);eye.y+=.12*Math.sin(clock*35)*kick;
+        }
+      }else if(phase==='divert'){
+        // Briefly pull outside the cab to see the general throw his weight into the switch.
+        const angle=Math.sin(Math.PI*clamp(elapsed/2.06)),show=ease(angle);
+        if(!reduced&&show>.001){
+          hero.root.visible=show>.24;cart.hands.visible=show<.42;
+          hero.root.rotateZ(-s.side*.54*show);hero.root.position.addScaledVector(V(f.right),s.side*.29*show);
+          hero.pose(clock,1,.28*show);
+          eye.lerp(fromRail(f,-s.side*3.6,2.6,-4.1),show);
+          look.lerp(fromRail(f,.12*s.side,1.20,2.4),show);
+          up.lerp(new T.Vector3(0,1,0),show*.75);
+        }
+      }
+      gaze(eye,look,up,field);
     }
     lights(s,lakeExterior);
     if(software)software.render(scene,camera);else gpu.render(scene,camera);
@@ -227,6 +267,6 @@ export function createRailRide(canvas){
   },dispose(){
     disposed=true;canvas.removeEventListener('webglcontextlost',lost);if(geometry)disposeWorld(geometry);
     if(lake)disposeWorld(lake.group);for(const g of [cart.body,...cart.axles.map(x=>x.axle),hero.root])g.traverse(o=>{if(o.userData.baked)o.geometry.dispose();});
-    sparksGeo.dispose();sparks.material.dispose();rock.dispose();vistas.dispose();software?.dispose();gpu?.dispose();gpu?.forceContextLoss();scene.clear();
+    dragon?.dispose();sparksGeo.dispose();sparks.material.dispose();rock.dispose();vistas.dispose();software?.dispose();gpu?.dispose();gpu?.forceContextLoss();scene.clear();
   }};
 }

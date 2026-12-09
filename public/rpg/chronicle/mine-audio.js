@@ -99,6 +99,8 @@ export function createRailAudio() {
     },
     cue(event) {
       if (event === 'board') { burst(760,.45,.19); pulse(240,.25,.2,'triangle',0,48); }
+      if (event === 'dragon') { burst(350,.50,1.4);pulse(83,.85,.23,'sawtooth',0,42);pulse(116,.7,.16,'triangle',.22,51); }
+      if (event === 'crash') { burst(1500,.66,.52);burst(310,.76,1.05,.08);pulse(82,.83,.41,'triangle',0,30);burst(2400,.4,.33,.40); }
       if (event === 'fork') { pulse(440,.32,.18); pulse(659,.45,.14,'sine',.14); }
       if (event === 'tick') { pulse(710,.055,.15,'sine'); }
       if (event === 'switch') { burst(1700,.5,.12); pulse(392,.2,.17,'triangle'); pulse(587,.38,.13,'sine',.12); }

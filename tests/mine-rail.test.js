@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {frameAt,spine,routeWith,forkAt,GAUGE,WHEEL_RADIUS,wheelPoints} from '../public/rpg/chronicle/rail-path.js';
+import {frameAt,spine,withBypass,crossingAt,routeWith,forkAt,GAUGE,WHEEL_RADIUS,wheelPoints} from '../public/rpg/chronicle/rail-path.js';
 import {makeVault,releaseCart} from '../public/rpg/chronicle/rail-physics.js';
 const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 test('four switch exits stay distinct after the junction, also on the next fork',()=>{
@@ -40,4 +40,19 @@ test('the vault lands on the seat, the missed turn conserves launch motion under
   const lake=releaseCart({...params,water:true});
   const landing=lake.sample(4);assert.ok(landing.impact&&landing.heroImpact);
   assert.ok(Math.abs(lake.hero.position.y)<1.2);
+});
+
+
+test('each escape branch meets the switch at grade and stays distinct through the following junction',()=>{
+  for(const index of [1,3]){
+    const approach=Array.from({length:index},()=>({lane:1,count:4})),d=crossingAt(index);
+    for(const side of [-1,1]){
+      const escape=withBypass(approach,index,side);
+      assert.deepEqual(spine(d,approach),spine(d,escape));
+      assert.ok(distance(spine(d+.2,approach),spine(d+.2,escape))<.01);
+      assert.ok((spine(d+35,escape)[0]-spine(d+35,approach)[0])*side>16);
+      assert.ok(spine(d+35,escape)[1]-spine(d+35,approach)[1]>2.9);
+      assert.equal(approach[index-1].bypass,undefined);
+    }
+  }
 });

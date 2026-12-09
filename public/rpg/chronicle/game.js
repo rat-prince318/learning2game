@@ -112,8 +112,11 @@ function reviewAnswers(){
     const entry=el('details'),record=records[q.id];
     const label=el('summary');label.append(rich('span',q.prompt));
     const answer=rich('p',q.options[record.choice]);
-    answer.prepend(tr('上次选择：','Last choice: '));
-    entry.append(label,answer,rich('p',record.explanation));
+    const judgment=typeof record.affirmed==='boolean';
+    answer.prepend(judgment?tr('待判断的答案：','Proposed answer: '):tr('上次选择：','Last choice: '));
+    entry.append(label,answer);
+    if(judgment)entry.append(el('p',tr('我的判断：','My judgment: ')+(record.affirmed?tr('正确','True'):tr('错误','False'))));
+    entry.append(rich('p',record.explanation));
     const note=course.notes.find(n=>n.id===q.note);
     if(note)entry.append(el('cite',note.source));
     reader.append(entry);
@@ -208,19 +211,21 @@ async function encounter(e) {
   currentMode=special?'special':'trial';
   const node=$(special?'special':'trial-panel');node.hidden=false;
   if(special)hud.hidden=true;
-  const expected=e.kind==='ride'?5:e.count;
+  const expected=e.kind==='ride'?7:e.count;
   const combat=['reef','ridge','mine','grove','snow','patrol'].includes(e.key);
   const questions=deckFromHere().slice(0,Math.max(combat?expected*4:expected,1));
   rememberNotes(questions);save();
   const callbacks={
     questions, count:e.count, key:e.key, lang, notes:course.notes, items:{...state.items},heroName:state.heroName,
-    grade:async(q,choice)=>{
+    grade:async(q,choice,judgment)=>{
       const result=await course.grade(q,choice);
       if(token===generation && active){
         state.answers??={};
         const previous=state.answers[q.id];
-        state.answers[q.id]={choice,correct:result.correct||Boolean(previous?.correct),
-          missed:!result.correct||Boolean(previous?.missed),explanation:result.explanation};
+        const isJudgment=typeof judgment?.affirmed==='boolean';
+        const correct=isJudgment ? result.correct===judgment.affirmed : result.correct;
+        state.answers[q.id]={choice,...(isJudgment?{affirmed:judgment.affirmed}:{}),
+          correct:correct||Boolean(previous?.correct),missed:!correct||Boolean(previous?.missed),explanation:result.explanation};
         save();
       }
       return result;
@@ -392,6 +397,7 @@ function confirmRestart(){
 }
 function jumpForReview(){
   const targets={mine:[3,e=>e.kind==='ride'],dragon:[8,e=>e.key==='dragon'],sword:[1,e=>e.key==='sword'],
+    'after-dragon':[8,(_event,index,events)=>events[index-1]?.key==='dragon'],
     wings:[8,e=>e.kind==='scene'&&e.title==='墨麟'],ending:[8,e=>e.key==='ending'],
     battle:[2,e=>e.key==='reef'],festival:[7,e=>e.kind==='scene'&&e.title==='灯城街道'],
     patrol:[8,e=>e.kind==='scene'&&e.title.startsWith('宫道')],
