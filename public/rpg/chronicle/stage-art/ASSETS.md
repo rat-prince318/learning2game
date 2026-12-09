@@ -17,3 +17,5 @@ Character assignments live in `../stage-cast.js`, festival activities in `../sta
 The three palace healers were generated as a single transparent cast sheet using the original royal physician as reference. The physician carries the dressing, one assistant brings linen, and another brings the splints. Each has a separate sprite.
 
 `actor-prince-rest.webp` depicts Molin with folded wings by his father's paw, edited with ImageGen from his shield pose.
+
+The four WebP illustrations in `../finale-art/` were made for the historical atlas ending with ImageGen. The map shows the mountain crossing between Canglan and the Dragon Realm. The two facing-page illustrations show the box of scales and drawer of letters from the respective endings. The indigo cloth cover bears the title in small seal lettering. The page labels, original narration and closing animation are rendered in the game and adapt to the selected language.

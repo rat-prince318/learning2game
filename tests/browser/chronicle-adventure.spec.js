@@ -22,6 +22,14 @@ async function inspect(page) {
 async function click(page,selector) {
   await page.locator(selector).click({force:true, timeout:3500});
 }
+async function closeHistoryBook(page) {
+  await page.clock.runFor(600);
+  while(await page.locator('.history-finale').getAttribute('data-phase')==='reading'){
+    await click(page,'.hf-controls button:last-child');
+  }
+  await page.clock.runFor(9500);
+  await expect(page.locator('.hf-actions')).toBeVisible();
+}
 async function solve(page, prompt, buttons, bank) {
   const text=(await page.locator(prompt).innerText()).trim();
   const q=bank.get(text);
@@ -174,14 +182,17 @@ for(const [lang,route] of [['zh','sea'],['en','land']]){
     expect(history.forks).toBe(5);expect([...history.detours].sort()).toEqual(['left','right']);expect(history.strikes).toBe(lang==='zh'?19:20);
     expect(history.moves).toEqual(new Set(['fire','dive','shade']));
     expect(state.choices.ending).toBe('home');
-    await expect(page.locator('#choice-panel h2')).toHaveText('带妹妹回家');
-    await page.getByRole('button',{name:'回到最后的选择'}).click();
+    await expect(page.locator('.hf-painting h2')).toHaveText('兄妹归乡');
+    await closeHistoryBook(page);
+    await page.getByRole('button',{name:'查看另一结局'}).click();
     state=await playTo(page,{...run,ending:'stay'});
     expect(state.choices.ending).toBe('stay');
-    await expect(page.locator('#choice-panel h2')).toHaveText('允许妹妹留下');
+    await expect(page.locator('.hf-painting h2')).toHaveText('赤翎留在苍龙境');
+    await closeHistoryBook(page);
     await page.reload();
     await click(page,'#cover-actions .primary');
-    await expect(page.locator('#choice-panel h2')).toHaveText('允许妹妹留下');
+    await expect(page.locator('.hf-actions')).toBeVisible();
+    await expect(page.locator('.hf-painting h2')).toHaveText('赤翎留在苍龙境');
     expect(errors).toEqual([]);
   });
 }

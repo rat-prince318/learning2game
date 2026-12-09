@@ -8,7 +8,7 @@ const trials = {
 
 export function parseStory(markdown) {
   const chapters = [], lines = markdown.replace(/\r/g, '').split('\n');
-  let chapter, speaker = '', branch = '', section = '', skipDirections = false;
+  let chapter, speaker = '', branch = '', section = '', skipDirections = false, epilogue = false;
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index].trim();
     const chapterTitle = line.match(/^# 第\s*(\d+)\s*章[：:](.*)$/);
@@ -17,12 +17,14 @@ export function parseStory(markdown) {
       chapters.push(chapter);
       speaker = branch = section = '';
       skipDirections = false;
+      epilogue = false;
       continue;
     }
     if (!chapter || !line) continue;
     const add = (kind, extra = {}) => chapter.events.push({kind, line: index + 1, branch, ...extra});
     if (line.startsWith('---')) { skipDirections = false; speaker = ''; continue; }
     if (line.startsWith('#')) {
+      epilogue = false;
       speaker = '';
       skipDirections = false;
       const title = line.replace(/^#+\s*(?:🎮)?【?/, '').replace(/】$/, '');
@@ -48,7 +50,10 @@ export function parseStory(markdown) {
       continue;
     }
     if (line.includes('【系统提示')) { add('gift'); continue; }
-    if (/^(?:>\s*)?\*\*【/.test(line)) continue;
+    if (/^(?:>\s*)?\*\*【/.test(line)) {
+      if (branch && line.includes('尾声旁白')) epilogue = true;
+      continue;
+    }
     if (line.startsWith('>') && skipDirections) continue;
     if (skipDirections && !line.startsWith('>')) skipDirections = false;
     const who = line.match(/^\*\*(.+?)[：:]\*\*$/);
@@ -67,7 +72,7 @@ export function parseStory(markdown) {
       index = j - 1;
     } else {
       if (text.startsWith('不论走哪条路')) branch = '';
-      add('line', {speaker:'', text:body, section});
+      add('line', {speaker:'', text:body, section, ...(epilogue ? {epilogue:true} : {})});
     }
     speaker = '';
   }
