@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import * as T from '../public/rpg/noesis/vendor/three.module.min.js';
-import { frameAt, offset, routeWith, withBypass, forkAt, crossingAt, hasCrossing, ease } from '../public/rpg/chronicle/rail-path.js';
+import { frameAt, offset, routeWith, withBypass, forkAt, crossingAt, hasCrossing, ease, GAUGE, DRAGON_CONTACT_DELAY } from '../public/rpg/chronicle/rail-path.js';
 import { makeRailWorld, disposeWorld } from '../public/rpg/chronicle/rail-world.js';
 import { fallCameraPosition } from '../public/rpg/chronicle/rail-fall-camera.js';
 import { releaseCart } from '../public/rpg/chronicle/rail-physics.js';
@@ -130,6 +130,79 @@ function fallCamera(bins,path,edge,bypassSide=0){
     cameraAt(bins,V(fallCameraPosition(path,edge,t,bypassSide)),'fall camera at '+t.toFixed(2)+' s');
   }
 }
+
+// Inspect the two actual steel heads of every rendered span. Checking only
+// the curve would also pass if the mesh had never been built in the gap.
+function railHeads(world){
+  const bins=new Map(),inst=new T.Matrix4(),final=new T.Matrix4(),nearest=new T.Vector3();
+  world.updateMatrixWorld(true);
+  world.traverseVisible(mesh=>{
+    if(!mesh.isInstancedMesh || mesh.material?.color?.getHex()!==0x99a9b0)return;
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,inst);final.multiplyMatrices(mesh.matrixWorld,inst);
+      const a=V([0,0,-.5]).applyMatrix4(final),b=V([0,0,.5]).applyMatrix4(final),seg=new T.Line3(a,b);
+      const lo=Math.floor((Math.min(a.z,b.z)-.12)/3),hi=Math.floor((Math.max(a.z,b.z)+.12)/3);
+      for(let n=lo;n<=hi;n++){if(!bins.has(n))bins.set(n,[]);bins.get(n).push(seg);}
+    }
+  });
+  return point=>(bins.get(Math.floor(point.z/3))??[]).some(seg=>seg.closestPointToPoint(point,true,nearest).distanceToSquared(point)<.075**2);
+}
+
+test('the main and escape rails stay complete until impact, and only the main span is torn out',()=>{
+  for(const index of [1,3])for(const side of [-1,1])for(const crossingFailure of [false,true]){
+    const history=Array.from({length:index},(_,i)=>({lane:i%2?3:0,count:4}));
+    const direct=withBypass(history,index,0),spur=withBypass(history,index,side),split=crossingAt(index);
+    const world=makeRailWorld({index,history,count:4,side,broken:null,crossingFailure,stoneTexture:texture,vistas:texture});
+    try{
+      const checkLine=(heads,path,from,to,present,label)=>{
+        for(let d=from;d<=to;d+=.37)for(const hand of [-1,1]){
+          const p=V(offset(frameAt(d,path),hand*GAUGE/2,-.042));
+          assert.equal(heads(p),present,`${label}, section ${index+1}, side ${side}, at ${d.toFixed(2)} m`);
+        }
+      };
+      world.userData.collapse(DRAGON_CONTACT_DELAY-.001);
+      const ready=railHeads(world);
+      checkLine(ready,direct,split-22,split+65.8,true,'intact main track to the far bore');
+      checkLine(ready,spur,split-5,split+53,true,'intact escape track');
+      world.userData.collapse(3.0);
+      const broken=railHeads(world);
+      checkLine(broken,spur,split-5,split+53,true,'escape route after impact');
+      checkLine(broken,direct,split+7.5,split+18,false,'broken central span');
+      checkLine(broken,direct,split+20,split+65.8,true,'surviving far abutment');
+    }finally{disposeWorld(world);}
+  }
+});
+
+test('the last timber gallery has a continuous floor between the two walls below the rails',()=>{
+  for(const lane of [0,2,3]){
+    const index=4,path=[{lane:1,count:4,bypass:-1},{lane:2,count:4},{lane:2,count:4,bypass:1},{lane,count:4}];
+    const world=makeRailWorld({index,history:path,count:4,side:1,broken:null,stoneTexture:texture,vistas:texture});
+    try{
+      const floor=world.getObjectByName('Continuous tunnel floor');floor.updateWorldMatrix(true,false);
+      const ray=new T.Raycaster();
+      for(let d=523;d<578;d+=.85)for(const x of [-5,-3.5,-2,-.69,0,.69,2,3.5,5]){
+        const fr=frameAt(d,path);ray.set(V(offset(fr,x,.24)),V(fr.up).negate());
+        const hit=ray.intersectObject(floor,false)[0];
+        assert.ok(hit&&hit.distance<2.25,`open ground at ${d.toFixed(1)} m, cross section ${x}, lane ${lane}`);
+      }
+    }finally{disposeWorld(world);}
+  }
+});
+
+test('the canyon banks have no inverted overhangs in either dragon encounter',()=>{
+  for(const index of [1,3]){
+    const history=Array.from({length:index},(_,i)=>({count:4,lane:i%2?3:0}));
+    const world=makeRailWorld({index,history,count:4,side:index===1?-1:1,stoneTexture:texture,vistas:texture});
+    try{
+      const mesh=world.getObjectByName('Switch ravine and abutments'),g=mesh.geometry;
+      const positions=g.attributes.position,faces=g.index?.array;
+      for(let i=0;i<(faces?.length??positions.count);i+=3){
+        const [a,b,c]=[i,i+1,i+2].map(j=>new T.Vector3().fromBufferAttribute(positions,faces?faces[j]:j));
+        assert.ok(b.sub(a).cross(c.sub(a)).y>0,`canyon terrain folding over itself in section ${index+1}`);
+      }
+    }finally{disposeWorld(world);}
+  }
+});
 
 test('the four moving dragon-struck spans clear the falling wagon and rider',()=>{
   const wagon=new T.Box3(V([-.70,.42,-.82]),V([.70,1,.82]));

@@ -1,5 +1,6 @@
 import * as T from '../noesis/vendor/three.module.min.js';
 import {fallCameraPosition} from './rail-fall-camera.js';
+import {strikeFrame,flightAt,DRAGON_CLEAR_TIME} from './rail-dragon-flight.js';
 import {frameAt,offset,routeWith,withBypass,hasCrossing,crossingAt,laneCount,forkAt} from './rail-path.js';
 
 const vector=p=>new T.Vector3(...p);
@@ -54,12 +55,23 @@ export function railClearance({index,history,count,side}){
     }
   }
   if(index===0)scan(prior,2,14,-4.7,1.8,-.04,3.7);
-  scan(direct,start-2,hasSpur?split+34:fork+1);
+  scan(direct,start-2,hasSpur?split+68:fork+1);
   if(hasSpur){
     scan(approach,split-2,fork+1);
     // The camera pulls behind and to the outside while the rider leans in.
     scan(approach,split-20,split+33,side===1?-4.65:-1.9,side===1?1.9:4.65,-.55,3.82);
     brokenBridge(direct,split+5,side);
+    const strike=strikeFrame(index,prior),eye=offset(strike,-side*3.65,4,-13.35);
+    const point=new T.Vector3();
+    for(let i=-10;i<=38;i++){
+      const f=i<0?flightAt(strike,side,i/10):i<=18?flightAt(strike,side,i/18):flightAt(strike,side,1,(i-18)/20*DRAGON_CLEAR_TIME);
+      // Offsets from nose to the trunk, largest wing span and mobile tail.
+      const body=(x,y,z)=>point.set(x,y,z).applyQuaternion(f.rotation).add(f.tip).toArray();
+      viewLine(f.tip.toArray(),body(0,.8,12.8),2.05);
+      viewLine(body(-8.15,1.45,5.8),body(8.15,1.45,5.8),3.05);
+      if(i<=25)viewLine(eye,f.tip.toArray(),1.15);
+    }
+    viewLine(eye,fallCameraPosition(direct,split+5,1.69,side),1.28);
   }
   for(let lane=0;lane<laneCount(count);lane++){
     const branch=routeWith(approach,index,lane,count);

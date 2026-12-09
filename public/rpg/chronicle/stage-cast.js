@@ -69,7 +69,10 @@ export function drawActor(c,actor,stage,now,isHero) {
   let bob=actor.walking?Math.abs(stride)*2.1:Math.sin(now*.002+actor.seed)*.65;
   if(key==='sword') bob+=Math.sin(now*.0033)*3+7;
   const talk=stage.speaker===actor.name;
-  const x=Math.round(groundX),y=Math.round(groundY-bob-(actor.lift||0));
+  // The fallen illustration's paws touch row 416 of 460. Set the paws on the
+  // same paving stones as the live dragon and the pool beneath it.
+  const groundOffset=key==='dragon-hurt'?height*(44/460)+bob:0;
+  const x=Math.round(groundX),y=Math.round(groundY+groundOffset-bob-(actor.lift||0));
   shadow(c,x,groundY+1,Math.max(8,width*(dragon?.4:.48)),Math.max(3,height*.11),.46);
   c.save();c.translate(x,y);
   const face=actor.face || 1;

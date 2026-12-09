@@ -8,7 +8,7 @@
 
 ## 王宫决战
 
-灰冠有 100 点血量。血量降到 80、60、40、20 时，角冠、翼膜和胸甲会逐步破损，伤痕贯穿接下来的招式。普通反击造成 5 点伤害。力量药水将下一次命中的伤害提高到 10 点，单用一瓶、全程答对时，第 19 击即可取胜。护身符会召出蓝色盾牌，减轻受击或剩余灼烧的伤害。绷带回复 15 点血量。
+灰冠有 100 点血量。血量降到 80、60、40、20 时，左肩先见血，随后翼膜撕开、胸鳞脱落，最后右翼折断垂下。积血与伤势会保留到飞扑、落地和战后的宫殿对话。普通反击造成 5 点伤害。力量药水将下一次命中的伤害提高到 10 点，单用一瓶、全程答对时，第 19 击即可取胜。护身符会召出蓝色盾牌，减轻受击或剩余灼烧的伤害。绷带回复 15 点血量。
 
 当前题剩 3 秒时下一题也会出现。两题可分别点击选项，数字键作答当前题，Shift 加数字键作答后发题。龙息造成的五秒灼烧会跨回合结算。
 
@@ -22,4 +22,4 @@ Hover over a game card to preview it in the banner below. Open **The Lantern Roa
 
 Start with the built-in history course or select **Use my course** on the title screen. Move with WASD or the arrow keys, talk with F, open your pack with E, and consult the copyists’ map with M in the palace lanes. The minecart crosses five districts, each with a course question at its junction. Twice a black dragon charges the main rail. Judge the proposed answer within 10 seconds, then press the indicated left or right arrow within 3 seconds to reach the siding. Touch players can tap the arrow. A fall returns you to the same challenge.
 
-Graycrown starts at 100 HP. At 80, 60, 40 and 20 HP his crown, wings and breastplate show increasing damage across attack poses. A counter deals 5 damage, or 10 after a strength potion. When the current question has three seconds left, another opens with its own timer. Click either question, or use number keys for the current one and Shift+number for the incoming one. Burning lasts five seconds while combat continues. A ward mitigates damage, and a bandage heals 15 HP.
+Graycrown starts at 100 HP. At 80, 60, 40 and 20 HP bleeding shoulder cuts, a torn wing, separated chest scales and a broken wing spar persist across every attack pose and the king’s collapse. A counter deals 5 damage, or 10 after a strength potion. When the current question has three seconds left, another opens with its own timer. Click either question, or use number keys for the current one and Shift+number for the incoming one. Burning lasts five seconds while combat continues. A ward mitigates damage, and a bandage heals 15 HP.

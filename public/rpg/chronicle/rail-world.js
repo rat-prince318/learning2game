@@ -1,5 +1,5 @@
 import * as T from '../noesis/vendor/three.module.min.js';
-import {frameAt,offset,routeWith,forkAt,laneCount,GAUGE,noise,clamp,spine,hasCrossing,crossingAt,withBypass} from './rail-path.js';
+import {frameAt,offset,routeWith,forkAt,laneCount,GAUGE,noise,clamp,ease,mix,spine,hasCrossing,crossingAt,withBypass,DRAGON_CONTACT_DELAY} from './rail-path.js';
 import {landmarkSet} from './rail-landmarks.js';
 import {railClearance,excavate} from './rail-clearance.js';
 import {finish} from './rail-surface.js';
@@ -89,26 +89,39 @@ function batch(group,clearance=null,railHardware=!clearance){
 const ring=[[-1,0],[-1.12,.28],[-1.02,.62],[-.81,.87],[-.38,1.04],[.05,1.11],[.52,.99],[.86,.83],[1.12,.43],[1,0]];
 function cavern(group,path,start,end,wide,high,stoneTexture,key) {
   const positions=[],uv=[],tints=[];
+  const ground=[],groundUV=[],groundTints=[];
   const divisions=Math.max(2,Math.ceil((end-start)/3));
   let old=null;
   for(let i=0;i<=divisions;i++){
     const d=start+(end-start)*i/divisions,fr=frameAt(d,path);
     const wall=ring.map(([x,y],j)=>offset(fr,x*wide*(.90+noise(i+key,j)*.18),y*high+(noise(i+2*key,j)-.5)*.53-.42));
+    // Make one closed, excavated cross section. Both wall feet are shared
+    // by the rock floor, down to the drainage gutters and the railbed.
+    const width=wide;
+    wall.push(offset(fr,width*.81,-1.14),offset(fr,width*.67,-1.58),
+      offset(fr,1.48,-1.12),offset(fr,0,-1.09),offset(fr,-1.48,-1.12),
+      offset(fr,-width*.67,-1.58),offset(fr,-width*.81,-1.14),wall[0]);
     if(old){
-      for(let k=0;k<ring.length-1;k++){
-        const q=[old[k],old[k+1],wall[k+1],wall[k]],tc=[[0,0],[wide*.32,0],[wide*.32,1],[0,1]];
+      for(let k=0;k<wall.length-1;k++){
+        const q=[old[k],old[k+1],wall[k+1],wall[k]];
+        const span=V(wall[k]).distanceTo(V(wall[k+1]))*.42,tc=[[0,0],[span,0],[span,1],[0,1]];
         for(const ii of [0,2,1,0,3,2]){
-          positions.push(...q[ii]);uv.push(...tc[ii]);
+          const floor=k>=ring.length-1;
+          (floor?ground:positions).push(...q[ii]);(floor?groundUV:uv).push(...tc[ii]);
           const shade=.56+noise(i+key,k+ii*.25)*.26;
-          tints.push(shade*.90,shade*.99,shade*1.03);
+          (floor?groundTints:tints).push(shade*.90,shade*.99,shade*1.03);
         }
       }
     }
     old=wall;
   }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.computeVertexNormals();
   const mat=new T.MeshStandardMaterial({color:0xabbaae,map:stoneTexture,vertexColors:true,side:T.DoubleSide,roughness:1});
-  const mesh=new T.Mesh(geo,mat);mesh.userData.geometry=mesh.userData.material=true;group.add(mesh);
+  for(const [p,u,c,isGround] of [[positions,uv,tints,false],[ground,groundUV,groundTints,true]]){
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(u,2));geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,mat);mesh.name=isGround?'Continuous tunnel floor':'Excavated mine walls';
+    mesh.userData.tunnelFloor=isGround;mesh.userData.geometry=true;mesh.userData.material=!isGround;group.add(mesh);
+  }
 }
 // Build the portal, its hillside and the bore as a single stone shell. The
 // front arch shares its inner vertices with the tunnel wall, and its legs
@@ -188,7 +201,7 @@ function shaft(group,b,fr,texture,index){
     }
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
-  const wall=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xaebfbb,map:texture,vertexColors:true,side:T.DoubleSide,roughness:1}));
+  const wall=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xb4c8c8,map:texture,emissive:0x849899,emissiveMap:texture,emissiveIntensity:.67,vertexColors:true,side:T.DoubleSide,roughness:1,fog:false}));
   wall.userData.material=wall.userData.geometry=true;group.add(wall);
   for(let k=0;k<16;k++){
     const x=-40+k*5.5,z=24+Math.sin(k*1.7)*6;
@@ -227,6 +240,70 @@ function lay(b,path,start,end,viaduct){
     }
   }
 }
+
+// The two main girders and the deck travel with each span when the dragon
+// strikes. The escape branch has its own continuous pair of stringers.
+function bridgeTrack(b,path,start,end){
+  lay(b,path,start,end,true);
+  for(let d=start;d<end-.01;d+=1.45){
+    const a=frameAt(d,path),e=frameAt(Math.min(d+1.45,end),path);
+    b.beam(offset(a,0,-.50),offset(e,0,-.50),2.27,.19,tracks.tie);
+    for(const side of [-1,1]){
+      b.beam(offset(a,side*1.03,-.70),offset(e,side*1.03,-.70),.19,.45,tracks.dark);
+      b.beam(offset(a,side*1.03,-.91),offset(e,side*1.03,-.91),.27,.10,tracks.brass);
+      b.beam(offset(a,side*1.03,-.91),offset(e,side*1.03,-1.76),.12,.14,tracks.beam);
+      b.beam(offset(a,side*1.03,-1.76),offset(e,side*1.03,-1.76),.19,.18,tracks.dark);
+    }
+  }
+}
+
+function bridgePier(b,f,depth){
+  for(const side of [-1,1]){
+    const foot=offset(f,side*1.26,-.85);foot[1]-=depth;
+    b.beam(foot,offset(f,side*.97,-.77),.56,.68,tracks.beam);
+    b.box(foot,[1.65,1.4,1.72],tracks.rock);
+  }
+  for(let y=1.5;y<depth-1;y+=4){
+    b.beam(offset(f,-1,-y),offset(f,1,-Math.min(y+4,depth)),.20,.20,tracks.brass);
+    b.beam(offset(f,1,-y),offset(f,-1,-Math.min(y+4,depth)),.20,.20,tracks.beam);
+  }
+}
+
+// A single continuous rock valley supports the two bridge abutments. Its
+// cross sections go behind both banks and close across the ravine bottom.
+function bridgeRavine(group,path,split,texture){
+  const stations=[[-91,31],[-66,23],[-47,16],[-33,6],[-27,-1],[-22,-11],[-15,-27],[0,-38],
+                  [15,-29],[22,-12],[27,-1],[33,6],[47,16],[66,23],[91,31]];
+  const pos=[],tint=[],uv=[],indices=[],columns=67;
+  for(let i=0;i<=52;i++){
+    const run=-56+i*2.6,center=spine(split+run,path);
+    const depth=ease((run+42)/27)*(1-ease((run-23)/18));
+    let station=1;
+    for(let k=0;k<columns;k++){
+      const localX=mix(-91,91,k/(columns-1));
+      while(station<stations.length-1 && localX>stations[station][0])station++;
+      const [west,y0]=stations[station-1],[east,y1]=stations[station];
+      const valley=mix(y0,y1,(localX-west)/(east-west)),rough=ease(Math.abs(localX)/37);
+      const x=center[0]+localX,z=center[2];
+      const strata=Math.sin(localX*.15+run*.084)*.64+Math.sin(localX*.073-run*.15)*.67+.25*(noise(i,k)-.5);
+      // The same Z station is shared by the entire cross section. Extruding
+      // wide banks along a tight rail tangent folds their faces over each
+      // other and exposes their dark underside from the passing carriage.
+      const y=center[1]+(valley<0?mix(-2.1,valley,depth):valley)+rough*strata;
+      pos.push(x,y,z);uv.push((x+y*.31)*.30,-z*.30);
+      const tone=.64+.09*Math.sin(y*.51+x*.06)+.05*noise(i,k);
+      tint.push(tone*.88,tone*.96,tone);
+      if(i&&k){
+        const now=i*columns+k,upper=now-columns;
+        indices.push(upper-1,upper,now,upper-1,now,now-1);
+      }
+    }
+  }
+  const g=new T.BufferGeometry();g.setIndex(indices);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+  const material=new T.MeshStandardMaterial({color:0xa5aaab,map:texture,vertexColors:true,roughness:1,side:T.DoubleSide});
+  const mesh=new T.Mesh(g,material);mesh.name='Switch ravine and abutments';mesh.userData.geometry=mesh.userData.material=true;group.add(mesh);
+}
 function lantern(b,pos,scale=1){
   const [x,y,z]=pos,s=scale;
   if(!b.box([x,y,z],[.27*s,.45*s,.27*s],lamps))return;
@@ -237,12 +314,26 @@ function lantern(b,pos,scale=1){
 function truss(b,f,w,h,withLamp=true){
   for(const side of [-1,1]){
     const x=side*w;
-    b.beam(offset(f,x,-.53),offset(f,x,h),.30,.29);
+    b.beam(offset(f,x,-2.00),offset(f,x,h),.30,.29);
     b.beam(offset(f,x,h-1.8),offset(f,x-side*1.18,h-.05),.22,.20);
     b.box(offset(f,x,1.2),[.38,.13,.39],tracks.iron||tracks.dark);
   }
   b.beam(offset(f,-w-.32,h),offset(f,w+.32,h),.38,.38);
   if(withLamp){const p=offset(f,w-.85,h-.78);b.beam(offset(f,w-.85,h),p,.048,.048,tracks.dark);lantern(b,p);}
+}
+function saltGallery(b,path,fork){
+  const arch=[[-4.1,-1.7],[-4.1,2.55],[-2.40,4.35],[0,4.98],[2.40,4.35],[4.1,2.55],[4.1,-1.7]];
+  let old;
+  for(let d=fork-38;d<=fork-11;d+=5){
+    const f=frameAt(d,path),ring=arch.map(([x,y])=>offset(f,x,y));
+    for(let i=1;i<ring.length;i++)b.beam(ring[i-1],ring[i],.32,.42,tracks.beam);
+    if(old)for(const i of [1,2,3,4,5])b.beam(old[i],ring[i],.15,.14,tracks.dark);
+    for(const side of [-1,1]){
+      const hanger=offset(f,side*2.70,3.27);
+      b.beam(offset(f,side*2.70,4.0),hanger,.09,.09,tracks.brass);lantern(b,hanger,1.20);
+    }
+    old=ring;
+  }
 }
 function signalRack(group,b,entries,clearance){
   const points=entries.map(({fr,rise=0})=>V(offset(fr,0,4.3+rise)));
@@ -328,12 +419,12 @@ function ballast(group,b,path,start,end,seed,texture){
     // Dark earth never intersects the wheel flanges or the steel rail heads.
     for(const side of [-1,1]){
       const n=noise(d,seed+side),x=side*(2+n*2.5);
-      b.rock(offset(f,x,-.47),[.50+n*.75,.35+n,.76+n],tracks.ore,n*3);
-      if(n>.72)b.gem(offset(f,x,1.2+n*.85),[.18,.78,.26],tracks.mineral,n*4);
+      b.rock(offset(f,x,-1.42+n*.52),[.50+n*.75,.35+n,.76+n],tracks.ore,n*3);
+      if(n>.72)b.gem(offset(f,x,-1.17),[.26,.88,.30],tracks.mineral,n*.42);
     }
   }
 }
-export function makeRailWorld({index,history,count,broken,crossingFailure=false,stoneTexture,vistas,side}){
+export function makeRailWorld({index,history,count,broken,stoneTexture,vistas,side}){
   const clearance=railClearance({index,history,count,side});
   const group=new T.Group(),b=batch(group,clearance),rails=batch(group),fork=forkAt(index);
   lanternsNow.length=0;
@@ -347,37 +438,50 @@ export function makeRailWorld({index,history,count,broken,crossingFailure=false,
   const highway=crossing?withBypass(prior,index,0):before;
   const rockHue=colors[index%5];
   const failedBranch=Number.isInteger(broken);
-  const fallPath=crossingFailure?highway:failedBranch?routeWith(before,index,broken,count):null;
-  const neighboring=fallPath?batch(group,wreckClearance(fallPath,crossingFailure?split+5:fork+10),true):rails;
+  const neighboring=failedBranch?batch(group,wreckClearance(routeWith(before,index,broken,count),fork+10),true):rails;
   if(crossing){
     // A spur leaves the centre line above the chasm. Its far end stays on its
     // own alignment. Only the main bridge has joints which can be torn apart.
     cavern(group,highway,start,split-30,5.8,7.1,stoneTexture,index*11);
     ballast(group,b,highway,start,split-29,index,stoneTexture);
-    lay(rails,highway,start,split,false);lay(rails,highway,split-27,split,true);
-    lay(rails,highway,split,split+5.0,true);
-    lay(rails,highway,split+19.4,split+31.5,true);
-    lay(crossingFailure?neighboring:rails,before,split,fork,true);
-    for(let d=start+2;d<split-28;d+=10)truss(b,frameAt(d,highway),4.2,4.9);
-    const backdrop=frameAt(split+6,highway);
-
-    for(const sign of [-1,1]){
-      for(let k=0;k<8;k++)b.rock(offset(backdrop,sign*(20+noise(k,index)*5),-9+k*.9,-3+k*3.6),[4.9,8,5.3],tracks.rock,k);
+    lay(rails,highway,start,split-27,false);
+    bridgeTrack(rails,highway,split-27,split+5);
+    bridgeTrack(rails,highway,split+19.4,split+38);
+    lay(rails,highway,split+38,split+66,false);
+    bridgeTrack(rails,before,split,fork);
+    bridgeRavine(group,highway,split,stoneTexture);
+    // The intact railway continues into a visible mine mouth on the far
+    // abutment. The end of the physical track is deep inside the bore.
+    stonePortal(group,highway,split+37,split+68,stoneTexture,31+index);
+    for(const run of [39,44,51,59,65]){
+      const f=frameAt(split+run,highway);
+      truss(b,f,3.25,4.65);
+      lantern(b,offset(f,-2.70,2.05),1.30);
     }
-    const divertFrame=frameAt(split+17,before);
-    signalRack(group,b,[{fr:divertFrame,label:side<0?'←':'→',color:0x7ddaca}],clearance);
+    for(const [path,runs] of [[highway,[-17,-4,22,32]],[before,[15,26,38,48]]]){
+      for(const run of runs)bridgePier(rails,frameAt(split+run,path),38);
+    }
+    for(let d=start+2;d<split-28;d+=10)truss(b,frameAt(d,highway),4.2,4.9);
+    const divertFrame=frameAt(split+15,before);
+    const signPost=offset(divertFrame,side*2.40,1.65);
+    b.beam(offset(divertFrame,side*2.40,-1.80),signPost,.17,.17,tracks.brass);
+    b.beam(offset(divertFrame,side*.93,-1.00),offset(divertFrame,side*2.40,-1.18),.24,.22);
+    const arrow=side<0?'←':'→';
+    const spurSign=new T.Mesh(new T.PlaneGeometry(1.52,1.07),signTexture(arrow,0x7ddaca));
+    spurSign.position.fromArray(signPost);spurSign.lookAt(V(signPost).sub(V(divertFrame.f)));
+    spurSign.userData.railLabel=arrow;spurSign.userData.geometry=true;group.add(spurSign);
     const bridge=[];
     for(let j=0;j<4;j++){
       const lo=split+5+j*3.6,part=new T.Group(),bits=batch(part),pivot=frameAt(lo+1.8,highway).p;
       part.name='Falling bridge span';
       const flight=frameAt(lo+1.8,highway).right.map((v,k)=>k===1?0:v*(-side)*(10.0+.70*j));
-      lay(bits,highway,lo,lo+3.6,true);bits.done();
+      bridgeTrack(bits,highway,lo,lo+3.6);bits.done();
       for(const child of part.children)child.position.fromArray(pivot).negate();
       part.position.fromArray(pivot);group.add(part);bridge.push({part,pivot,flight,j});
     }
     group.userData.collapse=age=>{
       for(const {part,pivot,flight,j} of bridge){
-        const t=clamp((age??0)-.76-j*.055,0,2.7);
+        const t=clamp((age??0)-DRAGON_CONTACT_DELAY-j*.055,0,2.7);
         // The joints tear in sequence. A lateral kick and the weight of the
         // falling span carry each timber out of the rider's ballistic corridor.
         part.position.set(pivot[0]+flight[0]*t,pivot[1]-4.3*t-4.9*t*t,pivot[2]+(flight[2]+1.8-j)*t);
@@ -386,9 +490,15 @@ export function makeRailWorld({index,history,count,broken,crossingFailure=false,
     };
   }else{
     const widths=[5.4,5.5,7.2,4.8,6.1],heights=[6.8,7.2,8.5,5.3,9.7];
-    cavern(group,before,start,fork-25,widths[index],heights[index],stoneTexture,index*11+5);
+    cavern(group,before,start,fork-(index===4?10:25),widths[index],heights[index],stoneTexture,index*11+5);
     lay(rails,before,start,fork-22,false);ballast(group,b,before,start,fork-24,index+1,stoneTexture);
-    for(let d=Math.ceil(start/9)*9;d<fork-25;d+=index===2?13:9)truss(b,frameAt(d,before),widths[index]*.79,heights[index]*.70);
+    for(let d=Math.ceil(start/9)*9;d<fork-(index===4?38:25);d+=index===2?13:9)truss(b,frameAt(d,before),widths[index]*.79,heights[index]*.70);
+    if(index===4){
+      // These ribbed arches follow the carriage frame with fixed physical
+      // stand-off. Culling their world-aligned boxes on steep grades can
+      // delete a rafter while leaving a lamp dangling. Test their real mesh.
+      const gallery=batch(group,null,false);saltGallery(gallery,before,fork);gallery.done();
+    }
     lay(rails,before,fork-22,fork,true);
   }
   const main=frameAt(fork,before);
@@ -405,17 +515,12 @@ export function makeRailWorld({index,history,count,broken,crossingFailure=false,
   group.userData.animate=landmarkSet(group,main,index,clearance);
   // Distant painted strata wrap around the three-dimensional bridge and riders.
   // They occupy the inner cliff face, leaving the lower shaft and roof meshes visible.
-  panorama(group,vistas,1,crossing?spine(fork-23,before):offset(main,0,-6,11),crossing?117:64,crossing?95:58,.50+index*.53);
+  if(!crossing)panorama(group,vistas,1,offset(main,0,-6,11),64,58,.50+index*.53);
   for(let i=0;i<(crossing?38:88);i++){
     const a=i*2.39996,band=28+noise(i,34)*28;
     const x=Math.cos(a)*band, z=Math.sin(a)*band*.68+12, y=-9-(i%6)*4;
     if(!crossing || Math.abs(x)>27)b.rock(offset(main,x,y,z),[2+noise(i,3)*5,6+noise(i,2)*7,2+noise(i,6)*5],tracks.rock,a);
     if(i%9===0)b.gem(offset(main,x*.88,y+5,z),[1,3,.9],tracks.mineral,a);
-  }
-  // The ceiling of the switch chamber is high enough to see all four bores.
-  for(let i=0;i<20;i++){
-    const x=(i%5-2)*13;const z=Math.floor(i/5)*13;
-    if(!crossing)b.rock(offset(main,x,25+noise(i,17)*5,z-12),[7,3.2,8],tracks.rock,i*.14);
   }
   const lanes=laneCount(count),indicators=[];
   for(let lane=0;lane<lanes;lane++){
@@ -451,7 +556,7 @@ export function makeRailWorld({index,history,count,broken,crossingFailure=false,
   // Socket the incoming and outgoing tunnels through the cliff, the panorama,
   // the outer chamber and the railbed in their actual world positions.
   for(const shell of group.children){
-    if(shell.isMesh&&!shell.isInstancedMesh&&!shell.userData.railLabel)excavate(shell,clearance);
+    if(shell.isMesh&&!shell.isInstancedMesh&&!shell.userData.railLabel&&!shell.userData.tunnelFloor)excavate(shell,clearance);
   }
   if(neighboring!==rails)neighboring.done();
   b.done();rails.done();lampHalos(group);group.userData.rockHue=rockHue;return group;

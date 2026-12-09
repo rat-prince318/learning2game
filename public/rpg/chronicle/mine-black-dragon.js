@@ -336,7 +336,12 @@ function makeHead(m,neck) {
     m.scute(skull,vec(0,y+ry-.012,z),vec(1,0,0),vec(0,0,1),up,
       .13+i*.027,.32,.037+i*.008,palette.plates);
   }
-  return {skull,jaw};
+  // The chisel on the nasal boss is the point that takes the load on the rail.
+  // The anchor follows the animated skull, including neck bend and recoil.
+  const chisel=[0,-.16,-1.93];
+  barb(m,skull,[0,.12,-1.26],[0,.10,-1.62],chisel,.135,true);
+  const ramTip=joint(skull,'Rail-breaking horn',...chisel);
+  return {skull,jaw,ramTip};
 }
 
 function makeLeg(m, body, side, fore) {
@@ -514,7 +519,7 @@ export function makeBlackDragon({lowDetail=false}={}) {
   const root=new T.Group();root.name='Obsidian mine dragon';
   const body=joint(root,'Flight skeleton');
   const model=modeller(lowDetail);model.soft=lowDetail;
-  const neck=bodyAndNeck(model,body),{skull,jaw}=makeHead(model,neck);
+  const neck=bodyAndNeck(model,body),{skull,jaw,ramTip}=makeHead(model,neck);
   const limbs=[], wings=[];
   for(const side of [-1,1]) {
     limbs.push({leg:makeLeg(model,body,side,true),fore:true,side});
@@ -556,5 +561,5 @@ export function makeBlackDragon({lowDetail=false}={}) {
     root.clear();
   }
   pose(0);
-  return {root,pose,dispose};
+  return {root,ramTip,pose,dispose};
 }

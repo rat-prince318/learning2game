@@ -2,7 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {frameAt,spine,withBypass,crossingAt,routeWith,forkAt,GAUGE,WHEEL_RADIUS,wheelPoints} from '../public/rpg/chronicle/rail-path.js';
 import {makeVault,releaseCart} from '../public/rpg/chronicle/rail-physics.js';
+import * as T from '../public/rpg/noesis/vendor/three.module.min.js';
+import {softwareRail} from '../public/rpg/chronicle/rail-software.js';
 const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+test('the software renderer keeps a tunnel wall as the camera passes through its near plane',()=>{
+  let painted=0;
+  const context={fillRect(){},beginPath(){},moveTo(){},lineTo(){},fill(){painted++;}};
+  const renderer=softwareRail({getContext:()=>context,width:320,height:200});
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1.6,.1,160);
+  scene.background=new T.Color(0x132329);camera.position.z=-600;
+  const wall=new T.BufferGeometry();
+  wall.setAttribute('position', new T.Float32BufferAttribute([-4,-2,-608, 4,-2,-608, 0,3,-599],3));
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide});
+  scene.add(new T.Mesh(wall,material));
+  renderer.render(scene,camera);
+  assert.equal(painted,2); // The clipped triangle is a quad with both lower corners still in view.
+  renderer.dispose();material.dispose();wall.dispose();
+});
 test('four switch exits stay distinct after the junction, also on the next fork',()=>{
   const f=forkAt(1),prior=[{lane:2,count:4}];
   const paths=[0,1,2,3].map(lane=>routeWith(prior,1,lane,4));

@@ -128,3 +128,29 @@ test('black dragon restores the same assertion and side after a collapse, timer 
   expect(await phase(page)).toBe('divert');
   expect(await page.evaluate(()=>window.latest.track[0].bypass)).toBe(-1);
 });
+
+test('the dive moves across both decisions, and the bridge survives until the common impact frame',async({page})=>{
+  await page.route('**/chronicle/rail-ride.js',route=>route.fulfill({contentType:'text/javascript',body:
+    'export const createRailRide=()=>({resize(){},dispose(){},render(s){window.rideFrame=s;}});'}));
+  const initial={...resumeAtFork,index:1,deck:['q0','q1','q2','q3','q4','q3','q1'],
+    phase:'hazard',remaining:10,proposals:[0,1],crossing:true,track:[{lane:1,count:4}]};
+  const frame=()=>page.evaluate(()=>({age:window.rideFrame.strikeAge,progress:window.rideFrame.diveProgress}));
+  for(const succeed of [true,false]){
+    await mount(page,{resume:initial});
+    await expect(page.locator('.mine-run')).toHaveAttribute('data-direction','left');
+    await expect(page.locator('.mine-speed')).toHaveCount(0);
+    await advance(page,8900);
+    const question=await frame();expect(question.age).toBe(null);expect(question.progress).toBeGreaterThan(.45);
+    await page.locator('[data-choice="0"]').click();
+    await advance(page,2600);
+    const lever=await frame();expect(lever.age).toBe(null);expect(lever.progress).toBeGreaterThan(question.progress);
+    const saved=await page.evaluate(()=>window.latest);
+    expect(saved.diveAtAnswer).toBeCloseTo(question.progress,5);
+    await page.keyboard.press(succeed?'ArrowLeft':'ArrowRight');
+    await advance(page,500);
+    const closing=await frame();expect(closing.progress).toBeGreaterThan(lever.progress);expect(closing.progress).toBeLessThan(1);
+    await advance(page,300);
+    expect((await frame()).progress).toBeGreaterThan(1);
+    expect(await phase(page)).toBe(succeed?'divert':'fall');
+  }
+});

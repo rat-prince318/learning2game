@@ -165,8 +165,11 @@ function speech(e) {
     }else if(courtFace){
       p.classList.add('extra');p.style.backgroundImage='url("'+new URL('./stage-art/actor-'+courtFace+'.webp',import.meta.url).href+'")';
     }else if(e.speaker==='灰冠'){
-      p.style.backgroundImage='url("'+new URL('./dragon-portrait.webp',import.meta.url).href+'")';
-      p.style.backgroundSize='cover';p.style.backgroundPosition='center';
+      const duel=ch().events.findIndex(event=>event.key==='dragon');
+      const wounded=state.chapter===8&&duel>=0&&state.at>duel;
+      const portrait=wounded?'./stage-art/actor-dragon-hurt.webp':'./dragon-portrait.webp';
+      p.style.backgroundImage='url("'+new URL(portrait,import.meta.url).href+'")';
+      p.style.backgroundSize=wounded?'232% auto':'cover';p.style.backgroundPosition=wounded?'0% 76%':'center';
     }else if(expression!==undefined){
       p.style.backgroundImage='url("'+new URL('./faces.webp',import.meta.url).href+'")';
       p.style.backgroundSize='200% 200%';

@@ -1,5 +1,6 @@
 // World units are metres. Positive route distance points down the mine (-Z).
 export const GAUGE = 1.38;
+export const DRAGON_CONTACT_DELAY = .76;
 export const WHEEL_RADIUS = .27;
 export const AXLE_SPACING = 1.42;
 export const hasCrossing = index => index===1 || index===3;
@@ -10,6 +11,7 @@ export function withBypass(path,index,side){
 export const forkAt = i => 105 + i * 125;
 export const clamp = (x,lo=0,hi=1) => Math.max(lo,Math.min(hi,x));
 export const ease = t => { t=clamp(t); return t*t*(3-2*t); };
+const smoothSpur=t=>{t=clamp(t);return t*t*t*(10+t*(-15+6*t));};
 export const mix = (a,b,t) => a+(b-a)*t;
 export function laneCount(options){return Math.max(4,options);}
 export function routeWith(history, index, lane, count=4) {
@@ -50,16 +52,25 @@ function railGrade(d){
   const weight=run<0?ease((run+15)/13):1-ease((run-14)/16);
   return mix(naturalGrade(d),naturalGrade(fork),weight);
 }
+const naturalX=d=>ease((d-15)/33)*(7.6*Math.sin((d-26)*.042)+2.9*Math.sin(d*.076));
 export function spine(d, history=[]) {
-  const active=ease((d-15)/33);
-  let x=active*(7.6*Math.sin((d-26)*.042)+2.9*Math.sin(d*.076));
+  let x=naturalX(d);
   let y=railGrade(d);
+  // The salvage switches were built on straight bridge decks. A low constant
+  // grade keeps the far portal visible at cab height. Ease back into the
+  // original mine contours before the next four-way junction.
+  const sector=d<300?1:3,bridge=crossingAt(sector),run=d-bridge;
+  if(run>-44 && run<54){
+    const weight=run<0?ease((run+44)/25):1-ease((run-31)/23);
+    x=mix(x,naturalX(bridge)+.035*run,weight);
+    y=mix(y,railGrade(bridge)+.055*run,weight);
+  }
   for(let i=0;i<history.length;i++){
     const [dx,dy]=forkOffset(d,i,history[i]);x+=dx;y+=dy;
     if(history[i].bypass && hasCrossing(i+1)){
       const run=d-crossingAt(i+1);
-      x+=history[i].bypass*17*ease(run/34);
-      y+=3.0*ease(run/29);
+      x+=history[i].bypass*18.5*smoothSpur(run/25);
+      y+=3.0*smoothSpur((run-10)/22);
     }
   }
   return [x,y,-d];

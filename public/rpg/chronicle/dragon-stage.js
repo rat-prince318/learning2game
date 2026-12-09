@@ -27,13 +27,27 @@ function drawIdleDragon(c,sprite,injury,x,y,h,t,beat,reduced){
     c.rotate(side*(lift*(1-injury*.10)+(side>0&&injury===4?.105:0)));c.scale(1+beat*.055,1-.13*beat);
     c.translate(-sx,-sy);if(wing.width)c.drawImage(wing,0,0,880,587);c.restore();
   }
-  const breath=(Math.sin(t*2)+1)*1.6+beat*7;
-  c.translate(440,570);c.scale(1+beat*.018,1+breath/570);c.translate(-440,-570);
+  const breath=(Math.sin(t*(2-injury*.15))+1)*(1.6+injury*.28)+beat*(7-injury);
+  const sag=[0,.008,.028,.068,.135][injury];
+  c.translate(440,570);c.rotate(-sag*.37);c.scale(1+beat*.018,(1+breath/570)*(1-sag));c.translate(-440,-570);
   c.drawImage(a,0,0,880,587);
   if(beat>.08){
     const heat=.1+beat*.65;
     glow(c,429,147,10+beat*5,'rgba(255,166,45,'+heat+')');glow(c,456,147,10+beat*5,'rgba(255,166,45,'+heat+')');
     glow(c,442,210,19+beat*17,'rgba(255,94,22,'+heat+')');
+  }
+  c.restore();
+}
+function drawSpilledBlood(c,x,y,h,injury){
+  c.save();c.translate(x,y);c.scale(h,h);
+  const drops=[[-.16,-.015,.037,.011],[-.22,.004,.020,.005],[-.06,.019,.069,.013],
+    [.10,.009,.10,.016],[.25,-.027,.055,.012],[.04,.030,.012,.003]];
+  const count=[0,1,2,4,6][injury];
+  for(let i=0;i<count;i++){
+    const [dx,dy,rx,ry]=drops[i],size=1+injury*.14;
+    ellipse(c,dx,dy,rx*size,ry,'#2c1421d6');
+    ellipse(c,dx-rx*.12,dy+ry*.13,rx*(size-.16),ry*.74,'#552334db');
+    ellipse(c,dx+rx*.20,dy-ry*.20,rx*.28,ry*.088,'#ad6d7980');
   }
   c.restore();
 }
@@ -81,7 +95,7 @@ function shadeRanks(c,art,frame){
 export function dragonStage(canvas,getState){
   const c=canvas.getContext('2d',{alpha:false});
   if(!c)return ()=>{};
-  const art={base:asset('dragon-throne.webp'),boss:asset('dragon-graycrown.webp'),general:asset('dragon-general.webp')};
+  const art={base:asset('dragon-throne.webp'),fallen:asset('stage-art/actor-dragon-hurt.webp'),boss:asset('dragon-graycrown.webp'),general:asset('dragon-general.webp')};
   for(const key of ['ruins','torso','wing-left','wing-right','coil','bank','strike','land','plume-a','plume-b',
     'seal','ring','lancer','shield','blades','marshal','lancer-hit','shield-hit','blades-hit','marshal-hit','hero-ready','hero-jump','hero-roll','hero-cut'])
     art[key]=asset('dragon-art/'+key+'.webp');
@@ -123,7 +137,7 @@ export function dragonStage(canvas,getState){
     if(!reduced&&s.attack==='dive')c.rotate(Math.sin(p*Math.PI)*(s.variant%2?-.009:.009)*(fx?1-release:1));
     c.translate(-cameraX,-cameraY);
     paintPlate(c,art.base,w,h);
-    if(stage===3)paintPlate(c,art.ruins,w,h,ease(phaseChange));
+    if(stage===3){c.save();c.filter='saturate(.40)';paintPlate(c,art.ruins,w,h,.58*ease(phaseChange));c.restore();}
     if(stage===2){const haze=c.createLinearGradient(0,0,w,h);haze.addColorStop(0,'#28173032');haze.addColorStop(1,'#5d2e1917');c.fillStyle=haze;c.fillRect(0,0,w,h);}
     fracturedFloor(c,w,h,stage,t,phaseChange);
     // Dust motes acquire vertical lift and ember colour as the stone chamber splits.
@@ -135,6 +149,7 @@ export function dragonStage(canvas,getState){
     const dir=s.variant%2?1:-1;
     let bx=w*.50,by=perchY,bh=bossH,pose='',angle=0,flip=1;
     const idle=t*.82,dead=s.phase==='won';
+    if(injury)drawSpilledBlood(c,w*.5,perchY+bossH*.002,bossH,injury);
     if(s.attack==='dive'&&!dead){
       const swoop=k=>{
         if(k<.25){return [w*.50,perchY-h*.045*ease(k/.25),bossH*(1-.08*ease(k/.25)),'coil',dir*.04*k];}
@@ -157,11 +172,17 @@ export function dragonStage(canvas,getState){
       }
       if(pose==='bank'||pose==='land')flip=-dir;
     }
-    if(dead){by+=h*.035;bh*=1-.13*ease(elapsed);pose='land';angle=-.10*ease(elapsed);}
+    if(dead){by+=h*.035*ease(elapsed);bh*=1-.12*ease(elapsed);pose='land';angle=-.105*ease(elapsed);}
     ellipse(c,bx,Math.max(by,h*.51),bh*.48,bh*.066,'rgba(5,8,16,.42)');
-    if(pose&&art[pose].complete&&art[pose].naturalWidth)figure(c,sprite(pose,injury),bx,by,bh,{tilt:angle,flip,stretch:1+Math.sin(t*4)*.016});
+    if(pose&&art[pose].complete&&art[pose].naturalWidth){
+      const collapse=dead&&art.fallen.naturalWidth?ease((elapsed-.20)/.52):0;
+      const sag=injury*.009;
+      figure(c,sprite(pose,injury),bx,by,bh,{tilt:angle-(pose==='land'?sag:0),flip,
+        stretch:1+Math.sin(t*4)*(.016-sag*.18)-sag,opacity:1-collapse});
+      if(collapse)figure(c,art.fallen,bx,by,bh*(.67-.07*collapse),{opacity:collapse,tilt:.035*(1-collapse)});
+    }
     else drawIdleDragon(c,sprite,injury,bx,by,bh,idle,s.attack==='fire'?raised:(.15+raised*.36),reduced);
-    const mouth=[bx,by-bh*.655],core=[bx,by-bh*.45];
+    const mouth=[bx,by-bh*(.655-(pose?0:[0,.005,.022,.049,.096][injury]))],core=[bx,by-bh*.45];
     if(s.attack==='fire'&&(!fx||release<1)){
       flameSweep(c,art,{w,h,mouth,hero:[heroX,heroY],time:t,charge:p,release,variant:s.variant,tier:stage});
     }

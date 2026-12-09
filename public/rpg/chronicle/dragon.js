@@ -77,8 +77,8 @@ export function mountDragon(host,{questions=[], lang='zh', heroName, items, onIt
   const successText={fire:tr('跃过龙焰','Leapt over the fire'),dive:tr('闪过飞扑','Dodged the dive'),shade:tr('挥剑斩散龙卫','Cut through the guard')};
   const failText={fire:tr('龙焰灼烧','Dragonfire burns'),dive:tr('被龙翼压倒','Caught under its wings'),shade:tr('被龙卫砍中','Hit by the guard')};
   const injuryNames=[
-    tr('鳞甲完好','Armour intact'),tr('王冠断裂','Broken crown'),tr('翼膜撕裂','Torn wing'),
-    tr('胸甲碎裂','Split breastplate'),tr('右翅折断','Shattered wing'),
+    tr('鳞甲完好','Armour intact'),tr('左肩负伤','Shoulder wound'),tr('翼膜撕裂','Torn wing'),
+    tr('胸鳞剥落','Broken chest scales'),tr('右翅折断','Shattered wing'),
   ];
   const save=()=>onSave?.(structuredClone(s));
   function announce(text) {toast=text;toastEnd=Date.now()+2800;status.textContent=toast;}

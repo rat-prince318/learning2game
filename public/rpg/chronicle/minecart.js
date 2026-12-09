@@ -1,6 +1,6 @@
 import {studyMarkup} from '../../js/study.js';
 import {createRailRide} from './rail-ride.js';
-import {forkAt,crossingAt,hasCrossing,spine} from './rail-path.js';
+import {forkAt,crossingAt,hasCrossing,spine,DRAGON_CONTACT_DELAY} from './rail-path.js';
 import {holdLakeShot} from './mine-stage.js';
 import {createRailAudio} from './mine-audio.js';
 
@@ -71,7 +71,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
   if(!restored)index=0;
   let phase=!deck.length?'empty':restored?(['wasted','question','launch','ride','hazard','qte'].includes(saved.phase)?saved.phase:'ride'):'boarding';
   let distance=index*125+8, fork=forkAt(index), clock=0, speed=0, elapsed=0;
-  const firstSide=restored&&[-1,1].includes(saved.firstSide)?saved.firstSide:(Math.random()<.5?-1:1);
+  const firstSide=restored&&[-1,1].includes(saved.firstSide)?saved.firstSide:-1;
   const firstClaimTrue=Math.random()<.5;
   const choicesForCheck=deck.slice(FORKS).map((q,i)=>{
     const held=saved.proposals?.[i];if(restored&&Number.isInteger(held)&&held>=0&&held<q.options.length)return held;
@@ -84,7 +84,9 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
   const crossSlot=()=>index===1?0:1;
   const side=()=>index===1?firstSide:-firstSide;
   const limit=()=>phase==='qte'?THROW_SWITCH:crossing?JUDGMENT:SECONDS;
-  let strikeAge=phase==='qte'?0:crossing&&phase==='wasted'?4:null;
+  let strikeAge=crossing&&phase==='wasted'?4:null;
+  let diveAtAnswer=Number.isFinite(saved.diveAtAnswer)?clamp(saved.diveAtAnswer,0,.58):.3;
+  let diveAtRelease=0;
   const currentCard=()=>crossing?deck[FORKS+crossSlot()]:deck[index];
   let remaining=['question','hazard','qte'].includes(phase)?clamp(Number.isFinite(saved.remaining)?saved.remaining:limit(),0,limit()):SECONDS;
   let selected=['question','hazard'].includes(phase)&&Number.isInteger(saved.selection)&&saved.selection>=0&&saved.selection<(crossing?2:deck[index].options.length)?saved.selection:null;
@@ -110,7 +112,6 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
   const soundBtn=button('', '',()=>{muted=!muted;audio.mute(muted);savePref('sound',muted?'off':'on');updateTools();});
   const motionBtn=button('', '',()=>{reduced=!reduced;savePref('motion',reduced?'steady':'dynamic');updateTools();});
   const pauseBtn=button('',t.pause,()=>setPause(true));tools.append(soundBtn,motionBtn,pauseBtn);hud.append(loc,tools);
-  const speedHud=element('div','mine-speed'),speedValue=element('b','','0');speedHud.append(speedValue,element('span','','km/h'));
   const panel=element('section','mine-question'),barRow=element('div','mine-qhead'),forkLabel=element('span'),timerBar=element('span','mine-timer-track'),meter=element('i'),secondsLabel=element('span','mine-seconds');
   timerBar.append(meter);barRow.append(forkLabel,timerBar,secondsLabel);
   const prompt=element('div','mine-prompt'), choices=element('div','mine-choices'),status=element('p','mine-message');
@@ -120,7 +121,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
   qte.append(element('kbd'),element('span'));
   const qteMeter=element('i','mine-qte-meter');qte.append(qteMeter);
   const subtitle=element('div','mine-subtitle'),overlay=element('div','mine-overlay'),live=element('div','mine-live');
-  live.setAttribute('aria-live','polite');root.append(canvas,glass,hud,speedHud,panel,qte,subtitle,overlay,live);host.append(root);
+  live.setAttribute('aria-live','polite');root.append(canvas,glass,hud,panel,qte,subtitle,overlay,live);host.append(root);
   const film=createRailRide(canvas);
   const resize=()=>{
     const box=root.getBoundingClientRect();film.resize(box.width,box.height);
@@ -134,7 +135,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
     if(phase==='divert')checkpoint='ride';
     if(phase==='boost'){at=Math.min(FORKS-1,index+1);checkpoint=index===FORKS-1?'launch':'ride';}
     return {version:1,deck:deck.map(promptKey),index:at,phase:checkpoint,remaining:['question','hazard','qte'].includes(phase)?remaining:SECONDS,
-      firstSide,proposals:choicesForCheck,crossing:phase==='divert'?false:crossing,distance,
+      firstSide,proposals:choicesForCheck,crossing:phase==='divert'?false:crossing,distance,diveAtAnswer,
       track:history.slice(0,checkpoint==='launch'?FORKS:at),failedLane:checkpoint==='wasted'?chosenLane:null,
       selection:['question','hazard'].includes(phase)?selected:null,reason,explanation:checkpoint==='wasted'?explanation:''};
   }
@@ -205,7 +206,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
       qte.setAttribute('aria-label',qte.children[1].textContent);qte.focus({preventScroll:true});live.textContent=qte.children[1].textContent;
       qteMeter.style.transform='scaleX('+clamp(remaining/THROW_SWITCH,0,1)+')';
     }
-    panel.hidden=!['question','hazard'].includes(phase);speedHud.hidden=!['ride','approach','boost','divert'].includes(phase);
+    panel.hidden=!['question','hazard'].includes(phase);
     subtitle.hidden=!['boarding','launch','boost','divert'].includes(phase);
     subtitle.textContent=phase==='boarding'?t.boarding:phase==='launch'?t.launch:phase==='boost'?t.switch:phase==='divert'?t.escaped:'';
     for(let i=0;i<milestones.children.length;i++)milestones.children[i].className=(i<index||phase==='launch'||(phase==='boost'&&i===index))?'done':i===index?'current':'';
@@ -219,12 +220,13 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
   function throwSwitch(direction){
     if(disposed||paused||hidden||phase!=='qte')return;
     audio.unlock();if(direction!==side()){fail('mistime');return;}
+    launchStrike();
     history[index-1].bypass=side();crossing=false;selected=null;
     audio.cue('switch');setPhase('divert');
   }
   function fail(why,detail=''){
     reason=why;explanation=detail;pending=false;message='';failureStart=distance;
-    if(crossing&&strikeAge===null)strikeAge=0;
+    if(crossing)launchStrike();
     chosenLane=crossing?null:selected??Math.floor((deck[index].options.length-1)/2);setPhase('fall');
   }
   async function submit(choice,retry=false) {
@@ -240,7 +242,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
       pending=false;
       if(crossing){
         if(result.correct!==(choice===0)){fail('collapse',String(result.explanation??current.explanation??''));return;}
-        strikeAge??=0;remaining=THROW_SWITCH;setPhase('qte');return;
+        diveAtAnswer=flightProgress();remaining=THROW_SWITCH;setPhase('qte');return;
       }
       if(result.correct){
         chosenLane=choice;history[index]={lane:choice,count:Math.max(4,current.options.length)};setPhase('boost');
@@ -257,11 +259,24 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
     lastSecond=sec;secondsLabel.textContent=sec+' '+t.seconds;meter.style.transform='scaleX('+clamp(remaining/limit(),0,1)+')';
     panel.classList.toggle('hurry',sec<=4);
   }
+  function flightProgress(){
+    if(strikeAge!==null){
+      if(strikeAge>=DRAGON_CONTACT_DELAY)return 1+strikeAge-DRAGON_CONTACT_DELAY;
+      const u=strikeAge/DRAGON_CONTACT_DELAY;
+      return diveAtRelease+(1-diveAtRelease)*u*(.20+.80*u);
+    }
+    if(phase==='hazard')return .58*(1-remaining/JUDGMENT);
+    if(phase==='qte')return diveAtAnswer+(.78-diveAtAnswer)*(1-remaining/THROW_SWITCH);
+    return 0;
+  }
+  function launchStrike(){
+    diveAtRelease=flightProgress();strikeAge=0;
+  }
   function tick(dt){
     clock+=dt;elapsed+=dt;
-    if(strikeAge!==null && !(phase==='hazard'&&pending)){
+    if(strikeAge!==null){
       const before=strikeAge;strikeAge+=dt;
-      if(before<.76&&strikeAge>=.76)audio.cue('crash');
+      if(before<DRAGON_CONTACT_DELAY&&strikeAge>=DRAGON_CONTACT_DELAY)audio.cue('crash');
     }
     if(phase==='boarding'){
       if(elapsed>.9&&!switchSound){switchSound=true;audio.cue('board');}
@@ -279,6 +294,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
       if(u>=1){remaining=SECONDS;selected=null;message='';setPhase('question');}
     }else if(phase==='qte'){
       remaining=Math.max(0,remaining-dt);
+      distance=Math.min(crossingAt(index)-8,distance+.45*dt);
       qteMeter.style.transform='scaleX('+clamp(remaining/THROW_SWITCH,0,1)+')';if(remaining===0)fail('mistime');
     }else if(phase==='divert'){
       speed=5+20*step(elapsed/1.25);distance+=speed*dt;
@@ -286,7 +302,7 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
     }else if(phase==='question'||phase==='hazard'){
       if(!pending && !message){
         remaining=Math.max(0,remaining-dt);const before=lastSecond;updateTimer();
-        if(crossing){distance=crossingAt(index)-17+(JUDGMENT-remaining)*.55;if(remaining<.76)strikeAge??=0;}
+        if(crossing)distance=crossingAt(index)-17+(JUDGMENT-remaining)*.55;
         if(remaining<=0)fail(crossing?'collapse':'timeout');
         else if(lastSecond!==before&&lastSecond%3===0)persist();
       }
@@ -304,11 +320,10 @@ export function mountMinecart(host,{questions,lang='zh',grade,onWin,onExit,resum
       if(elapsed>=4.35 && !winCalled){winCalled=true;holdLakeShot(film.capture());onWin?.({used:new Set(deck.map(promptKey)).size});}
     }
     audio.roll(['ride','approach','question','boost','divert','hazard'].includes(phase)?speed:0,dt);
-    if(!speedHud.hidden)speedValue.textContent=String(Math.round(speed*3.6));
   }
   function draw(){
     film.render({distance,index,count:deck[index]?.options.length??4,lastCount:deck[index-1]?.options.length,speed,phase,elapsed,clock,
-      lane:chosenLane,history,failureStart,reduced,crossing,firstSide,side:side(),strikeAge});
+      lane:chosenLane,history,failureStart,reduced,crossing,firstSide,side:side(),strikeAge,diveProgress:flightProgress()});
   }
   function animate(now){
     if(disposed)return;

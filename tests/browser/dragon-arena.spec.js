@@ -32,7 +32,8 @@ test('the court times answers, reveals the next tell, and starts another attack 
   await expect(page.locator('.dr-hero')).toContainText('HP');await expect(page.locator('.dr-hero')).toContainText('Chang');
   await page.getByRole('button',{name:'Field notes'}).click();
   await expect(page.getByText('Workbook, p. 1')).toBeVisible();
-  await page.clock.fastForward(15000);await phase(page,'result');
+  const untilDeadline=await page.evaluate(()=>Math.max(0,window.saved.deadline-Date.now()));
+  await page.clock.fastForward(untilDeadline+80);await phase(page,'result');
   await expect(page.locator('.dr-manual')).toBeHidden();
   await expect(page.locator('[data-slot=current]')).toContainText('Too late');
   await expect(page.locator('[data-dr-action=next]')).toHaveCount(0);
@@ -133,7 +134,7 @@ test('a restored king keeps the torn silhouette while diving and the HUD follows
   await page.locator('[data-item=power]').click();
   await choice(page,0);
   await expect(arena).toHaveAttribute('data-king-hp','35');
-  await expect(page.locator('.dr-king')).toContainText('Split breastplate');
+  await expect(page.locator('.dr-king')).toContainText('Broken chest scales');
   const shapes=await page.evaluate(async()=>{
     const {kingSprites}=await import('/rpg/chronicle/dragon-damage.js');
     const art={};
@@ -141,14 +142,30 @@ test('a restored king keeps the torn silhouette while diving and the HUD follows
       const im=new Image();im.src='/rpg/chronicle/dragon-art/'+key+'.webp';await im.decode();art[key]=im;
     }
     const sprite=kingSprites(art);
-    const opaque=src=>{
+    const wounds=new Image();wounds.src='/rpg/chronicle/dragon-art/battle-wounds.webp';await wounds.decode();
+    const countPixels=src=>{
       const canvas=document.createElement('canvas');canvas.width=src.width;canvas.height=src.height;
       const ctx=canvas.getContext('2d');ctx.drawImage(src,0,0);
       const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-      let count=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>128)count++;
-      return count;
+      let opaque=0,blood=0;
+      for(let i=0;i<rgba.length;i+=4){
+        const r=rgba[i],g=rgba[i+1],b=rgba[i+2],a=rgba[i+3];
+        if(a>128)opaque++;
+        if(a>160&&r>46&&g<82&&r>g*1.6&&r>b*1.23)blood++;
+      }
+      return {opaque,blood};
     };
-    return Object.keys(art).map(key=>opaque(sprite(key,0))-opaque(sprite(key,4)));
+    return Object.keys(art).map(key=>{
+      const samples=[0,1,2,3,4].map(n=>countPixels(sprite(key,n)));
+      return {key,areaLost:samples[0].opaque-samples[4].opaque,blood:samples.map(s=>s.blood)};
+    });
   });
-  expect(shapes.every(pixels=>pixels>25)).toBeTruthy();
+  for(const {key,areaLost,blood} of shapes){
+    expect(areaLost,key+' should lose parts of its silhouette').toBeGreaterThan(25);
+    if(!key.startsWith('wing-')){
+      for(let stage=1;stage<=4;stage++){
+        expect(blood[stage],key+' should retain and accumulate wounds at '+stage).toBeGreaterThan(blood[stage-1]+100);
+      }
+    }
+  }
 });
