@@ -129,7 +129,7 @@ export function mountDragon(host,{questions=[], lang='zh', heroName, items, onIt
       panel.append(plain('div','dr-challenge-head',tr('黑龙殿','Hall of the Black Dragon')),
         plain('h2','',won?tr('灰冠伏地','Graycrown yields'):tr('大将军倒下了','The general has fallen')),
         plain('p','',won?tr('龙翼垂落，灰冠仍望着你。','Its wings fall. Its golden eyes remain on you.'):tr('复活后回满血，从第一招重新迎战。','Revive at full health and face the first attack again.')),
-        button(won?tr('收剑，上前查看','Lower your blade'):tr('复活，重新挑战','Revive and retry'),won?'win':'revive','dr-advance'));
+        button(won?tr('走近龙王','Approach Graycrown'):tr('复活，重新挑战','Revive and retry'),won?'win':'revive','dr-advance'));
       return;
     }
     const outcome=r.correct?successText[turn.attack]:(r.timedOut?tr('错过时机　','Too late  '):'')+failText[turn.attack];

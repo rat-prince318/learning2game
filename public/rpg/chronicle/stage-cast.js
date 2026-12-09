@@ -2,6 +2,7 @@
 // derived from each sprite's trimmed alpha so antlers and wings retain scale.
 import {fairCast} from './stage-festival.js';
 import {patrolSquads} from './stage-patrol.js';
+import {bindWing,pressureCloth} from './palace-healers.js';
 const definitions = {
   ...fairCast,
   '大将军':['general','General',68], '赤翎':['chiling','Chiling',58],
@@ -32,7 +33,8 @@ export function character(name) {
   return definitions[canonical(name)] || null;
 }
 export function actorKey(actor,stage) {
-  if (actor.name==='灰冠' && stage.wounded) return 'dragon-hurt';
+  if (actor.name==='灰冠' && stage.wounded) return stage.treated?'dragon-treated':'dragon-hurt';
+  if (actor.name==='墨麟' && (stage.careBeat||stage.treated&&stage.scene==='清算')) return 'prince-rest';
   if (actor.name==='墨麟' && stage.princeDragon) return stage.wings>.48 ? 'prince-shield' : 'prince-run';
   return actor.look[0];
 }
@@ -58,12 +60,13 @@ function shadow(c,x,y,w,h,opacity) {
   c.fillStyle=g;c.fillRect(-w,-w,w*2,w*2);c.restore();
 }
 export function drawActor(c,actor,stage,now,isHero) {
+  if(actor.offstage)return;
   const groundX=actor.x*7.2,groundY=actor.y*4.8;
   const key=actorKey(actor,stage), texture=sprite('actor-'+key);
   const prince=actor.name==='墨麟'&&stage.princeDragon;
   const dragon=actor.name==='灰冠';
   const scale=.62+actor.y*.0053;
-  const height=(prince?(stage.wings>.48?82:58):actor.look[2])*scale;
+  const height=(key==='prince-rest'?42:prince?(stage.wings>.48?82:58):actor.look[2])*scale;
   const width=texture ? height*texture.naturalWidth/texture.naturalHeight : height*.53;
   const stride=actor.walking?Math.sin(actor.stride):0;
   let bob=actor.walking?Math.abs(stride)*2.1:Math.sin(now*.002+actor.seed)*.65;
@@ -71,7 +74,7 @@ export function drawActor(c,actor,stage,now,isHero) {
   const talk=stage.speaker===actor.name;
   // The fallen illustration's paws touch row 416 of 460. Set the paws on the
   // same paving stones as the live dragon and the pool beneath it.
-  const groundOffset=key==='dragon-hurt'?height*(44/460)+bob:0;
+  const groundOffset=dragon&&stage.wounded?height*(44/460)+bob:0;
   const x=Math.round(groundX),y=Math.round(groundY+groundOffset-bob-(actor.lift||0));
   shadow(c,x,groundY+1,Math.max(8,width*(dragon?.4:.48)),Math.max(3,height*.11),.46);
   c.save();c.translate(x,y);
@@ -94,6 +97,8 @@ export function drawActor(c,actor,stage,now,isHero) {
       const stretch=.69+.31*Math.sin(reveal*Math.PI/2);
       c.drawImage(texture,-width*stretch/2,-height,width*stretch,height);
     } else c.drawImage(texture,-width/2,-height,width,height);
+    if(key==='dragon-hurt' && stage.careBeat==='splint')bindWing(c,width,height);
+    if(key==='dragon-hurt' && (stage.careBeat==='pressure'||stage.careBeat==='return'))pressureCloth(c,width,height);
   } else {
     // Only while the local WebP is decoding. The silhouette never replaces a
     // character in the game state and cannot affect interaction timing.

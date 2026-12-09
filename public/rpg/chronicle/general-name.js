@@ -13,7 +13,7 @@ export function addressGeneral(event, text, name, lang) {
   if(event.line===760)return text.replace(en?'I’m the General of Canglan':'我是护国大将军',()=>en?'I’m '+name+', the General of Canglan':'我是护国大将军'+name);
   if(event.speaker==='阿简'&&[773,778,790,818,843,849,854].includes(event.line))
     return text.replace(en?'General':'将军',()=>en?'General '+name:name+'将军');
-  if(event.speaker==='赤翎'&&[1715,1734,1746,1752,1940,1965].includes(event.line))
-    return en&&event.line===1965?name+', '+text:text.replace(en?/\bBrother\b/i:/哥(?=[，！。…])/,()=>name);
+  if(event.speaker==='赤翎'&&[1715,1734,1746,1752,1877,1902].includes(event.line))
+    return en&&event.line===1902?name+', '+text:text.replace(en?/\bBrother\b/i:/哥(?=[，！。…])/,()=>name);
   return text;
 }

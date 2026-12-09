@@ -4,6 +4,8 @@ import {names as dialogueNames} from './direction.js';
 import {drawStage as drawRailScene, loadVistas} from './mine-stage.js';
 import {mountPalace} from './palace.js';
 import {populateFair,fairActivity,fairEffects,fairCue,fairSet} from './stage-festival.js';
+import {palaceRescue} from './palace-rescue.js';
+import {kingIsDressed,palaceHealers,drawEastPillar} from './palace-healers.js';
 
 const W=720,H=480,TAU=Math.PI*2;
 const cache=new Map();
@@ -107,7 +109,7 @@ export function mountStage(host,options) {
   const events={signal:lifecycle.signal};
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
   let actors=[],hero, state,language='zh',explicitTarget='',requestedNpc=null,paused=false,visible=true,ended=false;
-  let frame,prev=0,clock=0,lastActivation=-10000,touchId=null,palace=null;
+  let frame,prev=0,clock=0,lastActivation=-10000,touchId=null,palace=null,healers=null;
   let view={w:0,h:0,scale:1,left:0,top:0},camX=50,camY=62;
   const approach=(actor,x,y,speed=67)=>{
     if(!actor) return;
@@ -128,17 +130,6 @@ export function mountStage(host,options) {
     if(a&&b) state.fx.push({kind,a:center(a,kind==='heal'?4:20),b:center(b,kind==='heal'?4:20),at:clock,duration});
   }
   function snap(actor,p){if(!actor||!p)return;actor.x=p[0];actor.y=p[1];actor.route=[];actor.walking=false;}
-  function princeEntry(instant=false) {
-    if(!cueAction('prince-entry')) return;
-    const king=actors.find(a=>a.name==='灰冠'), entry=nearestFloor(state.place.floor,19,83);
-    const prince=actors.find(a=>a.name==='墨麟')||add('墨麟',...entry);
-    if(!prince||!king) return;
-    state.princeDragon=true;
-    const shield=nearestFloor(state.place.floor,king.x-10,king.y+5);
-    if(instant){snap(prince,shield);prince.face=1;return;}
-    snap(prince,entry);prince.face=-1;approach(prince,...shield,150);
-    state.entrance=prince;state.flash=clock;
-  }
   function setScene(setup) {
     const incoming=chapterScene(setup);
     const same=state && incoming.chapter===state.chapter && incoming.scene===state.scene;
@@ -150,15 +141,17 @@ export function mountStage(host,options) {
       return;
     }
     if(palace){palace.destroy();palace=null;canvas.hidden=false;}
+    healers=null;
     const previous=state,oldHero=hero;
     const floor=incoming.place.floor;
     const sameSite=previous && previous.chapter===incoming.chapter && previous.art===incoming.art;
     state={...incoming,target:'',speaker:'',wounded:incoming.chapter===8&&/一剑之前|墨麟|赤翎|救治|清算|终局|双结局|带妹妹回家|允许妹妹留下/.test(incoming.scene),
-      princeDragon:false,wings:0,wingTime:Infinity,openWings:false,entrance:null,fx:[],seen:new Set(),flash:-10000,entryTime:clock,hasLine:false};
+      princeDragon:false,wings:0,fx:[],seen:new Set(),entryTime:clock,hasLine:false};
     actors=[]; requestedNpc=null; keys.clear();
     const pos=sameSite&&oldHero ? nearestFloor(floor,oldHero.x,oldHero.y) : state.place.spawn;
     hero=add('大将军',...pos);hero.face=-1;
     let names=[...new Set([explicitTarget,...cast].filter(n=>character(n)&&n!=='大将军'))];
+    if(incoming.chapter===8&&incoming.scene==='救治')names=names.filter(n=>n!=='龙族医官');
     if(!names.length) names=[...state.place.names];
     if(state.wounded && !names.includes('灰冠')) names.push('灰冠');
     if(state.place.sheltered) names=names.filter(n=>n!=='冰蝎').concat(names.includes('老猎户')?[]:['老猎户']);
@@ -174,7 +167,7 @@ export function mountStage(host,options) {
         if(name==='墨麟'){x=55;y=65;}
         if(name==='赤翎'){x=44;y=72;}
       }
-      const a=add(name,x,y);if(a) a.face=a.x>hero.x?1:-1;
+      const a=add(name,x,y);if(a) a.face=name==='灰冠'&&state.wounded?1:a.x>hero.x?1:-1;
     });
     state.target=names.includes(explicitTarget)?explicitTarget:names[0];
     const [cx,cy]=state.place.focus;
@@ -182,16 +175,26 @@ export function mountStage(host,options) {
       for(const [dx,dy] of [[-10,7],[12,6]]) add(state.target,cx+dx,cy+dy,true);
     } else if(state.chapter===7 && ['festival','riddles','gate'].includes(state.art)) populateFair(state.art,add,actors);
     if(state.art==='shelter') {const h=actors.find(a=>a.name==='老猎户');if(h)h.knelt=true;}
+    state.treated=kingIsDressed(state.chapter,state.scene);
     if(state.wounded){sprite('actor-dragon-hurt');sprite('actor-prince-shield');}
-    if(state.chapter===8 && /场景五|墨麟/.test(state.scene)) {
-      state.princeDragon=true;
-      const p=actors.find(a=>a.name==='墨麟');snap(p,nearestFloor(floor,19,83));
-    }
+    if(state.treated||state.scene==='救治'){sprite('actor-dragon-treated');sprite('actor-prince-rest');}
+    if(state.scene==='救治')for(const name of ['physician','physician-linen','physician-splint'])sprite('actor-'+name);
+    if(state.chapter===8)state.rescue=palaceRescue(state.scene,hero,actors.find(a=>a.name==='灰冠'),actors.find(a=>a.name==='墨麟'));
     if(state.chapter===8 && /赤翎|救治/.test(state.scene)){
       state.princeDragon=true;state.wings=1;
       if(/赤翎/.test(state.scene)){const a=actors.find(a=>a.name==='赤翎');snap(a,nearestFloor(floor,85,66));approach(a,hero.x+4,hero.y,109);}
     }
-    if(state.chapter===8 && /清算/.test(state.scene)) hero.knelt=true;
+    if(state.treated && state.art==='dragonhall'){
+      // The top of the painted dais is above the navigable flagstones.
+      snap(actors.find(a=>a.name==='灰冠'),[69,43.8]);
+      const prince=actors.find(a=>a.name==='墨麟'),sister=actors.find(a=>a.name==='赤翎');
+      if(prince){snap(prince,[59,52]);prince.knelt=state.scene!=='清算';prince.face=1;}
+      if(sister)snap(sister,[48.5,62]);
+      if(state.scene==='清算'){snap(hero,[42,66]);hero.knelt=true;if(sister)sister.knelt=true;}
+    }
+    if(state.chapter===8&&state.scene==='救治'){
+      healers=palaceHealers({actors,hero,state,add,snap,approach,reduced:()=>reduce.matches});
+    }
     camX=sameSite?camX:50;camY=sameSite?camY:60;
     background(state.art);container.dataset.scene=state.art;label.hidden=true;
     if(state.art==='palaceroad'){
@@ -203,6 +206,10 @@ export function mountStage(host,options) {
   function cue({speaker,text='',zh='',type='',section='',line:sourceLine}={}) {
     if(!state)return; const who=canonical(speaker),line=String(zh||text);
     if(palace){palace.cue({speaker,section,text:line});return;}
+    if(healers){
+      healers.cue(sourceLine,!state.hasLine);
+      state.treated=kingIsDressed(state.chapter,state.scene,sourceLine);
+    }
     if(state.chapter===7)fairCue(line,actors,hero,approach);
     if(state.art==='riddles'&&line.includes('一只小龙窜了出来')&&cueAction('hatchling-dash'))approach(actors.find(a=>a.name==='小龙'),hero.x+5,hero.y+1,120);
     if(state.art==='riddles'&&line.includes('蹦蹦跳跳跑了')&&cueAction('hatchling-leaves'))approach(actors.find(a=>a.name==='小龙'),76,66,91);
@@ -232,7 +239,7 @@ export function mountStage(host,options) {
     }
     state.speaker=who;
     const a=actors.find(v=>v.name===who),king=actors.find(v=>v.name==='灰冠');
-    if(a&&a!==hero){a.face=hero.x<a.x?1:-1;}
+    if(a&&a!==hero&&!(state.wounded&&a===king)){a.face=hero.x<a.x?1:-1;}
     if(state.art==='village'&&(who==='六婶'||/六婶从墙角冲出来/.test(line))&&cueAction('aunt-runs')) approach(actors.find(v=>v.name==='六婶'),hero.x+6,hero.y-3,105);
     if(state.art==='village'&&(who==='老栓叔'||/老栓叔扛着猎弓走过来/.test(line))&&cueAction('hunter-arrives')) approach(actors.find(v=>v.name==='老栓叔'),hero.x+13,hero.y-7);
     if(state.art==='vault' && line.includes('整柄剑拔了出来') && cueAction('awaken')) emit('sword',hero,activeNpc(),980);
@@ -249,33 +256,8 @@ export function mountStage(host,options) {
       }
       if(guard && line.includes('血从肩甲缝隙里淌出来')) guard.fallen=true;
     }
-    if(state.chapter===8 && /场景五|墨麟/.test(state.scene) && line){
-      const entering=line.includes('墨麟冲进来的时候');
-      const opening=line.includes('翅膀张开');
-      if(entering) princeEntry();
-      else if(!state.hasLine) {
-        // A saved dialogue can reopen halfway through the same tableau.
-        princeEntry(true);
-        const pastShield=Number.isInteger(sourceLine)?sourceLine>1623:
-          !opening && !line.includes('父王！！') && !line.includes('咽喉上方三寸');
-        if(pastShield){state.openWings=true;state.wings=1;}
-      }
-      if(opening) state.openWings=true;
-    }
+    state.rescue?.cue(sourceLine);
     if(/单膝撑地|手掌死死压住|膝盖|往后一瘫|坐在殿中央/.test(line)) hero.knelt=true;
-    if(state.chapter===8 && line.includes('化回人形跌跌撞撞跑了出去')){
-      state.princeDragon=false;state.wings=0;
-      approach(actors.find(b=>b.name==='墨麟'),85,76,108);
-    }
-    if(state.chapter===8 && /带着三个龙族医官|翼骨断了/.test(line) && cueAction('healers') && king){
-      const prince=actors.find(b=>b.name==='墨麟');approach(prince,king.x-13,king.y+8,98);
-      for(let i=0;i<3;i++) {
-        const healer=i===0?actors.find(b=>b.name==='龙族医官')||add('龙族医官',82,79):add('龙族医官',82+i,78+i,true);
-        snap(healer,nearestFloor(state.place.floor,82+i*3,78+i));
-        approach(healer,king.x-7+i*5,king.y+5+i%2*6,95);
-      }
-      state.princeDragon=false;state.wings=0;emit('heal',king,king,1800);
-    }
     if(state.art!=='vault' && (type==='victory'||type==='success')&&cueAction('victory')) emit('sword',hero,activeNpc(),850);
     if(line) state.hasLine=true;
   }
@@ -343,9 +325,8 @@ export function mountStage(host,options) {
     else hero.walking=false;
     if(state.chapter===7)fairActivity(actors,dt,clock,approach,reduce.matches,hero);
     for(const a of actors) if(a!==hero) follow(a,dt,floor);
-    if(state.entrance&&!state.entrance.route.length){state.entrance.face=1;state.entrance=null;}
-    if(state.openWings && !state.entrance && !Number.isFinite(state.wingTime) && state.wings<1) state.wingTime=clock;
-    if(Number.isFinite(state.wingTime))state.wings=clamp((clock-state.wingTime)/650,0,1);
+    healers?.pose(dt);
+    state.rescue?.update(dt);
     if(!paused && requestedNpc && distance(requestedNpc,hero)<39) interact(requestedNpc);
     if(ended||!container.isConnected)return;
     const {w,h}=view, pixelRatio=canvas.width/w;
@@ -357,7 +338,7 @@ export function mountStage(host,options) {
     }
     const scale=Math.max(w/W,h/H);
     // The framing follows on tall phones while preserving the environment on wide monitors.
-    const focus=paused&&state.entrance?state.entrance:hero;
+    const focus=state.rescue?.focus()??healers?.focus()??hero;
     camX+=(focus.x-camX)*Math.min(1,dt*3.6);camY+=(focus.y-16-camY)*Math.min(1,dt*3.6);
     const left=clamp(camX*W/100-w/scale*.5,0,Math.max(0,W-w/scale));
     const top=clamp(camY*H/100-h/scale*.53,0,Math.max(0,H-h/scale));
@@ -368,7 +349,7 @@ export function mountStage(host,options) {
     if(image.complete && image.naturalWidth) c.drawImage(image,0,0,W,H);
     else {c.fillStyle='#20343b';c.fillRect(0,0,W,H);}
     const time=reduce.matches?clock*.3:clock;
-    if(state.wounded) {
+    if(state.wounded && !state.treated) {
       const k=actors.find(a=>a.name==='灰冠');
       if(k){ellipse(c,k.x*7.2-10,k.y*4.8+1,41,5,'#361e28aa');ellipse(c,k.x*7.2-44,k.y*4.8+5,11,2,'#3b2631aa');}
     }
@@ -382,9 +363,10 @@ export function mountStage(host,options) {
     c.imageSmoothingEnabled=false;
     if(state.chapter===7)fairSet(c,state.art,sprite,time,reduce.matches);
     for(const a of [...actors].sort((a,b)=>a.y-b.y||Number(a===hero)-Number(b===hero))){
-      drawActor(c,a,state,time,a===hero);
+      if(!state.rescue?.draw(c,a))drawActor(c,a,state,time,a===hero);
       if(a.fair)fairEffects(c,a,reduce.matches,sprite);
     }
+    if(healers && ['fetch','pressure','return'].includes(state.careBeat))drawEastPillar(c,image);
     particles(c,state.place.weather,time,state.chapter*53,reduce.matches);
     state.fx=state.fx.filter(f=>clock-f.at<f.duration);for(const f of state.fx)slash(c,f,clock);
     const fade=reduce.matches?0:Math.max(0,1-(clock-state.entryTime)/340);
@@ -409,6 +391,7 @@ export function mountStage(host,options) {
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(container);
   const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;});visibility.observe(container);
   setScene(options);resize();frame=requestAnimationFrame(render);
-  return {setScene,cue,moveTarget,setPaused(value){paused=Boolean(value);palace?.setPaused(paused);keys.clear();touchId=null;requestedNpc=null;if(paused){hero.route=[];label.hidden=true;}},
+  return {setScene,cue,moveTarget,afterContact:callback=>state?.rescue?.afterContact(callback)??false,
+    setPaused(value){paused=Boolean(value);palace?.setPaused(paused);keys.clear();touchId=null;requestedNpc=null;if(paused){if(!state.heroOnCue)hero.route=[];label.hidden=true;}},
     destroy(){ended=true;palace?.destroy();cancelAnimationFrame(frame);lifecycle.abort();resizeObserver.disconnect();visibility.disconnect();container.remove();}};
 }

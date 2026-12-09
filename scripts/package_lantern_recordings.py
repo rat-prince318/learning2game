@@ -75,8 +75,8 @@ s1708|Heartbreaking|5|60
 s1781|Despair and Triumph|14|58
 s1826|Dark Times|9|60
 s1867|Dreams Become Real|18|60
-s1882|Reunited|8|66
-s1937|Lasting Hope|8|72
+s1935|Reunited|8|66
+s1993|Lasting Hope|8|72
 b-sword|Constancy Part Three|15|58
 b-reef|Exotic Battle|10|64
 b-ridge|Prelude and Action|12|62

@@ -11,3 +11,9 @@ The festival crowd was drawn as sixteen distinct characters. It includes the ink
 Character assignments live in `../stage-cast.js`, festival activities in `../stage-festival.js`, and constable rosters in `../stage-patrol.js`. The map from the archive, movement, cover, patrols and traps all use `../palace-layout.js`.
 
 `molin-portraits.webp` is a nine-frame expression plate generated with the built-in ImageGen tool, using Molin’s existing cast portrait and his shielding dragon sprite as the references. The brief requested six expressions for the same human boy (surprise, unease, resolve, pleading, farewell and joy) and three for the same young dragon (protecting his father, weeping and listening in shock). The chapter script selects each expression using the original scene and dialogue cues.
+
+`actor-dragon-treated.webp` was edited with ImageGen from the wounded Graycrown sprite. The healers dress his chest and foreleg and immobilize the broken wing with timber splints and linen ties. His figure and speaking portrait use the same artwork.
+
+The three palace healers were generated as a single transparent cast sheet using the original royal physician as reference. The physician carries the dressing, one assistant brings linen, and another brings the splints. Each has a separate sprite.
+
+`actor-prince-rest.webp` depicts Molin with folded wings by his father's paw, edited with ImageGen from his shield pose.

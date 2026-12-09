@@ -34,7 +34,7 @@ const places = {
   '内殿　灰冠':['The Inner Hall','灰冠','走到灰冠的石台前','Approach Graycrown’s stone dais'],
   '一剑之前':['Before the Blade Falls','灰冠','走到石台旁','Approach the fallen king'],
   '赤翎':['Chiling','赤翎','看向内殿侧门','Look to the side door'],
-  '救治':['The Palace Healers','龙族医官','为灰冠止血','Help stop the bleeding'],
+  '救治':['The Palace Healers','墨麟','向墨麟打听医署的位置','Ask Molin for directions to the infirmary'],
   '清算':['The Reckoning','灰冠','听灰冠说完','Hear the king out'],
   '双结局分支':['Brother and Sister','赤翎','问赤翎的打算','Ask Chiling what she wants'],
   '带妹妹回家':['The Road Home','赤翎','和赤翎回家','Ride home with Chiling'],

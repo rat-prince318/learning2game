@@ -9,21 +9,18 @@ const performances = {
   7: {
     '墨麟': {
       initial: 'startled',
-      changes: [
-        ['我、我是', 'uneasy'],
-        ['我不知道。但我想知道', 'steady'],
-      ],
+      changes: {1332:'uneasy',1377:'steady'},
     },
   },
   8: {
     '宫道\u00b7龙警察盘问': {initial:'uneasy'},
     '宫殿门前': {
       initial:'steady',
-      changes:[['（嘴唇动了动，眼眶有点红', 'pleading']],
+      changes:{1543:'pleading'},
     },
     '墨麟': {
       initial:'shielding',
-      changes:[['他回头看灰冠，眼泪从竖瞳里滚出来', 'weeping']],
+      changes:{1637:'weeping'},
     },
     '救治': {initial:'shaken'},
     '带妹妹回家': {initial:'farewell'},
@@ -43,8 +40,7 @@ export function molinExpression(chapter, event) {
         scene = performances[chapter.number]?.[beat.title];
         pose = scene?.initial ?? 'steady';
       } else if (beat.kind === 'line' && (!beat.speaker || beat.speaker === '墨麟')) {
-        const change = scene?.changes?.find(([text]) => beat.text.startsWith(text));
-        if (change) pose = change[1];
+        pose = scene?.changes?.[beat.line] ?? pose;
         if (beat.speaker === '墨麟') cues.set(beat.line, pose);
       }
     }

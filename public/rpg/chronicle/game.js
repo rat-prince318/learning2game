@@ -4,10 +4,11 @@ import {createScore,storyCue} from './score.js';
 import {inventoryIcon} from './items.js';
 import {cleanName,addressGeneral} from './general-name.js';
 import {mountStage} from './stage.js';
+import {kingIsDressed} from './palace-healers.js';
 import {molinExpression, showMolinPortrait} from './molin-portraits.js';
 import {openArchiveMap} from './palace.js';
 import {chapterSlate} from './chapter-slates.js';
-import {parseStory, eligible, displayTitle} from './script.js';
+import {parseStory, eligible, displayTitle, restoreStoryOrder} from './script.js';
 import {chaptersEn, numerals, names, portraitIndex, extraPortraits, direction, itemNames} from './direction.js';
 import {button, el, rich, courseFor, shuffleBank, openBook} from './library.js';
 
@@ -15,9 +16,14 @@ const params = new URLSearchParams(location.search);
 const session = params.get('session');
 const upload = './?prepare=1&chronicle=1';
 // Shared clips start a fresh encounter and keep the campaign save in its own slot.
-const preview = ['mine','dragon','palace-gate'].includes(params.get('preview')) && !session ? params.get('preview') : '';
-const rehearsal = preview || (['localhost','127.0.0.1','[::1]'].includes(location.hostname) ? params.get('rehearsal') : '');
-const saveKey = 'edugame.lantern.chronicle.1.'+(session || 'history')+(rehearsal ? '.'+rehearsal:'');
+const localReview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const reviewScenes = ['after-dragon','healers','ending'];
+const requestedPreview = params.get('preview');
+const preview = !session && (['mine','dragon','palace-gate'].includes(requestedPreview) ||
+  (localReview && reviewScenes.includes(requestedPreview))) ? requestedPreview : '';
+const rehearsal = preview || (localReview ? params.get('rehearsal') : '');
+const slot = reviewScenes.includes(preview) ? 'preview-'+preview : rehearsal;
+const saveKey = 'edugame.lantern.chronicle.1.'+(session || 'history')+(slot ? '.'+slot:'');
 const $ = id=>document.getElementById(id);
 const cover=$('title-screen'),hud=$('scene-ui'),reader=$('reader'),curtain=$('curtain');
 const music=createScore();
@@ -30,13 +36,13 @@ function readLocal(key) {try{return JSON.parse(localStorage.getItem(key));} catc
 const rememberedSound=readLocal('edugame.lantern.chronicle.music');
 sound=rememberedSound!==false;
 function fresh() {
-  return {v:1,chapter:1,at:0,choices:{},seed:crypto.getRandomValues(new Uint32Array(1))[0],draw:0,
+  return {v:1,storyOrder:2,chapter:1,at:0,choices:{},seed:crypto.getRandomValues(new Uint32Array(1))[0],draw:0,
     items:{power:0,ward:0,heal:0}, encountered:[],seenNotes:[], answers:{}, pending:null, walk:false, done:false};
 }
 function saved() {
   const s=readLocal(saveKey);
   return s?.v===1 && chapters?.[s.chapter-1] && Number.isInteger(s.at) && s.at>=0 &&
-    s.at<=chapters[s.chapter-1].events.length && typeof s.seed==='number' && s.items && Array.isArray(s.seenNotes) ? s : null;
+    s.at<=chapters[s.chapter-1].events.length && typeof s.seed==='number' && s.items && Array.isArray(s.seenNotes) ? restoreStoryOrder(s,chapters[s.chapter-1]) : null;
 }
 function save() {
   try {localStorage.setItem(saveKey,JSON.stringify(state));}
@@ -143,10 +149,23 @@ function interact() {
   }
 }
 function next() {state.at++;state.pending=null;state.walk=false;save();render();}
+function advanceSpeech(){
+  const current=event();
+  const advance=()=>{if(currentMode==='speech'&&event()===current&&!reader.open)next();};
+  if(!stage.afterContact(advance))advance();
+}
+function nextEndingBeat(e){
+  if(e?.section!=='双结局分支')return 0;
+  if(e.line<1877)return 1877; // Chiling asks to stay.
+  if(e.line<1902)return 1902; // The work she hopes to do when the border opens.
+  return 0;
+}
 function skipDialogue(){
   if(currentMode!=='speech')return;
+  const stopAt=nextEndingBeat(event());
   // Stop before any encounter, choice, gift or new location.
-  while(ch().events[state.at+1]?.kind==='line' && eligible(ch().events[state.at+1],state.choices))state.at++;
+  while(ch().events[state.at+1]?.kind==='line' && ch().events[state.at+1].line!==stopAt &&
+    eligible(ch().events[state.at+1],state.choices))state.at++;
   next();
 }
 function speech(e) {
@@ -167,9 +186,10 @@ function speech(e) {
     }else if(e.speaker==='灰冠'){
       const duel=ch().events.findIndex(event=>event.key==='dragon');
       const wounded=state.chapter===8&&duel>=0&&state.at>duel;
-      const portrait=wounded?'./stage-art/actor-dragon-hurt.webp':'./dragon-portrait.webp';
+      const dressed=wounded&&kingIsDressed(state.chapter,currentPlace().title,e.line);
+      const portrait=dressed?'./stage-art/actor-dragon-treated.webp':wounded?'./stage-art/actor-dragon-hurt.webp':'./dragon-portrait.webp';
       p.style.backgroundImage='url("'+new URL(portrait,import.meta.url).href+'")';
-      p.style.backgroundSize=wounded?'232% auto':'cover';p.style.backgroundPosition=wounded?'0% 76%':'center';
+      p.style.backgroundSize=dressed?'197% auto':wounded?'232% auto':'cover';p.style.backgroundPosition=wounded?'0% 76%':'center';
     }else if(expression!==undefined){
       p.style.backgroundImage='url("'+new URL('./faces.webp',import.meta.url).href+'")';
       p.style.backgroundSize='200% 200%';
@@ -185,7 +205,9 @@ function speech(e) {
   body.append(el('div',e.speaker==='大将军'&&state.heroName?state.heroName:e.speaker?tr(e.speaker,names[e.speaker]||e.speaker):tr('旁白','Narrator'),'speaker'),
     el('p',e.speaker?text:tr('（'+text+'）','('+text+')')));
   const foot=el('div',null,'speech-foot');
-  foot.append(button(tr('跳过本段','Skip scene'),skipDialogue,'quiet'),button(tr('下一句　›','Next　›'),next,'primary'));
+  const beat=nextEndingBeat(e);
+  const skip=beat===1877?tr('听赤翎的打算','Hear Chiling out'):beat===1902?tr('听她的理由','Hear her reasons'):tr('跳过本段','Skip scene');
+  foot.append(button(skip,skipDialogue,'quiet'),button(tr('下一句　›','Next　›'),advanceSpeech,'primary'));
   body.append(foot);box.append(body);
 }
 function walk() {
@@ -200,9 +222,9 @@ function choose(e){
   const panel=$('choice-panel');panel.hidden=false;panel.replaceChildren();
   const row=el('div',null,'button-row');
   const route=e.key==='route';
-  panel.append(el('h2',route?tr('从哪里去矿谷？','Which way to the mines?'):tr('翎儿。跟我回家。','Chiling. Come home with me.')),row);
+  panel.append(el('h2',route?tr('从哪里去矿谷？','Which way to the mines?'):tr('你怎么回答赤翎？','How do you answer Chiling?')),row);
   const opts=route?[['sea','走礁石滩','Cross the reef'],['land','走北边山脊','Take the ridge']]:
-    [['home','带妹妹回家','Bring Chiling home'],['stay','允许妹妹留下','Let Chiling stay']];
+    [['home','请她先陪我回京','Ask her to come to the capital first'],['stay','支持她留下','Support her decision to stay']];
   for(const [id,zh,en] of opts) row.append(button(tr(zh,en),()=>{state.choices[e.key]=id;next();}));
 }
 async function encounter(e) {
@@ -306,7 +328,10 @@ function render() {
   }
   if(state.walk){walk();return;}
   if(e.kind==='line'){speech(e);return;}
-  if(e.kind==='choice'){choose(e);return;}
+  if(e.kind==='choice'){
+    if(e.key==='ending'&&state.choices.ending){next();return;}
+    choose(e);return;
+  }
   if(e.kind==='gift'){for(const key of Object.keys(itemNames))state.items[key]++;next();toast(Object.keys(itemNames).map(key=>inventoryIcon(key,1,lang)));return;}
   encounter(e).catch(error=>errorScreen(error,()=>start(false)));
 }
@@ -342,7 +367,7 @@ function ending(){
   row.append(button(tr('重读结局','Read this ending again'),()=>{
     state.at=ch().events.findIndex(v=>v.kind==='scene'&&v.branch===state.choices.ending);state.done=false;save();render();
   }),button(tr('回到最后的选择','Revisit the final choice'),()=>{
-    state.at=ch().events.findIndex(v=>v.key==='ending');delete state.choices.ending;state.done=false;save();render();
+    state.at=ch().events.findIndex(v=>v.kind==='scene'&&v.title==='双结局分支');delete state.choices.ending;state.done=false;save();render();
   }),button(tr('答题记录','Practice record'),reviewAnswers),button(tr('回到标题','Title screen'),toTitle));
 }
 function toTitle() {
@@ -401,7 +426,8 @@ function confirmRestart(){
 function jumpForReview(){
   const targets={mine:[3,e=>e.kind==='ride'],dragon:[8,e=>e.key==='dragon'],sword:[1,e=>e.key==='sword'],
     'after-dragon':[8,(_event,index,events)=>events[index-1]?.key==='dragon'],
-    wings:[8,e=>e.kind==='scene'&&e.title==='墨麟'],ending:[8,e=>e.key==='ending'],
+    healers:[8,e=>e.kind==='scene'&&e.title==='救治'],
+    wings:[8,e=>e.kind==='scene'&&e.title==='墨麟'],ending:[8,e=>e.kind==='scene'&&e.title==='双结局分支'],
     battle:[2,e=>e.key==='reef'],festival:[7,e=>e.kind==='scene'&&e.title==='灯城街道'],
     patrol:[8,e=>e.kind==='scene'&&e.title.startsWith('宫道')],
     'palace-gate':[8,e=>e.speaker==='墨麟'&&e.text.startsWith('你进去跟龙王说清楚')]};
@@ -439,7 +465,7 @@ hud.querySelector('[data-act="menu"]').onclick=menu;
 window.addEventListener('keydown',e=>{
   if(!active||reader.open||e.repeat||currentMode==='special'||currentMode==='curtain')return;
   if(e.key.toLowerCase()==='e'||e.key==='Escape'){e.preventDefault();menu();return;}
-  if(currentMode==='speech' && [' ','Enter','f','F'].includes(e.key) && (e.key!=='Enter'||document.activeElement?.tagName!=='BUTTON')){e.preventDefault();next();}
+  if(currentMode==='speech' && [' ','Enter','f','F'].includes(e.key) && (e.key!=='Enter'||document.activeElement?.tagName!=='BUTTON')){e.preventDefault();advanceSpeech();}
 });
 window.addEventListener('storage', e=>{if(active && e.key===saveKey && e.newValue){if(reader.open)reader.close();toTitle();}});
 async function init(){

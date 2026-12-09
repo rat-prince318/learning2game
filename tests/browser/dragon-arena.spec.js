@@ -61,7 +61,7 @@ test('correct counters open the cracked floor and then the rift, and the twentie
     await expect(page.locator('.dr-arena')).toHaveAttribute('data-tier',n>=14?'3':'2');
     if(n<20){await page.clock.fastForward(1800);await page.clock.fastForward(1620);await phase(page,'question');}
   }
-  await phase(page,'won');await page.getByRole('button',{name:'Lower your blade'}).click();expect(await page.evaluate(()=>window.wins)).toBe(1);
+  await phase(page,'won');await page.getByRole('button',{name:'Approach Graycrown'}).click();expect(await page.evaluate(()=>window.wins)).toBe(1);
 });
 
 test('a heavy dive stuns, a charm mitigates the next hit, and portrait layout keeps the question usable',async({page})=>{
@@ -111,7 +111,7 @@ test('power draught can end the duel before twenty counters and identifies the f
     if(hp){await page.clock.fastForward(1800);await page.clock.fastForward(1620);}
   }
   await phase(page,'won');await expect(page.locator('.dr-arena')).toHaveAttribute('data-hits','19');
-  await page.getByRole('button',{name:'Lower your blade'}).click();
+  await page.getByRole('button',{name:'Approach Graycrown'}).click();
   expect(await page.evaluate(()=>window.report)).toEqual({used:19});
 });
 

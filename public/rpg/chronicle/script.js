@@ -90,4 +90,25 @@ export function eligible(event, choices) {
   return !event.branch || event.branch === choices.route || event.branch === choices.ending;
 }
 
+// First-edition saves stored an event index. Chiling's case used to sit inside
+// the stay branch. Resume at the same speech, even if it is now a shared line.
+export function restoreStoryOrder(save, chapter) {
+  if (save.storyOrder === 2) return save;
+  const old = save.at;
+  if (save.chapter === 8 && old > 150) {
+    const events = chapter.events;
+    const home = events.findIndex(e => e.kind === 'scene' && e.branch === 'home');
+    const stay = events.findIndex(e => e.kind === 'scene' && e.branch === 'stay');
+    const choice = events.findIndex(e => e.key === 'ending');
+    if (old === 151) save.at = home;
+    else if (old <= 170) save.at = home + 2 + (old - 152);
+    else if (old === 171) save.at = stay;
+    else if (old <= 190) save.at = choice - (191 - old);
+    else save.at = stay + 1 + (old - 191);
+  }
+  // Old index 150 opened the choice; it now starts Chiling's request.
+  save.storyOrder = 2;
+  return save;
+}
+
 export function displayTitle(text) { return text.replaceAll('\u00b7', '　'); }

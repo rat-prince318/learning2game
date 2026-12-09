@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseStory, eligible} from '../public/rpg/chronicle/script.js';
+import {parseStory, eligible, restoreStoryOrder} from '../public/rpg/chronicle/script.js';
 import {cleanName,addressGeneral} from '../public/rpg/chronicle/general-name.js';
 import {direction, names} from '../public/rpg/chronicle/direction.js';
 
@@ -46,7 +46,7 @@ test('the chosen name follows introductions and family dialogue in both language
     const en=JSON.parse(asset('en-'+ch.number+'.json'));
     for(const event of ch.events.filter(e=>e.kind==='line')){
       assert.equal(addressGeneral(event,event.text,'','zh'),event.text);
-      if([77,102,131,157,760,773,778,790,818,843,849,854,1715,1734,1746,1752,1940,1965].includes(event.line)){
+      if([77,102,131,157,760,773,778,790,818,843,849,854,1715,1734,1746,1752,1877,1902].includes(event.line)){
         assert.ok(addressGeneral(event,event.text,name,'zh').includes(name),'ZH line '+event.line);
         assert.ok(addressGeneral(event,en[event.line],'Rowan','en').includes('Rowan'),'EN line '+event.line);
       }
@@ -56,4 +56,18 @@ test('the chosen name follows introductions and family dialogue in both language
       }
     }
   }
+});
+
+test('an earlier palace save follows its speech when Chiling’s request moves before the choice',()=>{
+  const court=chapters[7],index=line=>court.events.findIndex(e=>e.line===line);
+  for(const [oldAt,line] of [
+    [149,1874],[150,1877],[151,1935],[152,1941],[170,1989],
+    [171,1993],[172,1877],[181,1902],[190,1927],[191,1996],[217,2064],
+  ]){
+    const old={v:1,chapter:8,at:oldAt,choices:oldAt>=171?{ending:'stay'}:{}};
+    const upgraded=restoreStoryOrder(old,court);
+    assert.equal(upgraded.at,index(line),'legacy event '+oldAt);
+    assert.equal(restoreStoryOrder(upgraded,court).at,index(line));
+  }
+  assert.equal(restoreStoryOrder({chapter:8,at:218,done:true},court).at,court.events.length);
 });
