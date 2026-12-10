@@ -19,3 +19,5 @@ The three palace healers were generated as a single transparent cast sheet using
 `actor-prince-rest.webp` depicts Molin with folded wings by his father's paw, edited with ImageGen from his shield pose.
 
 The four WebP illustrations in `../finale-art/` were made for the historical atlas ending with ImageGen. The map shows the mountain crossing between Canglan and the Dragon Realm. The two facing-page illustrations show the box of scales and drawer of letters from the respective endings. The indigo cloth cover bears the title in small seal lettering. The page labels, original narration and closing animation are rendered in the game and adapt to the selected language.
+
+The five illustrations in `../memory-art/` were generated with ImageGen for Graycrown’s account after the palace battle. They depict the winter levy, the injured village headman, Graycrown’s great-uncle with his severed horn as soldiers carry away a chest, the village fire and the returned petition. The game overlays them on the palace as the corresponding lines are spoken in either language.

@@ -6,6 +6,7 @@ import {inventoryIcon} from './items.js';
 import {cleanName,addressGeneral} from './general-name.js';
 import {mountStage} from './stage.js';
 import {kingIsDressed} from './palace-healers.js';
+import {createTestimonyMemory} from './testimony-memory.js';
 import {openHistoryBook} from './history-finale.js';
 import {molinExpression, showMolinPortrait} from './molin-portraits.js';
 import {openArchiveMap} from './palace.js';
@@ -27,6 +28,7 @@ const slot = reviewScenes.includes(preview) ? 'preview-'+preview : rehearsal;
 const saveKey = 'edugame.lantern.chronicle.1.'+(session || 'history')+(slot ? '.'+slot:'');
 const $ = id=>document.getElementById(id);
 const cover=$('title-screen'),hud=$('scene-ui'),reader=$('reader'),curtain=$('curtain');
+const testimonyMemory=createTestimonyMemory($('testimony-memory'));
 const music=createScore();
 let lang=['en','zh'].includes(params.get('lang')) ? params.get('lang') : getLocale();
 setLocale(lang);
@@ -315,6 +317,7 @@ function render() {
   if(!active)return;
   clearPanels();hud.hidden=false;
   while(event()&&!eligible(event(),state.choices))state.at++;
+  testimonyMemory(state.chapter,state.walk?null:event());
   if(!event()){
     if(state.chapter<chapters.length){state.chapter++;state.at=0;save();transition();return;}
     state.done=true;save();ending();return;
@@ -386,6 +389,7 @@ function ending(){
   });
 }
 function toTitle() {
+  testimonyMemory();
   active=false;generation++;clearTimeout(timer);curtain.hidden=true;cleanEncounter();stage?.destroy();stage=null;
   sceneKey='';lastCue='';currentMode='title';hud.hidden=true;cover.hidden=false;title();
 }
@@ -474,6 +478,7 @@ async function start(reset,fromChapterOne=false) {
   finally{busy=false;}
 }
 function errorScreen(error,retry){
+  testimonyMemory();
   console.error('Lantern Road',error);active=false;cleanEncounter();stage?.destroy();stage=null;sceneKey='';
   cover.hidden=false;hud.hidden=true;
   $('cover-actions').replaceChildren(el('p',tr('读取故事或课件失败。请重试，或重新选择课件。','The story or course could not be loaded. Retry or choose your course again.'),'toast-error'),
