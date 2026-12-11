@@ -2,7 +2,7 @@
 
 # 🌌 智域矩阵
 
-**EduGame Agent**　|　AIE1903　|　`noesis-dev-mode`
+**EduGame Agent**　|　AIE1903　|　`feature/noesis-matrix`
 
 一份课件在智域矩阵里是一张星图。每个星域对应一个章节，每个节点对应一个知识点。玩家自己选下一站：初学时可以先读知识卡片，复习时可以直接挑战守卫，或者回到上次答错的那道题。
 

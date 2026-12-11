@@ -2,7 +2,7 @@
 
 # 🌌 Noesis Matrix
 
-**EduGame Agent**　|　AIE1903　|　`noesis-dev-mode`
+**EduGame Agent**　|　AIE1903　|　`feature/noesis-matrix`
 
 Explore a handout as a star map. Each sector represents a chapter, and each node represents a concept. Choose where to go next. Read a knowledge card before tackling an unfamiliar idea, challenge a guardian to test your understanding, or return to a question you missed last time.
 
