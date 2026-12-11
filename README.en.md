@@ -10,6 +10,8 @@
 
 [🏀 Basketball](#court)　 [🏮 The Lantern Road](#chronicle)　 [🌌 Noesis Matrix](#matrix)　 [🚀 Run](#start)　 [🛠 Tool trace](#tools)　 [📘 Course requirements](#brief)
 
+**Final classroom demo (2 min)**　[Full quality](docs/media/classroom-pre/classroom-demo.mp4)　/　[Smaller download](docs/media/classroom-pre/classroom-demo-light.mp4)
+
 </div>
 
 A teacher selects the relevant pages from a handout and checks where a question came from. A learner chooses what to do with it. Five minutes left in class? Shoot a round of basketball. New to a chapter? Collect field notes as you explore. Revising for an exam? Choose a weak topic on the star map and challenge its guardian.

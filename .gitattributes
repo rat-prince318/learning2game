@@ -1,3 +1,4 @@
 # The readable sources and reproducible build for these bundled libraries live in npm and scripts/build-court.mjs.
 public/matching/vendor/* text eol=lf
 public/matching/vendor/*.mjs -diff linguist-generated=true
+docs/media/classroom-pre/*.mp4 filter=lfs diff=lfs merge=lfs -text

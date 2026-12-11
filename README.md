@@ -10,6 +10,8 @@
 
 [🏀 投篮配对](#court)　 [🏮 灯路远征](#chronicle)　 [🌌 智域矩阵](#matrix)　 [🚀 启动](#start)　 [🛠 工具实录](#tools)　 [📘 课程要求](#brief)
 
+**课堂演示成片（2 分钟）**　[完整版](docs/media/classroom-pre/classroom-demo.mp4)　/　[轻量版](docs/media/classroom-pre/classroom-demo-light.mp4)
+
 </div>
 
 把一份课件交给 EduGame Agent，老师可以圈定页码并核对题目出处，学生则按自己的节奏练习。课堂最后五分钟可以投一轮篮。刚开始学新内容的同学，可以边走剧情边翻手记。准备考试时，可以直接去星图上找需要重练的知识点。
