@@ -8,7 +8,7 @@
 
 ## 接手先跑一局
 
-1. 在仓库执行 `git fetch origin` 和 `git switch feature/rpg-battle-frontend`。开发基线是 `rpg-backend` 的 `7f3e140`，这两个分支共用同一版远征 API。
+1. 在仓库执行 `git fetch origin` 和 `git switch feature/lantern-road-original`。开发基线是 `rpg-backend` 的 `7f3e140`，这两个分支共用同一版远征 API。
 2. 使用 Python 3.11 或更高版本。在根目录执行 `python run.py`，Windows 也可双击 `start.cmd`。首次安装依赖需要联网，保留服务终端。
 3. 在启动器打开的地址后加上 `/rpg/battle/`。端口以终端打印值为准。页面由同一 FastAPI 服务提供，所有美术、图标和音效都在本地运行。
 4. 点 **进入首领战**。首次启动会上传自带的细胞讲义、准备一章六题、确认出版、开远征、选择稳妥首领路线。课堂演示用默认的 `offline` 模式。有自建配置时，可在 PowerShell 执行 `$env:EDUGAME_MODE='offline'` 后重启本项目。手里已经有存档时，可直接打开 `/rpg/battle/?session=<远征编号>`，已有存档也支持模型模式生成的课程。
