@@ -120,5 +120,5 @@ python run.py
 
 - 本地资料与业务记录保存在 `.local/`。启用模型后，相关片段或图像会发送给所配置的服务商。课堂演示可使用仓库提供的自编材料。上传含同学信息的资料前应征得同意。
 - 学习报告统计这次练习的表现。课堂使用前应核对原材料、公式和唯一答案。工程测试与真实使用者的学习效果需要分别评估。
-- 四款游戏共享集成版本。六个长期分支分别为 `main`（智域矩阵与默认入口）、`feature/matching-basketball`、`feature/rpg-battle-frontend`（远征原版）、`feature/lantern-chronicle`（重制版）、`visualization` 和 `noesis-dev-mode`。开发者模式使用独立测试库。[开发者模式](docs/noesis-developer-mode.md)
+- 四款游戏共享集成版本。六个长期分支分别为 `main`（智域矩阵与默认入口）、`feature/matching-basketball`、`feature/lantern-road-original`（远征原版）、`feature/lantern-chronicle`（重制版）、`visualization` 和 `feature/noesis-matrix`。开发者模式使用独立测试库。[开发者模式](docs/noesis-developer-mode.md)
 - 开发验证使用 `python -m pip install -r requirements-dev.txt`、`python -m pytest -m "not live"`、`npm ci`、`npm test` 和 `npm run test:e2e`。浏览器测试需要可用的 Playwright 浏览器。[工程验收](docs/acceptance.md)　[工具显示与实测范围](docs/tool-activity.md)
