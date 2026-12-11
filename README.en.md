@@ -2,7 +2,7 @@
 
 # 🗺️ The Lantern Road (Original Edition)
 
-**EduGame Agent**　|　AIE1903　|　`feature/rpg-battle-frontend`
+**EduGame Agent**　|　AIE1903　|　`feature/lantern-road-original`
 
 Defeat the guard at Willow Ferry and you return to the spot where the fight began. Walk to the exit and collect supplies to leave the chapter. This branch covers the original eight-map expedition, from Willow Ferry to the rooftop finale, with camp equipment and companion support along the way.
 

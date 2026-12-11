@@ -2,7 +2,7 @@
 
 # 🗺️ 灯路远征（原版）
 
-**EduGame Agent**　|　AIE1903　|　`feature/rpg-battle-frontend`
+**EduGame Agent**　|　AIE1903　|　`feature/lantern-road-original`
 
 第一章的渡口守卫倒下后，玩家回到刚才交手的位置。沿河岸走到出口、领好补给，才算真正离开烟柳渡。这个分支记录的是从烟柳渡到日轨天台的八章俯视冒险，探索、营地配装和同伴援护贯穿全程。
 
