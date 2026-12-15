@@ -17,6 +17,9 @@ import time
 from urllib.request import urlopen
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from ocr_assets import build_ocr
+from pdf_assets import build_pdf
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PREFIX = "/EduGame-Agent"
@@ -165,7 +168,7 @@ def game_text(name, text):
 
 
 def frontend(site, samples):
-    bridge = f'<script src="{PREFIX}/runtime/bridge.js"></script>'
+    bridge = f'<script src="{PREFIX}/runtime/bridge.js?v=3"></script>'
     for folder in (ROOT / "public", ROOT / "deploy/portal"):
         games = folder == ROOT / "public"
         for f in folder.rglob("*"):
@@ -213,7 +216,7 @@ def bundle(site, seed, wheels, samples):
     (output / "course.zip.txt").write_bytes(base64.b64encode(data.getvalue()))
     bridge = (HERE / "bridge.js").read_text("utf-8").replace("__FIELD_BOOKS__", json.dumps(samples["books"]))
     (output / "bridge.js").write_text(bridge, "utf-8")
-    for name in ("course-import.js", "opening.css"):
+    for name in ("course-import.js", "course-vision.js", "opening.css"):
         shutil.copyfile(HERE / name, output / name)
     (site / ".nojekyll").touch()
 
@@ -231,6 +234,8 @@ def main():
             subprocess.run([sys.executable, "-B", str(HERE / "seed.py"), str(seed)], check=True)
         samples = json.loads((seed / "samples.json").read_bytes())
         wheels = runtime(site / "runtime/pyodide", args.cache)
+        build_pdf(site / "runtime/pdf", args.cache)
+        build_ocr(site / "runtime/ocr", args.cache)
         frontend(site, samples)
         subprocess.run(["node", str(HERE / "matrix.mjs"), str(site)], check=True)
         bundle(site, seed, wheels, samples)

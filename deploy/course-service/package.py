@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 if __name__ == "__main__":
     with ZipFile(sys.argv[1], "w") as bundle:
-        for name in ("course-service/server.mjs", "pages/course-import.js"):
+        for name in ("course-service/server.mjs", "pages/course-import.js", "pages/course-vision.js"):
             bundle.writestr(name, (ROOT / name).read_bytes(), compress_type=ZIP_DEFLATED)
         bundle.writestr("package.json", '{"type":"module"}')
         bundle.writestr("main.mjs", "import {courseServer} from './course-service/server.mjs';\n"
