@@ -6,11 +6,12 @@
 
 ## 使用自己的资料
 
-课件工坊支持 TXT、Markdown、DOCX、PPTX 和可选取文字的 PDF。每次最多选择 4 个文件，每个上限 24 MiB。长文档会抽样，图片和扫描页请先转为文字。
+课件工坊支持 TXT、Markdown、DOCX、PPTX 和可选取文字的 PDF。长文档会抽样，图片和扫描页请先转为文字。
 
-- **本地练习**。点击「填入示例」或每行写一组「术语：释义」，至少四组。投篮最多取前 12 组，其他游戏最多取前 48 组。浏览器负责解析、配题和保存进度。
-- **自选模型**。普通讲义可选 OpenAI 兼容接口、Anthropic Messages 或 Gemini。核对摘录后，浏览器把最多 36 段正文和本次输入的密钥直接发送到指定的 HTTPS 平台。平台须允许浏览器跨域请求，可能收费。页面会检查原文引用和选项格式。答案仍需结合原文判断。
-- **存档**。请使用支持 WebGL、WebAssembly 和 IndexedDB 的桌面浏览器。首次进入游戏需要下载引擎。清除该站点的浏览器数据会清除本机进度。不同设备之间独立保存。
+- **个人密钥（默认）** 可选 OpenAI 兼容接口、Anthropic Messages 或 Gemini。核对摘录后，浏览器将最多 36 段正文和本次输入的密钥直接发送到选定的 HTTPS 平台。该平台需支持浏览器跨域请求，可能收费。个人密钥与本地练习均可选择 1 到 4 个文件，每份最大 24 MiB。
+- **开发者密钥** 在「AI 出题」下展开「开发者选项」，勾选「使用开发者密钥」并确认。每次选择 1 个非空文件，最大 10 MB，按 Windows 资源管理器计算为 10,485,760 字节。原文件在本机解析。检查正文后点击「发送给模型并生成」，课程服务会核对文件类型和大小，并将摘录发送给 deepseek-flash。刷新页面后需重新确认。
+- **本地练习** 点击「填入示例」或每行写一组「术语：释义」，至少四组。投篮最多取前 12 组，其他游戏最多取前 48 组。浏览器负责解析、配题和保存进度。
+- **存档** 请使用支持 WebGL、WebAssembly 和 IndexedDB 的桌面浏览器。首次进入游戏需要下载引擎。清除该站点的浏览器数据会清除本机进度。不同设备之间独立保存。
 
 ## 构建与验证
 
@@ -30,6 +31,8 @@ python -m http.server 8429 --bind 127.0.0.1 --directory artifacts/website
 ~~~sh
 npx playwright install chromium
 node deploy/check.mjs
+node deploy/check-course.mjs
+node --test deploy/course-service/server.test.mjs
 ~~~
 
 测试使用全新浏览器环境，检查双语排版、六段视频、四个游戏入口、星图和课件示例。可在命令末尾传入完整的线上首页 URL 进行发布后检查。
@@ -39,6 +42,12 @@ node deploy/check.mjs
 - [portal](portal/) 是双语入口及课件工坊。字体文件由站点直接提供。
 - [pages](pages/) 将课程前端适配到 */EduGame-Agent/*。浏览器 Worker 运行同一套 Python 课程逻辑，SQLite 快照存到 IndexedDB。示例数据库由构建脚本新建。
 - 发布时将生成的 *EduGame-Agent* 目录内容连同 *.nojekyll* 同步至[静态站点仓库](https://github.com/Tywh202/EduGame-Agent)的 main 根目录。课程仓库的变更需重新构建并同步后才会出现在网页上。
+
+### 开发者出题服务
+
+[课程云函数](course-service/server.mjs)和浏览器共用文件上限、提示词、原文核对与题目校验逻辑。用 `python deploy/course-service/package.py artifacts/edugame-course.zip` 打包，在腾讯云广州以 Node.js 18.15 Web 函数运行，超时 120 秒。将 `DEEPSEEK_API_KEY` 配置在函数环境变量中。更换部署地址时，更新 [course-import.js](pages/course-import.js) 中的 `courseService` 并重新构建网站。
+
+浏览器检查实际文件长度。云端校验单份文件的大小声明、扩展名、语言和正文格式，请求体上限 112,000 字节，正文最多 36 段，每段最多 480 个 UTF-16 代码单元。原文件、文件名和个人密钥留在开发者请求之外。每次请求最多调用一次模型。每个运行实例限制 3 个并发和 10 分钟内 20 次请求，实例扩容和重启会影响计数。该限制用于缓解集中请求，费用仍需在模型平台查看。
 
 ### 视觉素材
 
@@ -52,6 +61,8 @@ node deploy/check.mjs
 
 Use the [English arcade](https://tywh202.github.io/EduGame-Agent/?lang=en) to launch all four games, watch the class demo, or try a minecart ride and the final duel directly. Use a desktop browser with WebGL, WebAssembly and IndexedDB. The engine downloads on first use. Saves are local to this browser and are removed when you clear site data.
 
-Course Studio reads up to four text-based PDF, PPTX, DOCX, Markdown or TXT files, up to 24 MiB each. Long documents may be sampled. Local practice uses at least four term-definition pairs, one per line. It works without credentials. For free-form notes, you can review the excerpts and send them to a compatible HTTPS model provider using your own key. This requires browser access on the provider side and may incur charges. The key is used for that request only.
+Course Studio defaults to your own API key. Review the excerpts before sending them to your HTTPS provider. Browser access is required and charges may apply. The personal and local modes accept up to four text-based PDF, PPTX, DOCX, Markdown or TXT files of at most 24 MiB each. Long documents may be sampled. Local practice needs at least four term-definition pairs and works without credentials.
+
+For a trial, expand **Developer options**, enable **Use the developer API key** and confirm. Choose one nonempty file up to 10 MB (10,485,760 bytes, as in Windows Explorer). The browser checks its size and extracts the text. The course service checks the file metadata and sends up to 36 excerpts to deepseek-flash. The key stays on the server. Refreshing the page resets consent.
 
 To build, run the commands above from the repository root with Python 3.11+, Node.js 22+, Git LFS and FFmpeg. The smoke test accepts an optional deployed URL. Publish the generated site including *.nojekyll* at */EduGame-Agent/* after rebuilding.

@@ -56,6 +56,7 @@ try {
   console.log('Passed: Noesis Matrix sector map');
   await open();
   await page.click('#studio a.pill');
+  await page.locator('[name=mode][value=local]').check();
   await page.click('#sample');
   assert.match(await page.locator('#count').textContent(), /8/);
   await page.click('button#start');
