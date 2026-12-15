@@ -8,6 +8,8 @@
 
 [简体中文](README.md)　/　[English](README.en.md)
 
+**[Play all four games](https://tywh202.github.io/EduGame-Agent/?lang=en)**　 /　 [Course Studio](https://tywh202.github.io/EduGame-Agent/course/?lang=en)
+
 [🏀 Basketball](#court)　 [🏮 The Lantern Road](#chronicle)　 [🌌 Noesis Matrix](#matrix)　 [🚀 Run](#start)　 [🛠 Tool trace](#tools)　 [📘 Course requirements](#brief)
 
 **Final classroom demo (2 min)**　[Full quality](docs/media/classroom-pre/classroom-demo.mp4)　/　[Smaller download](docs/media/classroom-pre/classroom-demo-light.mp4)

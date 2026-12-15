@@ -8,6 +8,8 @@
 
 [简体中文](README.md)　/　[English](README.en.md)
 
+**[在线试玩四款游戏](https://tywh202.github.io/EduGame-Agent/)**　 /　 [课件工坊](https://tywh202.github.io/EduGame-Agent/course/)
+
 [🏀 投篮配对](#court)　 [🏮 灯路远征](#chronicle)　 [🌌 智域矩阵](#matrix)　 [🚀 启动](#start)　 [🛠 工具实录](#tools)　 [📘 课程要求](#brief)
 
 **课堂演示成片（2 分钟）**　[完整版](docs/media/classroom-pre/classroom-demo.mp4)　/　[轻量版](docs/media/classroom-pre/classroom-demo-light.mp4)
