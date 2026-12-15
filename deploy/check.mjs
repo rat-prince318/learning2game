@@ -57,8 +57,9 @@ try {
   await open();
   await page.click('#studio a.pill');
   await page.locator('[name=mode][value=local]').check();
+  await page.waitForSelector('#local-info:visible');
   await page.click('#sample');
-  assert.match(await page.locator('#count').textContent(), /8/);
+  assert.match(await page.locator('#count').textContent(), /8 (组|pairs)/);
   await page.click('button#start');
   await page.waitForSelector('#court-stage canvas');
   await page.waitForFunction(() => /\/\s*8\b/.test(document.querySelector('#play-progress')?.textContent));
